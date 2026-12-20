@@ -1,0 +1,37 @@
+.rb-layout{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:18px;align-items:start}
+.rb-controls{display:flex;flex-direction:column;gap:12px;min-width:0}
+.rb-controls label{display:flex;flex-direction:column;gap:3px;font-size:14px;margin-bottom:9px}
+.rb-controls input:not([type=checkbox]),.rb-controls select,.rb-controls textarea{border:1px solid #bbb;border-radius:7px;padding:7px 9px;font:inherit;font-size:15px;width:100%;min-width:0;background:#fff;color:#000}
+.rb-controls fieldset{border:0;padding:0;margin:0 0 10px;min-width:0}
+.rb-controls legend{font-weight:700;font-size:15px;margin-bottom:5px;padding:0}
+.rb-controls label.rb-check{flex-direction:row;align-items:center;gap:8px;font-size:15px;margin-bottom:3px}
+.rb-check input{width:16px;height:16px;flex:none}
+.rb-actions{display:flex;gap:8px;flex-wrap:wrap}
+.rb-note-box{background:#fcf8e3;border:1px solid #efe3b0;border-radius:10px;padding:9px 12px;font-size:14px;color:#5c430f;margin-bottom:12px}
+.rb-paper{background:#fff;border:1px solid #ccc;box-shadow:0 4px 18px rgba(0,0,0,.16);padding:12mm;width:100%;max-width:230mm;margin:0 auto;overflow-x:auto}
+.rb-doc{width:100%;white-space:normal;color:#000;font-size:11pt;line-height:1.5}
+.rb-doc>thead>tr>td,.rb-doc>tbody>tr>td{padding:0;border:0;white-space:normal;min-width:0;font-size:11pt}
+.rb-banner{display:flex;justify-content:space-between;gap:12px;border:2px solid #2b622c;color:#2b622c;padding:5px 10px;font-weight:700;font-size:10pt;margin-bottom:10px}
+.rb-unfinal .rb-banner{border-color:#a94442;color:#a94442}
+.rb-doc h2{font-size:16pt;margin:8px 0 2px;color:#000}
+.rb-doc h3{font-size:12pt;margin:16px 0 6px;border-bottom:1px solid #999;padding-bottom:2px;break-after:avoid}
+.rb-sub{margin:0 0 10px;color:#333}
+.rb-doc p{margin:0 0 8px}.rb-doc ul{margin:0 0 8px;padding-left:20px}
+.rb-doc dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 20px;margin:0 0 8px}
+.rb-doc dl div{display:flex;gap:8px;border-bottom:1px solid #eee;padding:2px 0}
+.rb-doc dt{color:#444;flex:0 0 42%}.rb-doc dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.rb-doc .rb-grid{width:100%;border-collapse:collapse;white-space:normal;margin-bottom:8px}
+.rb-doc .rb-grid th,.rb-doc .rb-grid td{border:1px solid #bbb;padding:3px 6px;font-size:9.5pt;text-align:left;vertical-align:top;white-space:normal;min-width:0;text-transform:none;letter-spacing:0;background:none;font-weight:400;color:#000;overflow-wrap:anywhere}
+.rb-doc .rb-grid th{font-weight:700;background:#f2f2f2}
+.rb-note{font-size:9.5pt;color:#444}
+@media(max-width:1150px){.rb-layout{grid-template-columns:minmax(0,1fr)}}
+@media print{
+  .sidebar,.topbar,.toast,.heading,.rb-controls,.rb-note-box{display:none!important}
+  .main{margin:0!important}.content{padding:0!important;max-width:none!important}
+  .rb-layout{display:block}
+  .rb-paper{border:0;box-shadow:none;padding:0;max-width:none;overflow:visible}
+  .rb-doc .rb-grid tr,.rb-doc dl div{break-inside:avoid}
+}
+/* Seven-column tables: let the columns size to their words instead of splitting them. */
+.rb-doc .rb-grid th,.rb-doc .rb-grid td{min-width:0;white-space:normal;overflow-wrap:break-word;word-break:normal;padding-left:5px;padding-right:5px}
+.rb-doc .rb-grid th{hyphens:manual}

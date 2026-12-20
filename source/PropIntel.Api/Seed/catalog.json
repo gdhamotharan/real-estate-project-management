@@ -1,0 +1,469 @@
+{
+ "reportTemplates": [
+  {
+   "id": "comprehensive",
+   "name": "Comprehensive Property Report",
+   "version": "1.0",
+   "sections": [
+    {
+     "id": "identification",
+     "title": "Property identification",
+     "required": false
+    },
+    {
+     "id": "ownership",
+     "title": "Ownership details",
+     "required": false
+    },
+    {
+     "id": "titleChain",
+     "title": "Title chain",
+     "required": false
+    },
+    {
+     "id": "documents",
+     "title": "Document register",
+     "required": false
+    },
+    {
+     "id": "encumbrance",
+     "title": "Encumbrance details",
+     "required": false
+    },
+    {
+     "id": "legal",
+     "title": "Legal review",
+     "required": false
+    },
+    {
+     "id": "valuation",
+     "title": "Valuation summary",
+     "required": false
+    },
+    {
+     "id": "survey",
+     "title": "GIS and survey information",
+     "required": false
+    },
+    {
+     "id": "litigation",
+     "title": "Litigation",
+     "required": false
+    },
+    {
+     "id": "risk",
+     "title": "Risk analysis",
+     "required": false
+    },
+    {
+     "id": "approvals",
+     "title": "Approvals and compliance",
+     "required": false
+    },
+    {
+     "id": "finalNotes",
+     "title": "Final observations",
+     "required": false
+    },
+    {
+     "id": "observations",
+     "title": "Open observations",
+     "required": true
+    },
+    {
+     "id": "limitations",
+     "title": "Scope and limitations",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "legal",
+   "name": "Legal Due Diligence Report",
+   "version": "1.0",
+   "sections": [
+    {
+     "id": "ownershipCheck",
+     "title": "Ownership verification",
+     "required": false
+    },
+    {
+     "id": "titleChain",
+     "title": "Title chain",
+     "required": false
+    },
+    {
+     "id": "parentDocs",
+     "title": "Parent document references",
+     "required": false
+    },
+    {
+     "id": "saleDeed",
+     "title": "Sale deed details",
+     "required": false
+    },
+    {
+     "id": "encumbrance",
+     "title": "Encumbrance details",
+     "required": false
+    },
+    {
+     "id": "litigation",
+     "title": "Litigation",
+     "required": false
+    },
+    {
+     "id": "legalNotes",
+     "title": "Legal observations",
+     "required": false
+    },
+    {
+     "id": "titleRisks",
+     "title": "Title-related risks",
+     "required": false
+    },
+    {
+     "id": "missingDocs",
+     "title": "Missing documents",
+     "required": false
+    },
+    {
+     "id": "reviewerComments",
+     "title": "Legal reviewer comments",
+     "required": false
+    },
+    {
+     "id": "legalOpinion",
+     "title": "Final legal opinion",
+     "required": false
+    },
+    {
+     "id": "observations",
+     "title": "Open observations",
+     "required": true
+    },
+    {
+     "id": "limitations",
+     "title": "Scope and limitations",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "valuation",
+   "name": "Property Valuation Report",
+   "version": "1.0",
+   "sections": [
+    {
+     "id": "identification",
+     "title": "Property identification",
+     "required": false
+    },
+    {
+     "id": "measurements",
+     "title": "Land measurements and built-up area",
+     "required": false
+    },
+    {
+     "id": "location",
+     "title": "Location information",
+     "required": false
+    },
+    {
+     "id": "condition",
+     "title": "Property condition",
+     "required": false
+    },
+    {
+     "id": "comparables",
+     "title": "Comparable transactions",
+     "required": false
+    },
+    {
+     "id": "methodology",
+     "title": "Valuation methodology",
+     "required": false
+    },
+    {
+     "id": "marketValue",
+     "title": "Market value",
+     "required": false
+    },
+    {
+     "id": "assumptions",
+     "title": "Valuation assumptions",
+     "required": false
+    },
+    {
+     "id": "valuer",
+     "title": "Valuer details",
+     "required": false
+    },
+    {
+     "id": "observations",
+     "title": "Open observations",
+     "required": true
+    },
+    {
+     "id": "limitations",
+     "title": "Scope and limitations",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "encumbrance",
+   "name": "Encumbrance & Document Report",
+   "version": "1.0",
+   "sections": [
+    {
+     "id": "ecPeriod",
+     "title": "EC period covered",
+     "required": false
+    },
+    {
+     "id": "transactions",
+     "title": "Registered transactions",
+     "required": false
+    },
+    {
+     "id": "mortgages",
+     "title": "Mortgage entries",
+     "required": false
+    },
+    {
+     "id": "releases",
+     "title": "Release deeds",
+     "required": false
+    },
+    {
+     "id": "documents",
+     "title": "Document register",
+     "required": false
+    },
+    {
+     "id": "missingDocs",
+     "title": "Missing documents",
+     "required": false
+    },
+    {
+     "id": "docStatus",
+     "title": "Document verification status",
+     "required": false
+    },
+    {
+     "id": "observations",
+     "title": "Open observations",
+     "required": true
+    },
+    {
+     "id": "limitations",
+     "title": "Scope and limitations",
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "certificate",
+   "name": "Property Verification Certificate",
+   "version": "1.0",
+   "sections": [
+    {
+     "id": "identification",
+     "title": "Property identification",
+     "required": false
+    },
+    {
+     "id": "verification",
+     "title": "Verification status",
+     "required": false
+    },
+    {
+     "id": "compliance",
+     "title": "Compliance status",
+     "required": false
+    },
+    {
+     "id": "observations",
+     "title": "Open observations",
+     "required": true
+    },
+    {
+     "id": "limitations",
+     "title": "Scope and limitations",
+     "required": true
+    }
+   ]
+  }
+ ],
+ "documentTypes": [
+  {
+   "id": "sale-agreement",
+   "name": "Agreement of Sale",
+   "first": "Vendor",
+   "second": "Purchaser"
+  },
+  {
+   "id": "sale-deed",
+   "name": "Sale Deed",
+   "first": "Vendor",
+   "second": "Purchaser"
+  },
+  {
+   "id": "settlement-deed",
+   "name": "Settlement Deed",
+   "first": "Settlor",
+   "second": "Settlee"
+  },
+  {
+   "id": "gift-deed",
+   "name": "Gift Deed",
+   "first": "Donor",
+   "second": "Donee"
+  },
+  {
+   "id": "partition-deed",
+   "name": "Partition Deed",
+   "first": "First party",
+   "second": "Second party"
+  },
+  {
+   "id": "release-deed",
+   "name": "Release Deed",
+   "first": "Releasor",
+   "second": "Releasee"
+  },
+  {
+   "id": "mortgage-deed",
+   "name": "Mortgage Deed",
+   "first": "Mortgagor",
+   "second": "Mortgagee"
+  },
+  {
+   "id": "lease-deed",
+   "name": "Lease Deed",
+   "first": "Lessor",
+   "second": "Lessee"
+  },
+  {
+   "id": "power-of-attorney",
+   "name": "Power of Attorney",
+   "first": "Principal",
+   "second": "Agent"
+  },
+  {
+   "id": "rectification-deed",
+   "name": "Rectification Deed",
+   "first": "First party",
+   "second": "Second party"
+  },
+  {
+   "id": "cancellation-deed",
+   "name": "Cancellation Deed",
+   "first": "First party",
+   "second": "Second party"
+  }
+ ],
+ "builtInTemplates": [
+  {
+   "id": "sale-agreement-uds",
+   "type": "sale-agreement",
+   "name": "Undivided share with builder (2012 format)",
+   "body": "# AGREEMENT FOR SALE OF UNDIVIDED SHARE OF LAND\n\nThis Agreement of Sale Executed at {{place}} this {{longdate:date}} BETWEEN {{party:vendor}}{{#if hasPoa}}, represented by {{her}} Power of Attorney {{party:poa}}, (Under Deed of General Power of Attorney dated {{date:poaDate}} and registered as Document No.{{poaDocNo}} of {{poaYear}}, Book {{poaBook}}, on the file in the Office of the Sub-Registrar, {{poaSro}}){{/if}}, hereinafter called the **\"VENDOR\"**.\n\n^**AND**\n\n{{party:buyer}}, hereinafter called the **\"PURCHASER\"**.\n\nThe terms the **VENDOR** and **PURCHASER** shall wherever the context so admits shall mean and include their successors, heirs, legal representatives, executors, administrators and assigns witnesseth;\n\nNOW THIS AGREEMENT OF SALE WITNESSETH AS FOLLOWS:\n\nWHEREAS the **\"VENDOR\"** is the absolute owner of {{siteType}} bearing Plot No.{{plotNo}}, {{street}}, {{locality}}, {{city}}, measuring {{landArea}} Square feet of land, comprised in Survey No.{{surveyNo}}{{#if pattaNo}}, Patta No.{{pattaNo}}{{/if}}{{#if newSurveyNo}}, as per Patta comprised in New Sub-division Survey No.{{newSurveyNo}}{{/if}} of {{village}} Village, {{taluk}} Taluk, {{district}} District, that has been more fully described in the schedule **A** hereunder{{#if hasHistory}} and was purchased by the **\"VENDOR\"** out of {{her}} own funds and savings with out ancestral nucleus from {{prevOwner}} {{prevOwnerRelation}}, vide Registered Sale Deed Document No.{{deedNo}} of {{deedYear}}, dated {{date:deedDate}}, Book {{deedBook}}, on the file in the office of Sub-Registrar, {{deedSro}}{{/if}}.\n\nWHEREAS the **\"VENDOR\"** is in possession and peaceful enjoyment of the schedule mention property hereunder as its absolute owner, ever since the day of purchase.\n\nWHEREAS the **\"VENDOR\"** herein has decided to sell the Schedule - A mentioned property hereunder by undivided shares to the proposed purchaser(s) free of all encumbrances.\n\n{{#if hasBuilder}}\nWHEREAS the **\"VENDOR\"** has authorised and appoint M/s.{{builderFirm}}, Represented by its Proprietor {{builderProprietor}}, having its Office at {{builderAddress}}, for Construction of the residential Flats over the schedule - B mentioned property and the **\"PURCHASER\"** agrees to the same.\n{{/if}}\n\nWHEREAS the **\"VENDOR\"**{{#if hasPoa}} through {{her}} General Power of Attorney{{/if}} has offered to sell **{{uds}} square feet of undivided share of land** morefully described in the schedule **B** hereunder to the **\"PURCHASER\"** for a total sale consideration of {{money:price}} and the **\"PURCHASER\"** has agreed to purchase the same for the said consideration.\n\nNOW THIS INDENTURE OF SALE AGREEMENT WITNESSETH as follows:\n\nThat in pursuance of the above said agreement the **\"PURCHASER\"** has paid a sum of {{money:advance}} by {{advanceMode}}{{#if advanceRef}} No.{{advanceRef}}{{/if}}, as advance to the **\"VENDOR\"**, on this day, the receipt of which the **\"VENDOR\"** hereby acknowledges, leaving the balance of {{money:balance}} to be paid at the time of Registration of the Sale Deed.\n\nThe Sale transaction shall be completed on or before {{period}}.\n\nThe **\"PURCHASER\"** shall bear all the expenses towards the Stamp Duty, Registration Charges, Drafting of Sale Deed and other incidental expenses for registering the Sale Document in respect of the schedule - B mentioned property.\n\nThe **\"VENDOR\"** further declares that the schedule mentioned property is free from all encumbrances, claims or demands whatsoever and that the **\"VENDOR\"** has not done anything whereby the property may be subject to and that the property is free from attachment or any court proceedings whatsoever and the **\"VENDOR\"** further declares that in case of any such defect or claim arising on the property the **\"VENDOR\"** hereby undertakes to clear the same at {{her}} cost.\n\nThat the **\"VENDOR\"** assures that {{she}} will pay all taxes, rents, levies etc., due to the Government, Civic and other authorities till the day of Sale and if it transpires at any time in future that any amount is due until the day of Sale, {{she}} undertakes to clear the same and any such taxes or dues that may arise after the day of Sale, shall be payable by the **\"PURCHASER\"**.\n\nThe **\"VENDOR\"** declares that {{she}} has not entered any similar Agreement of Sale with any other person for the schedule - B mentioned property and that the schedule - B mentioned property is free from all encumbrances whatsoever.\n\nIf the **\"PURCHASER\"** or the **\"VENDOR\"** fail to perform their part of the contractual liabilities, then the **\"PURCHASER\"** or the **\"VENDOR\"** are liable to pay to the OTHER PART a mutual accepted compensation amount for their failure to fulfill their contractual liabilities.\n\nThat the **\"VENDOR\"** hereby agrees to handover the vacant possession of the schedule - B property mentioned hereunder to the **\"PURCHASER\"** on the day of execution of the Sale deed.\n\nIn case of any dispute arising between the parties with regard to any terms and conditions of this agreement or its interpretation etc., the dispute shall be referred to an Arbitrator to be mutually agreed between them.\n\n## SCHEDULE - A\n\nAll that piece and parcel of {{siteType}} at Plot bearing No.{{plotNo}}, {{street}}, {{locality}}, {{city}}, measuring {{landArea}} Square feet{{#if building}} with {{building}}{{/if}}, comprised in Survey No.{{surveyNo}}{{#if pattaNo}}, Patta No.{{pattaNo}}{{/if}}{{#if newSurveyNo}}, as per Patta comprised in New Sub-division Survey No.{{newSurveyNo}}{{/if}} of {{village}} Village, {{taluk}} Taluk, {{district}} District{{#if hasBoundaries}}, and the land being bounded on the;{{/if}}{{#if hasNoBoundaries}}.{{/if}}\n\n{{#if hasBoundaries}}\n\n@boundaries\n\n{{/if}}\n\n{{#if hasMeasurements}}\n\n@measurements\n\n{{/if}}\n\n## SCHEDULE - B\n\n{{uds}} square feet of undivided share of land out of {{landArea}} square feet of land described in the Schedule - A above.\n\n{{#if hasFlat}}\n## SCHEDULE - C\n\nResidential Flat No.{{flatNo}} on the {{flatFloor}} floor{{#if flatBlock}} of {{flatBlock}}{{/if}}, having a built-up area of {{builtUp}} square feet{{#if superArea}} (super built-up area {{superArea}} square feet){{/if}}{{#if parking}}, together with {{parking}}{{/if}}, constructed or to be constructed on the land described in Schedule - A.\n{{/if}}\n\nIN WITNESS WHEREOF the parties have signed this agreement on the day, month and year first above written.\n\n@signatures VENDOR, PURCHASER\n\n{{#if hasWitnesses}}\n\n@witnesses\n\n{{/if}}",
+   "builtIn": true
+  },
+  {
+   "id": "sale-agreement-simple",
+   "type": "sale-agreement",
+   "name": "Short form: house or land",
+   "body": "# AGREEMENT OF SALE\n\nThis Agreement Of Sale is executed at {{place}} on this {{longdate:date}} BY AND BETWEEN {{party:vendor}}, hereinafter called the **\"VENDOR\"**;\n\n^**AND**\n\n{{party:buyer}}, hereinafter called the **\"PURCHASER\"**.\n\nThe terms **VENDOR** and **PURCHASER** shall, wherever the context so admits, include their heirs, successors, legal representatives, executors, administrators and assigns.\n\nNOW THIS DEED WITNESSETH AS FOLLOWS:\n\nWHEREAS the VENDOR is the absolute owner of the property described in Schedule - A, {{#if hasHistory}}having acquired the same from {{prevOwner}} {{prevOwnerRelation}}, under Sale Deed Document No.{{deedNo}} of {{deedYear}}, dated {{date:deedDate}}, Book {{deedBook}}, registered in the office of the Sub-Registrar, {{deedSro}}, {{/if}}and is in possession and enjoyment of it.\n\nThe VENDOR agrees to sell and the PURCHASER agrees to buy the property described in Schedule - A for a total consideration of {{money:price}}.\n\nThe PURCHASER has paid {{money:advance}} as advance by {{advanceMode}}{{#if advanceRef}} No.{{advanceRef}}{{/if}}, which the VENDOR acknowledges. The balance of {{money:balance}} shall be paid at registration.\n\nThe sale shall be completed within {{period}}. The VENDOR shall hand over vacant possession on registration.\n\nThe VENDOR declares that the property is free from encumbrances, claims, attachments and court proceedings.\n\n## SCHEDULE - A\n\nAll that piece and parcel of {{siteType}} at Plot bearing No.{{plotNo}}, {{street}}, {{locality}}, {{city}}, measuring {{landArea}} Square feet{{#if building}} with {{building}}{{/if}}, comprised in Survey No.{{surveyNo}}{{#if pattaNo}}, Patta No.{{pattaNo}}{{/if}}{{#if newSurveyNo}}, as per Patta comprised in New Sub-division Survey No.{{newSurveyNo}}{{/if}} of {{village}} Village, {{taluk}} Taluk, {{district}} District{{#if hasBoundaries}}, and the land being bounded on the;{{/if}}{{#if hasNoBoundaries}}.{{/if}}\n\n{{#if hasBoundaries}}\n\n@boundaries\n\n{{/if}}\n\n{{#if hasMeasurements}}\n\n@measurements\n\n{{/if}}\n\nIN WITNESS WHEREOF the parties have signed this deed on the day, month and year first above written.\n\n@signatures VENDOR, PURCHASER\n\n{{#if hasWitnesses}}\n\n@witnesses\n\n{{/if}}",
+   "builtIn": true
+  },
+  {
+   "id": "sale-deed-land",
+   "type": "sale-deed",
+   "name": "Land or independent house",
+   "body": "# SALE DEED\n\nThis Sale Deed is executed at {{place}} on this {{longdate:date}} BY AND BETWEEN {{party:vendor}}, hereinafter called the **\"VENDOR\"**;\n\n^**AND**\n\n{{party:buyer}}, hereinafter called the **\"PURCHASER\"**.\n\nThe terms **VENDOR** and **PURCHASER** shall, wherever the context so admits, include their heirs, successors, legal representatives, executors, administrators and assigns.\n\nNOW THIS DEED WITNESSETH AS FOLLOWS:\n\nWHEREAS the VENDOR is the absolute owner of the property described in Schedule - A, {{#if hasHistory}}having acquired the same from {{prevOwner}} {{prevOwnerRelation}}, under Sale Deed Document No.{{deedNo}} of {{deedYear}}, dated {{date:deedDate}}, Book {{deedBook}}, registered in the office of the Sub-Registrar, {{deedSro}}, {{/if}}and is in possession and enjoyment of it.\n\nIn consideration of {{money:price}}, paid by the PURCHASER by {{advanceMode}}{{#if advanceRef}} No.{{advanceRef}}{{/if}} and received in full by the VENDOR, the VENDOR hereby sells, conveys and transfers to the PURCHASER the property described in Schedule - A, to be held absolutely and for ever.\n\nThe VENDOR has this day handed over vacant possession of the property and the original title documents to the PURCHASER.\n\nThe VENDOR assures that the property is free from all encumbrances, charges, attachments, acquisition proceedings and litigation, and shall make good any loss to the PURCHASER arising from a defect in title.\n\nThe VENDOR shall pay all taxes and dues up to this date, and the PURCHASER shall pay them thereafter. The VENDOR shall co-operate in transferring the Patta and other records to the name of the PURCHASER.\n\nThe market value of the property for stamp duty is {{money:marketValue}}.\n\n## SCHEDULE - A\n\nAll that piece and parcel of {{siteType}} at Plot bearing No.{{plotNo}}, {{street}}, {{locality}}, {{city}}, measuring {{landArea}} Square feet{{#if building}} with {{building}}{{/if}}, comprised in Survey No.{{surveyNo}}{{#if pattaNo}}, Patta No.{{pattaNo}}{{/if}}{{#if newSurveyNo}}, as per Patta comprised in New Sub-division Survey No.{{newSurveyNo}}{{/if}} of {{village}} Village, {{taluk}} Taluk, {{district}} District{{#if hasBoundaries}}, and the land being bounded on the;{{/if}}{{#if hasNoBoundaries}}.{{/if}}\n\n{{#if hasBoundaries}}\n\n@boundaries\n\n{{/if}}\n\n{{#if hasMeasurements}}\n\n@measurements\n\n{{/if}}\n\nIN WITNESS WHEREOF the parties have signed this deed on the day, month and year first above written.\n\n@signatures VENDOR, PURCHASER\n\n{{#if hasWitnesses}}\n\n@witnesses\n\n{{/if}}",
+   "builtIn": true
+  },
+  {
+   "id": "sale-deed-apartment",
+   "type": "sale-deed",
+   "name": "Apartment with undivided share of land",
+   "body": "# SALE DEED\n\nThis Sale Deed is executed at {{place}} on this {{longdate:date}} BY AND BETWEEN {{party:vendor}}, hereinafter called the **\"VENDOR\"**;\n\n^**AND**\n\n{{party:buyer}}, hereinafter called the **\"PURCHASER\"**.\n\nThe terms **VENDOR** and **PURCHASER** shall, wherever the context so admits, include their heirs, successors, legal representatives, executors, administrators and assigns.\n\nNOW THIS DEED WITNESSETH AS FOLLOWS:\n\nWHEREAS the VENDOR is the absolute owner of the property described in Schedule - A, {{#if hasHistory}}having acquired the same from {{prevOwner}} {{prevOwnerRelation}}, under Sale Deed Document No.{{deedNo}} of {{deedYear}}, dated {{date:deedDate}}, Book {{deedBook}}, registered in the office of the Sub-Registrar, {{deedSro}}, {{/if}}and is in possession and enjoyment of it.\n\nIn consideration of {{money:price}}, received in full by the VENDOR, the VENDOR hereby sells, conveys and transfers to the PURCHASER {{uds}} square feet of undivided share of land, described in Schedule - B, together with the flat described in Schedule - C and the right to use the common areas and facilities.\n\nThe VENDOR has this day handed over vacant possession of the flat to the PURCHASER.\n\nThe VENDOR assures that the property is free from all encumbrances, charges, attachments and litigation, and shall make good any loss arising from a defect in title.\n\nThe PURCHASER shall become a member of the flat owners' association and shall pay the maintenance charges from this date.\n\nThe market value of the property for stamp duty is {{money:marketValue}}.\n\n## SCHEDULE - A\n\nAll that piece and parcel of {{siteType}} at Plot bearing No.{{plotNo}}, {{street}}, {{locality}}, {{city}}, measuring {{landArea}} Square feet{{#if building}} with {{building}}{{/if}}, comprised in Survey No.{{surveyNo}}{{#if pattaNo}}, Patta No.{{pattaNo}}{{/if}}{{#if newSurveyNo}}, as per Patta comprised in New Sub-division Survey No.{{newSurveyNo}}{{/if}} of {{village}} Village, {{taluk}} Taluk, {{district}} District{{#if hasBoundaries}}, and the land being bounded on the;{{/if}}{{#if hasNoBoundaries}}.{{/if}}\n\n{{#if hasBoundaries}}\n\n@boundaries\n\n{{/if}}\n\n{{#if hasMeasurements}}\n\n@measurements\n\n{{/if}}\n\n## SCHEDULE - B\n\n{{uds}} square feet of undivided share of land out of {{landArea}} square feet described in Schedule - A.\n\n## SCHEDULE - C\n\nResidential Flat No.{{flatNo}} on the {{flatFloor}} floor{{#if flatBlock}} of {{flatBlock}}{{/if}}, having a built-up area of {{builtUp}} square feet{{#if parking}}, together with {{parking}}{{/if}}.\n\nIN WITNESS WHEREOF the parties have signed this deed on the day, month and year first above written.\n\n@signatures VENDOR, PURCHASER\n\n{{#if hasWitnesses}}\n\n@witnesses\n\n{{/if}}",
+   "builtIn": true
+  },
+  {
+   "id": "settlement-family",
+   "type": "settlement-deed",
+   "name": "Settlement in favour of a family member",
+   "body": "# SETTLEMENT DEED\n\nThis Settlement Deed is executed at {{place}} on this {{longdate:date}} BY AND BETWEEN {{party:vendor}}, hereinafter called the **\"SETTLOR\"**;\n\n^**AND**\n\n{{party:buyer}}, hereinafter called the **\"SETTLEE\"**.\n\nThe terms **SETTLOR** and **SETTLEE** shall, wherever the context so admits, include their heirs, successors, legal representatives, executors, administrators and assigns.\n\nNOW THIS DEED WITNESSETH AS FOLLOWS:\n\nWHEREAS the SETTLOR is the absolute owner of the property described in Schedule - A, {{#if hasHistory}}having acquired the same from {{prevOwner}} {{prevOwnerRelation}}, under Sale Deed Document No.{{deedNo}} of {{deedYear}}, dated {{date:deedDate}}, Book {{deedBook}}, registered in the office of the Sub-Registrar, {{deedSro}}, {{/if}}and is in possession and enjoyment of it.\n\nThe SETTLEE is the {{relationship}} of the SETTLOR. Out of natural love and affection, and without any money consideration, the SETTLOR hereby settles the property described in Schedule - A absolutely on the SETTLEE.\n\nThe SETTLEE accepts the settlement and has taken possession of the property.\n\nThis settlement is irrevocable. The SETTLOR has not reserved any right to cancel it or to deal with the property again.\n\nThe market value of the property is {{money:marketValue}}.\n\n## SCHEDULE - A\n\nAll that piece and parcel of {{siteType}} at Plot bearing No.{{plotNo}}, {{street}}, {{locality}}, {{city}}, measuring {{landArea}} Square feet{{#if building}} with {{building}}{{/if}}, comprised in Survey No.{{surveyNo}}{{#if pattaNo}}, Patta No.{{pattaNo}}{{/if}}{{#if newSurveyNo}}, as per Patta comprised in New Sub-division Survey No.{{newSurveyNo}}{{/if}} of {{village}} Village, {{taluk}} Taluk, {{district}} District{{#if hasBoundaries}}, and the land being bounded on the;{{/if}}{{#if hasNoBoundaries}}.{{/if}}\n\n{{#if hasBoundaries}}\n\n@boundaries\n\n{{/if}}\n\n{{#if hasMeasurements}}\n\n@measurements\n\n{{/if}}\n\nIN WITNESS WHEREOF the parties have signed this deed on the day, month and year first above written.\n\n@signatures SETTLOR, SETTLEE\n\n{{#if hasWitnesses}}\n\n@witnesses\n\n{{/if}}",
+   "builtIn": true
+  },
+  {
+   "id": "gift-immovable",
+   "type": "gift-deed",
+   "name": "Gift of immovable property",
+   "body": "# GIFT DEED\n\nThis Gift Deed is executed at {{place}} on this {{longdate:date}} BY AND BETWEEN {{party:vendor}}, hereinafter called the **\"DONOR\"**;\n\n^**AND**\n\n{{party:buyer}}, hereinafter called the **\"DONEE\"**.\n\nThe terms **DONOR** and **DONEE** shall, wherever the context so admits, include their heirs, successors, legal representatives, executors, administrators and assigns.\n\nNOW THIS DEED WITNESSETH AS FOLLOWS:\n\nWHEREAS the DONOR is the absolute owner of the property described in Schedule - A, {{#if hasHistory}}having acquired the same from {{prevOwner}} {{prevOwnerRelation}}, under Sale Deed Document No.{{deedNo}} of {{deedYear}}, dated {{date:deedDate}}, Book {{deedBook}}, registered in the office of the Sub-Registrar, {{deedSro}}, {{/if}}and is in possession and enjoyment of it.\n\nThe DONOR, of free will and without any consideration, hereby gifts the property described in Schedule - A to the DONEE, who is the {{relationship}} of the DONOR.\n\nThe DONEE accepts the gift during the lifetime of the DONOR and has taken possession of the property.\n\nThe market value of the property is {{money:marketValue}}.\n\n## SCHEDULE - A\n\nAll that piece and parcel of {{siteType}} at Plot bearing No.{{plotNo}}, {{street}}, {{locality}}, {{city}}, measuring {{landArea}} Square feet{{#if building}} with {{building}}{{/if}}, comprised in Survey No.{{surveyNo}}{{#if pattaNo}}, Patta No.{{pattaNo}}{{/if}}{{#if newSurveyNo}}, as per Patta comprised in New Sub-division Survey No.{{newSurveyNo}}{{/if}} of {{village}} Village, {{taluk}} Taluk, {{district}} District{{#if hasBoundaries}}, and the land being bounded on the;{{/if}}{{#if hasNoBoundaries}}.{{/if}}\n\n{{#if hasBoundaries}}\n\n@boundaries\n\n{{/if}}\n\n{{#if hasMeasurements}}\n\n@measurements\n\n{{/if}}\n\nIN WITNESS WHEREOF the parties have signed this deed on the day, month and year first above written.\n\n@signatures DONOR, DONEE\n\n{{#if hasWitnesses}}\n\n@witnesses\n\n{{/if}}",
+   "builtIn": true
+  },
+  {
+   "id": "partition-two",
+   "type": "partition-deed",
+   "name": "Partition between two co-owners",
+   "body": "# PARTITION DEED\n\nThis Partition Deed is executed at {{place}} on this {{longdate:date}} BY AND BETWEEN {{party:vendor}}, hereinafter called the **\"FIRST PARTY\"**;\n\n^**AND**\n\n{{party:buyer}}, hereinafter called the **\"SECOND PARTY\"**.\n\nThe terms **FIRST PARTY** and **SECOND PARTY** shall, wherever the context so admits, include their heirs, successors, legal representatives, executors, administrators and assigns.\n\nNOW THIS DEED WITNESSETH AS FOLLOWS:\n\nWHEREAS the parties are co-owners of the property described in Schedule - A, {{howHeld}}.\n\nThe parties have agreed to divide the property so that each holds a separate share in absolute ownership.\n\nThe FIRST PARTY is allotted: {{firstShare}}.\n\nThe SECOND PARTY is allotted: {{secondShare}}.\n\nEach party shall hold the allotted share absolutely, releases all claim over the other's share, and may apply for a separate Patta.\n\nThe market value of the whole property is {{money:marketValue}}.\n\n## SCHEDULE - A\n\nAll that piece and parcel of {{siteType}} at Plot bearing No.{{plotNo}}, {{street}}, {{locality}}, {{city}}, measuring {{landArea}} Square feet{{#if building}} with {{building}}{{/if}}, comprised in Survey No.{{surveyNo}}{{#if pattaNo}}, Patta No.{{pattaNo}}{{/if}}{{#if newSurveyNo}}, as per Patta comprised in New Sub-division Survey No.{{newSurveyNo}}{{/if}} of {{village}} Village, {{taluk}} Taluk, {{district}} District{{#if hasBoundaries}}, and the land being bounded on the;{{/if}}{{#if hasNoBoundaries}}.{{/if}}\n\n{{#if hasBoundaries}}\n\n@boundaries\n\n{{/if}}\n\n{{#if hasMeasurements}}\n\n@measurements\n\n{{/if}}\n\nIN WITNESS WHEREOF the parties have signed this deed on the day, month and year first above written.\n\n@signatures FIRST PARTY, SECOND PARTY\n\n{{#if hasWitnesses}}\n\n@witnesses\n\n{{/if}}",
+   "builtIn": true
+  },
+  {
+   "id": "release-coowner",
+   "type": "release-deed",
+   "name": "Release by a co-owner",
+   "body": "# RELEASE DEED\n\nThis Release Deed is executed at {{place}} on this {{longdate:date}} BY AND BETWEEN {{party:vendor}}, hereinafter called the **\"RELEASOR\"**;\n\n^**AND**\n\n{{party:buyer}}, hereinafter called the **\"RELEASEE\"**.\n\nThe terms **RELEASOR** and **RELEASEE** shall, wherever the context so admits, include their heirs, successors, legal representatives, executors, administrators and assigns.\n\nNOW THIS DEED WITNESSETH AS FOLLOWS:\n\nWHEREAS the RELEASOR and the RELEASEE are co-owners of the property described in Schedule - A, {{howHeld}}.\n\nThe RELEASOR hereby releases and relinquishes {{shareReleased}} in the property in favour of the RELEASEE, {{#if price}}in consideration of {{money:price}}, the receipt of which the RELEASOR acknowledges{{/if}}.\n\nThe RELEASEE shall hold the released share absolutely. The RELEASOR and persons claiming under the RELEASOR shall have no further claim to it.\n\n## SCHEDULE - A\n\nAll that piece and parcel of {{siteType}} at Plot bearing No.{{plotNo}}, {{street}}, {{locality}}, {{city}}, measuring {{landArea}} Square feet{{#if building}} with {{building}}{{/if}}, comprised in Survey No.{{surveyNo}}{{#if pattaNo}}, Patta No.{{pattaNo}}{{/if}}{{#if newSurveyNo}}, as per Patta comprised in New Sub-division Survey No.{{newSurveyNo}}{{/if}} of {{village}} Village, {{taluk}} Taluk, {{district}} District{{#if hasBoundaries}}, and the land being bounded on the;{{/if}}{{#if hasNoBoundaries}}.{{/if}}\n\n{{#if hasBoundaries}}\n\n@boundaries\n\n{{/if}}\n\n{{#if hasMeasurements}}\n\n@measurements\n\n{{/if}}\n\nIN WITNESS WHEREOF the parties have signed this deed on the day, month and year first above written.\n\n@signatures RELEASOR, RELEASEE\n\n{{#if hasWitnesses}}\n\n@witnesses\n\n{{/if}}",
+   "builtIn": true
+  },
+  {
+   "id": "mortgage-simple",
+   "type": "mortgage-deed",
+   "name": "Simple mortgage (possession stays with owner)",
+   "body": "# SIMPLE MORTGAGE DEED\n\nThis Simple Mortgage Deed is executed at {{place}} on this {{longdate:date}} BY AND BETWEEN {{party:vendor}}, hereinafter called the **\"MORTGAGOR\"**;\n\n^**AND**\n\n{{party:buyer}}, hereinafter called the **\"MORTGAGEE\"**.\n\nThe terms **MORTGAGOR** and **MORTGAGEE** shall, wherever the context so admits, include their heirs, successors, legal representatives, executors, administrators and assigns.\n\nNOW THIS DEED WITNESSETH AS FOLLOWS:\n\nWHEREAS the MORTGAGOR is the absolute owner of the property described in Schedule - A, {{#if hasHistory}}having acquired the same from {{prevOwner}} {{prevOwnerRelation}}, under Sale Deed Document No.{{deedNo}} of {{deedYear}}, dated {{date:deedDate}}, Book {{deedBook}}, registered in the office of the Sub-Registrar, {{deedSro}}, {{/if}}and is in possession and enjoyment of it.\n\nThe MORTGAGOR has borrowed from the MORTGAGEE {{money:loanAmount}}, the receipt of which the MORTGAGOR acknowledges.\n\nThe MORTGAGOR shall repay the loan with interest at {{interestRate}} per cent per annum within {{repayment}}.\n\nAs security for repayment, the MORTGAGOR mortgages the property described in Schedule - A to the MORTGAGEE. Possession remains with the MORTGAGOR.\n\nIf the MORTGAGOR fails to repay, the MORTGAGEE may recover the amount due by sale of the property through due process of law.\n\nOn full repayment the MORTGAGEE shall execute a receipt releasing the mortgage and return the title documents.\n\n## SCHEDULE - A\n\nAll that piece and parcel of {{siteType}} at Plot bearing No.{{plotNo}}, {{street}}, {{locality}}, {{city}}, measuring {{landArea}} Square feet{{#if building}} with {{building}}{{/if}}, comprised in Survey No.{{surveyNo}}{{#if pattaNo}}, Patta No.{{pattaNo}}{{/if}}{{#if newSurveyNo}}, as per Patta comprised in New Sub-division Survey No.{{newSurveyNo}}{{/if}} of {{village}} Village, {{taluk}} Taluk, {{district}} District{{#if hasBoundaries}}, and the land being bounded on the;{{/if}}{{#if hasNoBoundaries}}.{{/if}}\n\n{{#if hasBoundaries}}\n\n@boundaries\n\n{{/if}}\n\n{{#if hasMeasurements}}\n\n@measurements\n\n{{/if}}\n\nIN WITNESS WHEREOF the parties have signed this deed on the day, month and year first above written.\n\n@signatures MORTGAGOR, MORTGAGEE\n\n{{#if hasWitnesses}}\n\n@witnesses\n\n{{/if}}",
+   "builtIn": true
+  },
+  {
+   "id": "lease-residential",
+   "type": "lease-deed",
+   "name": "Residential lease",
+   "body": "# RESIDENTIAL LEASE DEED\n\nThis Residential Lease Deed is executed at {{place}} on this {{longdate:date}} BY AND BETWEEN {{party:vendor}}, hereinafter called the **\"LESSOR\"**;\n\n^**AND**\n\n{{party:buyer}}, hereinafter called the **\"LESSEE\"**.\n\nThe terms **LESSOR** and **LESSEE** shall, wherever the context so admits, include their heirs, successors, legal representatives, executors, administrators and assigns.\n\nNOW THIS DEED WITNESSETH AS FOLLOWS:\n\nThe LESSOR is the owner of the premises described in Schedule - A and lets them to the LESSEE for residential use.\n\nThe lease is for {{leaseMonths}} months from {{date:leaseStart}}.\n\nThe LESSEE shall pay a monthly rent of {{money:rent}} on or before the {{rentDay}} day of each month.\n\nThe LESSEE has paid an interest-free security deposit of {{money:deposit}}, refundable when the premises are handed back, after deducting unpaid rent and the cost of damage beyond normal wear.\n\nThe LESSEE shall pay electricity and water charges, keep the premises in good condition, and shall not sub-let or alter them without the LESSOR's written consent.\n\nEither party may end the lease by giving {{noticePeriod}} notice in writing.\n\n## SCHEDULE - PREMISES\n\n{{#if hasFlat}}Flat No.{{flatNo}} on the {{flatFloor}} floor, {{/if}}Plot No.{{plotNo}}, {{street}}, {{locality}}, {{city}}, {{district}} District.\n\nIN WITNESS WHEREOF the parties have signed this deed on the day, month and year first above written.\n\n@signatures LESSOR, LESSEE\n\n{{#if hasWitnesses}}\n\n@witnesses\n\n{{/if}}",
+   "builtIn": true
+  },
+  {
+   "id": "poa-property",
+   "type": "power-of-attorney",
+   "name": "Special power of attorney for a property",
+   "body": "# SPECIAL POWER OF ATTORNEY\n\nThis Power of Attorney is executed at {{place}} on this {{longdate:date}} by {{party:vendor}}, hereinafter called the **\"PRINCIPAL\"**, in favour of {{party:buyer}}, hereinafter called the **\"AGENT\"**.\n\nThe PRINCIPAL is the owner of the property described in the Schedule and is unable to attend to its affairs in person. The PRINCIPAL appoints the AGENT to do the following acts in the PRINCIPAL's name, limited to that property:\n\n{{powers}}\n\nThe AGENT has no power to sell, mortgage, gift or otherwise transfer the property unless that power is expressly written above.\n\nThis power remains in force until {{validUntil}}, unless the PRINCIPAL revokes it earlier in writing. The PRINCIPAL ratifies all lawful acts done by the AGENT within these powers.\n\n## SCHEDULE\n\nAll that piece and parcel of {{siteType}} at Plot bearing No.{{plotNo}}, {{street}}, {{locality}}, {{city}}, measuring {{landArea}} Square feet{{#if building}} with {{building}}{{/if}}, comprised in Survey No.{{surveyNo}}{{#if pattaNo}}, Patta No.{{pattaNo}}{{/if}}{{#if newSurveyNo}}, as per Patta comprised in New Sub-division Survey No.{{newSurveyNo}}{{/if}} of {{village}} Village, {{taluk}} Taluk, {{district}} District{{#if hasBoundaries}}, and the land being bounded on the;{{/if}}{{#if hasNoBoundaries}}.{{/if}}\n\n{{#if hasBoundaries}}\n\n@boundaries\n\n{{/if}}\n\n{{#if hasMeasurements}}\n\n@measurements\n\n{{/if}}\n\n@signatures PRINCIPAL, AGENT\n\n{{#if hasWitnesses}}\n\n@witnesses\n\n{{/if}}",
+   "builtIn": true
+  },
+  {
+   "id": "rectification-general",
+   "type": "rectification-deed",
+   "name": "Correction of a registered document",
+   "body": "# RECTIFICATION DEED\n\nThis Rectification Deed is executed at {{place}} on this {{longdate:date}} BY AND BETWEEN {{party:vendor}}, hereinafter called the **\"FIRST PARTY\"**;\n\n^**AND**\n\n{{party:buyer}}, hereinafter called the **\"SECOND PARTY\"**.\n\nThe terms **FIRST PARTY** and **SECOND PARTY** shall, wherever the context so admits, include their heirs, successors, legal representatives, executors, administrators and assigns.\n\nNOW THIS DEED WITNESSETH AS FOLLOWS:\n\nWHEREAS the parties executed a {{originalType}} on {{date:originalDate}}, registered as Document No.{{originalDocNo}} of {{originalYear}} in the office of the Sub-Registrar, {{originalSro}}.\n\nAn error has been noticed in that document. It reads: {{wrongText}}\n\nIt shall be read as: {{correctText}}\n\nThe parties confirm that this correction does not change the parties, the consideration or the property conveyed, and that all other terms of the original document remain in force.\n\n## SCHEDULE - A\n\nAll that piece and parcel of {{siteType}} at Plot bearing No.{{plotNo}}, {{street}}, {{locality}}, {{city}}, measuring {{landArea}} Square feet{{#if building}} with {{building}}{{/if}}, comprised in Survey No.{{surveyNo}}{{#if pattaNo}}, Patta No.{{pattaNo}}{{/if}}{{#if newSurveyNo}}, as per Patta comprised in New Sub-division Survey No.{{newSurveyNo}}{{/if}} of {{village}} Village, {{taluk}} Taluk, {{district}} District{{#if hasBoundaries}}, and the land being bounded on the;{{/if}}{{#if hasNoBoundaries}}.{{/if}}\n\n{{#if hasBoundaries}}\n\n@boundaries\n\n{{/if}}\n\n{{#if hasMeasurements}}\n\n@measurements\n\n{{/if}}\n\nIN WITNESS WHEREOF the parties have signed this deed on the day, month and year first above written.\n\n@signatures FIRST PARTY, SECOND PARTY\n\n{{#if hasWitnesses}}\n\n@witnesses\n\n{{/if}}",
+   "builtIn": true
+  },
+  {
+   "id": "cancellation-general",
+   "type": "cancellation-deed",
+   "name": "Cancellation of a registered document",
+   "body": "# CANCELLATION DEED\n\nThis Cancellation Deed is executed at {{place}} on this {{longdate:date}} BY AND BETWEEN {{party:vendor}}, hereinafter called the **\"FIRST PARTY\"**;\n\n^**AND**\n\n{{party:buyer}}, hereinafter called the **\"SECOND PARTY\"**.\n\nThe terms **FIRST PARTY** and **SECOND PARTY** shall, wherever the context so admits, include their heirs, successors, legal representatives, executors, administrators and assigns.\n\nNOW THIS DEED WITNESSETH AS FOLLOWS:\n\nWHEREAS the parties executed a {{originalType}} on {{date:originalDate}}, registered as Document No.{{originalDocNo}} of {{originalYear}} in the office of the Sub-Registrar, {{originalSro}}.\n\nThe parties have mutually agreed to cancel that document for the following reason: {{cancelReason}}\n\nThe document is hereby cancelled, and the parties are restored to the position they held before it. Any amount to be returned under this cancellation is {{money:refund}}.\n\nNeither party shall have any further claim against the other under the cancelled document.\n\n## SCHEDULE - A\n\nAll that piece and parcel of {{siteType}} at Plot bearing No.{{plotNo}}, {{street}}, {{locality}}, {{city}}, measuring {{landArea}} Square feet{{#if building}} with {{building}}{{/if}}, comprised in Survey No.{{surveyNo}}{{#if pattaNo}}, Patta No.{{pattaNo}}{{/if}}{{#if newSurveyNo}}, as per Patta comprised in New Sub-division Survey No.{{newSurveyNo}}{{/if}} of {{village}} Village, {{taluk}} Taluk, {{district}} District{{#if hasBoundaries}}, and the land being bounded on the;{{/if}}{{#if hasNoBoundaries}}.{{/if}}\n\n{{#if hasBoundaries}}\n\n@boundaries\n\n{{/if}}\n\n{{#if hasMeasurements}}\n\n@measurements\n\n{{/if}}\n\nIN WITNESS WHEREOF the parties have signed this deed on the day, month and year first above written.\n\n@signatures FIRST PARTY, SECOND PARTY\n\n{{#if hasWitnesses}}\n\n@witnesses\n\n{{/if}}",
+   "builtIn": true
+  }
+ ],
+ "toggles": [
+  "hasPoa",
+  "hasHistory",
+  "hasBoundaries",
+  "hasMeasurements",
+  "hasBuilder",
+  "hasFlat",
+  "hasWitnesses"
+ ]
+}

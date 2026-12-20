@@ -1,0 +1,1517 @@
+{
+ "properties": [
+  {
+   "id": "PROP-2026-00245",
+   "name": "Gokul Nagar Residence",
+   "type": "Residential · Independent house",
+   "address": "Gokul Nagar 4th Street, Rajakilpakkam, Chennai, Tamil Nadu",
+   "owner": "Dhamotharan Gurusamy",
+   "survey": "42/3A",
+   "area": "1,380 sq.ft built-up · 730 sq.ft UDS",
+   "status": "Verification in progress",
+   "risk": "Moderate",
+   "stage": "Legal review",
+   "docs": "12 / 15",
+   "village": "Rajakilpakkam",
+   "taluk": "Tambaram",
+   "district": "Chengalpattu",
+   "sro": "Tambaram",
+   "pin": "600073"
+  },
+  {
+   "id": "PROP-2026-00244",
+   "name": "Lakeview Commercial",
+   "type": "Commercial · Office",
+   "address": "Old Mahabalipuram Road, Chennai, Tamil Nadu",
+   "owner": "Meridian Estates Pvt Ltd",
+   "survey": "118/2B",
+   "area": "4,800 sq.ft",
+   "status": "Documents pending",
+   "risk": "Needs review",
+   "stage": "Document collection",
+   "docs": "8 / 14",
+   "village": "Perungudi",
+   "taluk": "Sholinganallur",
+   "district": "Chennai",
+   "sro": "Neelankarai",
+   "pin": "600096"
+  },
+  {
+   "id": "PROP-2026-00243",
+   "name": "Greenfield Parcel",
+   "type": "Vacant land · Residential plot",
+   "address": "Maraimalai Nagar, Chengalpattu, Tamil Nadu",
+   "owner": "Arun Kumar",
+   "survey": "76/1A",
+   "area": "2,400 sq.ft",
+   "status": "Verified",
+   "risk": "Low",
+   "stage": "Completed",
+   "docs": "16 / 16",
+   "village": "Maraimalai Nagar",
+   "taluk": "Chengalpattu",
+   "district": "Chengalpattu",
+   "sro": "Guduvanchery",
+   "pin": "603209"
+  },
+  {
+   "id": "PROP-2026-00242",
+   "name": "Orchid Apartments",
+   "type": "Residential · Apartment",
+   "address": "Tambaram, Chennai, Tamil Nadu",
+   "owner": "Orchid Homes LLP",
+   "survey": "55/8",
+   "area": "1,050 sq.ft UDS",
+   "status": "Valuation scheduled",
+   "risk": "Moderate",
+   "stage": "Valuation",
+   "docs": "13 / 15",
+   "village": "Tambaram",
+   "taluk": "Tambaram",
+   "district": "Chengalpattu",
+   "sro": "Tambaram",
+   "pin": "600045"
+  }
+ ],
+ "requests": [
+  {
+   "id": "REQ-0086",
+   "propertyId": "PROP-2026-00245",
+   "service": "Legal due diligence",
+   "assignee": "R. Srinivasan",
+   "requestedOn": "14 Dec 2026",
+   "dueOn": "18 Dec 2026",
+   "status": "In progress"
+  },
+  {
+   "id": "REQ-0085",
+   "propertyId": "PROP-2026-00244",
+   "service": "Document collection",
+   "assignee": "Operations Team",
+   "requestedOn": "12 Dec 2026",
+   "dueOn": "16 Dec 2026",
+   "status": "Pending"
+  },
+  {
+   "id": "REQ-0084",
+   "propertyId": "PROP-2026-00243",
+   "service": "Property valuation",
+   "assignee": "K. Balaji",
+   "requestedOn": "04 Dec 2026",
+   "dueOn": "10 Dec 2026",
+   "status": "Completed"
+  }
+ ],
+ "partners": [
+  {
+   "id": "ORG-0126",
+   "name": "Northstar Bank",
+   "segment": "Bank",
+   "contact": "Chennai branch desk",
+   "users": 18,
+   "status": "Active"
+  },
+  {
+   "id": "ORG-0125",
+   "name": "Srinivasan Legal Associates",
+   "segment": "Advocate",
+   "contact": "R. Srinivasan",
+   "users": 6,
+   "status": "Active"
+  },
+  {
+   "id": "ORG-0124",
+   "name": "Prime Valuation Services",
+   "segment": "Valuer",
+   "contact": "K. Balaji",
+   "users": 12,
+   "status": "Onboarding"
+  },
+  {
+   "id": "ORG-0123",
+   "name": "Meridian Estates Pvt Ltd",
+   "segment": "Customer",
+   "contact": "Operations desk",
+   "users": 4,
+   "status": "Active"
+  }
+ ],
+ "serviceRequests": [
+  {
+   "id": "DOC-2026-0018",
+   "propertyId": "PROP-2026-00245",
+   "service": "Patta transfer / name transfer",
+   "assignee": "Revenue service coordinator",
+   "stage": "Document collection",
+   "nextAction": "Upload latest patta & registered deed",
+   "status": "Awaiting documents"
+  },
+  {
+   "id": "DOC-2026-0017",
+   "propertyId": "PROP-2026-00244",
+   "service": "Sale deed / conveyance deed",
+   "assignee": "Advocate / deed writer pending",
+   "stage": "Initial review",
+   "nextAction": "Confirm parties and consideration",
+   "status": "In progress"
+  },
+  {
+   "id": "DOC-2026-0016",
+   "propertyId": "PROP-2026-00243",
+   "service": "Encumbrance certificate retrieval",
+   "assignee": "Operations team",
+   "stage": "Completed",
+   "nextAction": "Download result",
+   "status": "Completed"
+  }
+ ],
+ "reference": {
+  "serviceTypes": [
+   "Patta application / new patta assistance",
+   "Patta transfer / name transfer",
+   "Joint patta to individual patta assistance",
+   "Subdivision / separate patta request",
+   "Patta correction / rectification support",
+   "Patta status and document retrieval assistance",
+   "Sale deed / conveyance deed",
+   "Agreement of sale",
+   "Settlement deed / gift deed",
+   "Partition deed",
+   "Release deed / relinquishment",
+   "Mortgage deed / loan document",
+   "Lease deed / rental agreement",
+   "Power of attorney",
+   "Rectification deed",
+   "Cancellation deed",
+   "Comprehensive Property Report",
+   "Legal Due Diligence Report",
+   "Valuation Report"
+  ],
+  "admin": {
+   "users": [
+    {
+     "name": "Dhamotharan",
+     "role": "Administrator",
+     "access": "All modules",
+     "status": "Active"
+    },
+    {
+     "name": "R. Srinivasan",
+     "role": "Advocate",
+     "access": "Legal review",
+     "status": "Active"
+    },
+    {
+     "name": "K. Balaji",
+     "role": "Valuer",
+     "access": "Valuation",
+     "status": "Active"
+    },
+    {
+     "name": "M. Priya",
+     "role": "Operations",
+     "access": "Documents and tasks",
+     "status": "Invited"
+    }
+   ],
+   "integrations": [
+    [
+     "Document storage",
+     "Not connected"
+    ],
+    [
+     "OCR and extraction",
+     "Not connected"
+    ],
+    [
+     "Map provider",
+     "Not connected"
+    ],
+    [
+     "Identity provider",
+     "Not connected"
+    ],
+    [
+     "Payment gateway",
+     "Not connected"
+    ]
+   ],
+   "templates": [
+    "Legal due diligence",
+    "Property valuation",
+    "Encumbrance review",
+    "Document collection"
+   ]
+  },
+  "tabs": {
+   "overview": {
+    "facts": [
+     [
+      "Property ID",
+      "{{id}}"
+     ],
+     [
+      "Property name",
+      "{{name}}"
+     ],
+     [
+      "Property type",
+      "{{type}}"
+     ],
+     [
+      "Registered owner",
+      "{{owner}}"
+     ],
+     [
+      "Survey number",
+      "{{survey}}"
+     ],
+     [
+      "Sub-division",
+      "{{subdivision}}"
+     ],
+     [
+      "Plot number",
+      "{{plot}}"
+     ],
+     [
+      "Flat number",
+      "{{flat}}"
+     ],
+     [
+      "Building",
+      "{{building}}"
+     ],
+     [
+      "Door number",
+      "{{door}}"
+     ],
+     [
+      "Land extent",
+      "{{area}}"
+     ],
+     [
+      "Address",
+      "{{address}}"
+     ],
+     [
+      "Registration jurisdiction",
+      "{{sro}} Sub-Registrar Office"
+     ],
+     [
+      "District",
+      "{{district}}"
+     ],
+     [
+      "Taluk",
+      "{{taluk}}"
+     ],
+     [
+      "Village",
+      "{{village}}"
+     ],
+     [
+      "PIN code",
+      "{{pin}}"
+     ]
+    ],
+    "readiness": {
+     "legal": "In progress",
+     "valuation": "Not finalized",
+     "updated": "14 Dec 2026 · 10:42 AM",
+     "completeness": 80
+    },
+    "actions": [
+     [
+      "Obtain missing parent deed link",
+      "Document collection",
+      "High"
+     ],
+     [
+      "Complete EC transaction review",
+      "Encumbrance",
+      "High"
+     ],
+     [
+      "Confirm survey extent against FMB",
+      "GIS & Survey",
+      "Medium"
+     ],
+     [
+      "Schedule site valuation inspection",
+      "Valuation",
+      "Medium"
+     ]
+    ],
+    "milestones": [
+     [
+      "Property registered",
+      "Registry profile created",
+      "12 Dec 2026"
+     ],
+     [
+      "Documents received",
+      "12 documents indexed",
+      "13 Dec 2026"
+     ],
+     [
+      "Legal review assigned",
+      "R. Srinivasan · Advocate",
+      "14 Dec 2026"
+     ],
+     [
+      "Valuation pending",
+      "Awaiting inspection allocation",
+      "Pending"
+     ]
+    ]
+   },
+   "ownership": {
+    "owners": [
+     [
+      "{{owner}}",
+      "Registered owner",
+      "As per deed",
+      "Sale Deed · 2012",
+      "Review"
+     ],
+     [
+      "Other co-owners",
+      "Undivided land interests",
+      "As per registered deeds",
+      "Parent deeds",
+      "To verify"
+     ]
+    ],
+    "chain": [
+     [
+      "Current conveyance",
+      "Sale deed in current owner's name",
+      "2012 · Source document required"
+     ],
+     [
+      "Prior conveyance",
+      "Parent deed / previous transfer",
+      "Before 2012 · Verify"
+     ],
+     [
+      "Earlier title",
+      "Historical root of title",
+      "Lookback period to be established"
+     ]
+    ],
+    "register": [
+     [
+      "Sale Deed – 2012",
+      "Conveyance",
+      "2012 · Details to extract",
+      "Seller → Current owner",
+      "Indexed"
+     ],
+     [
+      "Parent Deed",
+      "Prior conveyance",
+      "Date / document no. pending",
+      "Previous owners",
+      "Missing link"
+     ],
+     [
+      "Settlement / Partition",
+      "If applicable",
+      "Not yet provided",
+      "Family / co-owners",
+      "Not assessed"
+     ],
+     [
+      "Legal heir / release",
+      "If applicable",
+      "Not yet provided",
+      "Heirs / releasors",
+      "Not assessed"
+     ]
+    ],
+    "findings": [
+     "Confirm continuous chain of title for the required lookback period.",
+     "Verify legal capacity and identity of each transferor.",
+     "Reconcile undivided share with parent land and other units.",
+     "Check whether any release, partition, settlement or inheritance instrument affects title."
+    ]
+   },
+   "documents": {
+    "stats": [
+     [
+      "Documents received",
+      "12",
+      "Across this property",
+      "▤"
+     ],
+     [
+      "Verified",
+      "7",
+      "Reviewer approved",
+      "✓"
+     ],
+     [
+      "AI extraction pending",
+      "2",
+      "OCR / metadata review",
+      "✧"
+     ],
+     [
+      "Missing / requested",
+      "3",
+      "Checklist gaps",
+      "⚠"
+     ]
+    ],
+    "documents": [
+     [
+      "Sale Deed – 2012",
+      "Title deed",
+      "2012",
+      "18",
+      "Extracted",
+      "Verified"
+     ],
+     [
+      "Encumbrance Certificate",
+      "Encumbrance",
+      "2012–2026",
+      "6",
+      "Processing",
+      "In review"
+     ],
+     [
+      "Parent Deed",
+      "Title deed",
+      "1998",
+      "14",
+      "Extracted",
+      "Needs review"
+     ],
+     [
+      "Patta Extract",
+      "Revenue",
+      "2025",
+      "2",
+      "Extracted",
+      "Verified"
+     ],
+     [
+      "FMB Sketch",
+      "Survey",
+      "—",
+      "1",
+      "Not started",
+      "Requested"
+     ],
+     [
+      "Building Approval",
+      "Planning",
+      "—",
+      "4",
+      "Extracted",
+      "Pending"
+     ],
+     [
+      "Property Tax Receipt",
+      "Tax",
+      "2026",
+      "1",
+      "Extracted",
+      "Verified"
+     ]
+    ],
+    "quality": [
+     [
+      "OCR text searchable",
+      "Complete"
+     ],
+     [
+      "Page sequence complete",
+      "Complete"
+     ],
+     [
+      "Image clarity checked",
+      "Pending"
+     ],
+     [
+      "Metadata reviewed",
+      "Pending"
+     ],
+     [
+      "Version history retained",
+      "Pending"
+     ],
+     [
+      "Source authenticity reviewed",
+      "Pending"
+     ]
+    ]
+   },
+   "encumbrance": {
+    "stats": [
+     [
+      "EC coverage",
+      "2012–2026",
+      "Requested lookback period",
+      "▤"
+     ],
+     [
+      "Entries detected",
+      "4",
+      "Illustrative extraction",
+      "↔"
+     ],
+     [
+      "Mortgage entries",
+      "1",
+      "Requires instrument review",
+      "⚠"
+     ],
+     [
+      "Unresolved matches",
+      "2",
+      "Reconciliation required",
+      "◷"
+     ]
+    ],
+    "facts": [
+     [
+      "EC period",
+      "01 Jan 2012 – 14 Dec 2026"
+     ],
+     [
+      "EC reference",
+      "Pending extraction"
+     ],
+     [
+      "Sub-Registrar Office",
+      "{{sro}}"
+     ],
+     [
+      "Property identifiers",
+      "Survey {{survey}} · verify"
+     ],
+     [
+      "Search scope",
+      "Registered transactions in selected period"
+     ],
+     [
+      "Review status",
+      "Preliminary extraction · not certified"
+     ]
+    ],
+    "entries": [
+     [
+      "2012",
+      "Sale deed · No. pending",
+      "Sale",
+      "Seller → Current owner",
+      "As per deed",
+      "Match deed"
+     ],
+     [
+      "2016",
+      "Mortgage entry · pending",
+      "Mortgage",
+      "Borrower → Lender",
+      "Not extracted",
+      "Investigate"
+     ],
+     [
+      "2020",
+      "Release · pending",
+      "Release",
+      "Lender → Owner",
+      "Not extracted",
+      "Check linkage"
+     ],
+     [
+      "2024",
+      "Other entry · unclassified",
+      "Unknown",
+      "Parties to verify",
+      "Not extracted",
+      "Unclassified"
+     ]
+    ],
+    "checks": [
+     "EC owner names against title deeds",
+     "Survey and subdivision references",
+     "Mortgage and release linkage",
+     "Document number and SRO validation",
+     "Search period continuity"
+    ]
+   },
+   "legal": {
+    "stats": [
+     [
+      "Legal review stage",
+      "Title review",
+      "Advocate assigned",
+      "§"
+     ],
+     [
+      "Checklist items",
+      "8",
+      "3 reviewed · 5 pending",
+      "✓"
+     ],
+     [
+      "Open observations",
+      "3",
+      "2 high priority",
+      "⚠"
+     ],
+     [
+      "Opinion status",
+      "Draft pending",
+      "Not approved",
+      "▤"
+     ]
+    ],
+    "checklist": [
+     [
+      "Identity and KYC of owner",
+      "Reviewed"
+     ],
+     [
+      "Current title deed verification",
+      "Reviewed"
+     ],
+     [
+      "Parent deed chain / lookback",
+      "Reviewed"
+     ],
+     [
+      "EC and encumbrance analysis",
+      "Pending"
+     ],
+     [
+      "Patta / revenue record consistency",
+      "Pending"
+     ],
+     [
+      "FMB / survey extent verification",
+      "Pending"
+     ],
+     [
+      "Planning and building approvals",
+      "Pending"
+     ],
+     [
+      "Litigation, acquisition and restriction searches",
+      "Pending"
+     ]
+    ],
+    "assignment": [
+     [
+      "Advocate",
+      "R. Srinivasan"
+     ],
+     [
+      "Firm",
+      "Srinivasan Legal Associates"
+     ],
+     [
+      "Assigned on",
+      "14 Dec 2026"
+     ],
+     [
+      "Target date",
+      "18 Dec 2026"
+     ],
+     [
+      "Review scope",
+      "Title, EC, revenue records"
+     ],
+     [
+      "Approval authority",
+      "Senior legal reviewer"
+     ]
+    ],
+    "observations": [
+     [
+      "L-001",
+      "Parent deed chain link to be produced",
+      "High",
+      "Parent deed missing",
+      "Customer",
+      "Open"
+     ],
+     [
+      "L-002",
+      "EC mortgage entry requires release linkage",
+      "High",
+      "EC entry 2016",
+      "Advocate",
+      "Under review"
+     ],
+     [
+      "L-003",
+      "Survey extent to be reconciled with FMB",
+      "Medium",
+      "Sale deed / FMB",
+      "Surveyor",
+      "Open"
+     ]
+    ],
+    "opinion": [
+     [
+      "Property description and instructions",
+      "Drafted"
+     ],
+     [
+      "Documents examined and search period",
+      "Drafted"
+     ],
+     [
+      "Title flow and ownership findings",
+      "Not started"
+     ],
+     [
+      "Encumbrance and litigation findings",
+      "Not started"
+     ],
+     [
+      "Qualifications, requisitions and limitations",
+      "Not started"
+     ],
+     [
+      "Advocate conclusion and signature",
+      "Not started"
+     ]
+    ]
+   },
+   "valuation": {
+    "stats": [
+     [
+      "Valuation purpose",
+      "Mortgage",
+      "Bank / lender use",
+      "▥"
+     ],
+     [
+      "Inspection status",
+      "Pending",
+      "Site visit not completed",
+      "◷"
+     ],
+     [
+      "Valuer",
+      "K. Balaji",
+      "Assignment proposed",
+      "♙"
+     ],
+     [
+      "Report status",
+      "Not issued",
+      "Awaiting assessment",
+      "▤"
+     ]
+    ],
+    "measurements": [
+     [
+      "Extent",
+      "{{area}}"
+     ],
+     [
+      "Property type",
+      "{{type}}"
+     ],
+     [
+      "Building age",
+      "To be confirmed"
+     ],
+     [
+      "Road width",
+      "Site verification"
+     ],
+     [
+      "Parking",
+      "To be confirmed"
+     ],
+     [
+      "Approval status",
+      "CMDA / DTCP documents to review"
+     ]
+    ],
+    "assignment": [
+     [
+      "Valuer",
+      "K. Balaji"
+     ],
+     [
+      "Valuation type",
+      "Market / mortgage"
+     ],
+     [
+      "Inspection date",
+      "To be scheduled"
+     ],
+     [
+      "Report due date",
+      "To be confirmed"
+     ],
+     [
+      "Lender reference",
+      "Not linked"
+     ],
+     [
+      "Methodology",
+      "Comparable market + cost approach"
+     ]
+    ],
+    "worksheet": [
+     [
+      "Land value",
+      "Comparable sales",
+      "Pending",
+      "Pending",
+      "Market comparables"
+     ],
+     [
+      "Building replacement cost",
+      "Built-up area × rate",
+      "Pending",
+      "Pending",
+      "Measurement and specification"
+     ],
+     [
+      "Depreciation",
+      "Age and condition",
+      "Pending",
+      "Pending",
+      "Inspection findings"
+     ],
+     [
+      "Other improvements",
+      "As applicable",
+      "Pending",
+      "Pending",
+      "Site photographs"
+     ],
+     [
+      "Market value",
+      "Valuer's conclusion",
+      "—",
+      "Pending",
+      "Signed valuation report"
+     ],
+     [
+      "Realizable / distress value",
+      "Lender methodology",
+      "—",
+      "Pending",
+      "Valuer approval"
+     ]
+    ],
+    "comparables": [
+     [
+      "Comparable A",
+      "Nearby locality",
+      "Residential",
+      "Pending",
+      "Pending",
+      "Pending"
+     ],
+     [
+      "Comparable B",
+      "Nearby locality",
+      "Residential",
+      "Pending",
+      "Pending",
+      "Pending"
+     ],
+     [
+      "Comparable C",
+      "Nearby locality",
+      "Residential",
+      "Pending",
+      "Pending",
+      "Pending"
+     ]
+    ]
+   },
+   "gis": {
+    "survey": [
+     [
+      "Survey number",
+      "{{survey}}"
+     ],
+     [
+      "Subdivision",
+      "To be extracted from records"
+     ],
+     [
+      "Village",
+      "{{village}}"
+     ],
+     [
+      "Taluk",
+      "{{taluk}}"
+     ],
+     [
+      "District",
+      "{{district}}"
+     ],
+     [
+      "FMB reference",
+      "Not uploaded"
+     ],
+     [
+      "Latitude / Longitude",
+      "Awaiting geocoding"
+     ],
+     [
+      "Parcel geometry",
+      "Not mapped"
+     ]
+    ],
+    "boundaries": [
+     [
+      "North",
+      "Pending deed extraction",
+      "Pending survey",
+      "Not assessed"
+     ],
+     [
+      "South",
+      "Pending deed extraction",
+      "Pending survey",
+      "Not assessed"
+     ],
+     [
+      "East",
+      "Pending deed extraction",
+      "Pending survey",
+      "Not assessed"
+     ],
+     [
+      "West",
+      "Pending deed extraction",
+      "Pending survey",
+      "Not assessed"
+     ]
+    ],
+    "layers": [
+     "FMB sketch overlay",
+     "Revenue parcel boundary",
+     "Road access and width",
+     "Water body proximity",
+     "Master plan / zoning",
+     "Flood / CRZ / restriction overlays"
+    ]
+   },
+   "risk": {
+    "score": 68,
+    "dimensions": [
+     [
+      "Title continuity",
+      78
+     ],
+     [
+      "Encumbrance",
+      55
+     ],
+     [
+      "Document completeness",
+      70
+     ],
+     [
+      "Survey consistency",
+      60
+     ],
+     [
+      "Planning compliance",
+      85
+     ],
+     [
+      "Litigation exposure",
+      90
+     ]
+    ],
+    "register": [
+     [
+      "R-001",
+      "Parent deed link not established",
+      "High",
+      "Legal team",
+      "Open"
+     ],
+     [
+      "R-002",
+      "EC entry needs mortgage release confirmation",
+      "High",
+      "Advocate",
+      "Review"
+     ],
+     [
+      "R-003",
+      "Survey extent comparison pending",
+      "Medium",
+      "Surveyor",
+      "Open"
+     ],
+     [
+      "R-004",
+      "Approval documents incomplete",
+      "Medium",
+      "Customer",
+      "Requested"
+     ]
+    ],
+    "treatment": [
+     "Assign responsible reviewer",
+     "Attach supporting evidence",
+     "Record mitigation / clarification",
+     "Independent reviewer validation",
+     "Close finding with audit trail"
+    ]
+   },
+   "litigation": {
+    "stats": [
+     [
+      "Cases identified",
+      "Not assessed",
+      "Search not connected",
+      "⚖"
+     ],
+     [
+      "Court orders",
+      "0 linked",
+      "No source uploaded",
+      "▤"
+     ],
+     [
+      "Next hearing",
+      "—",
+      "Not available",
+      "◷"
+     ],
+     [
+      "Legal review",
+      "Required",
+      "Search scope to approve",
+      "§"
+     ]
+    ],
+    "cases": [
+     [
+      "No verified case linked",
+      "—",
+      "—",
+      "—",
+      "—",
+      "Not assessed"
+     ]
+    ],
+    "scope": [
+     "Owner / party name search",
+     "Property address and survey references",
+     "Relevant court jurisdictions",
+     "Case status and order review",
+     "Attachment / stay order review"
+    ],
+    "repository": [
+     "Plaint / petition",
+     "Written statement",
+     "Interim applications",
+     "Court orders",
+     "Final judgment / decree",
+     "Appeal / execution proceedings"
+    ]
+   },
+   "approvals": {
+    "approvals": [
+     [
+      "Layout / planning approval",
+      "CMDA / DTCP",
+      "To be extracted",
+      "—",
+      "—",
+      "Document required"
+     ],
+     [
+      "Building plan approval",
+      "Local planning authority",
+      "To be extracted",
+      "—",
+      "—",
+      "Document required"
+     ],
+     [
+      "RERA registration",
+      "TNRERA · if applicable",
+      "Applicability check",
+      "—",
+      "—",
+      "To assess"
+     ],
+     [
+      "Completion certificate",
+      "Competent authority",
+      "Not provided",
+      "—",
+      "—",
+      "Missing"
+     ],
+     [
+      "Occupancy certificate",
+      "Competent authority",
+      "Not provided",
+      "—",
+      "—",
+      "Missing"
+     ],
+     [
+      "Property tax assessment",
+      "Local body",
+      "To be extracted",
+      "—",
+      "Current year",
+      "Review"
+     ]
+    ],
+    "observations": [
+     "Approved plan versus existing construction",
+     "Floor / unit configuration consistency",
+     "Land use and zoning",
+     "Setback and FSI / FAR compliance",
+     "Tax assessment and dues"
+    ]
+   },
+   "transactions": {
+    "stats": [
+     [
+      "Known transfer events",
+      "2",
+      "Illustrative title history",
+      "↔"
+     ],
+     [
+      "Current transaction",
+      "None",
+      "No sale workflow open",
+      "▤"
+     ],
+     [
+      "Registration status",
+      "Historical",
+      "Current deed indexed",
+      "✓"
+     ],
+     [
+      "Transfer review",
+      "Pending",
+      "Chain validation required",
+      "◷"
+     ]
+    ],
+    "history": [
+     [
+      "2012",
+      "Sale deed",
+      "Details to extract",
+      "Previous owner",
+      "Current owner",
+      "As per deed",
+      "Indexed"
+     ],
+     [
+      "Before 2012",
+      "Parent conveyance",
+      "Details pending",
+      "Historical owner",
+      "Previous owner",
+      "Not extracted",
+      "Needs review"
+     ]
+    ],
+    "workspace": [
+     "Buyer / seller KYC",
+     "Agreement and sale deed draft",
+     "Advance and consideration tracking",
+     "Loan closure / encumbrance clearance",
+     "Registration appointment",
+     "Post-registration ownership update"
+    ]
+   },
+   "activity": {
+    "events": [
+     [
+      "Property record created",
+      "Registry entry established",
+      "12 Dec 2026 · System"
+     ],
+     [
+      "Sale deed uploaded",
+      "18 pages · Document repository",
+      "12 Dec 2026 · Operations user"
+     ],
+     [
+      "Patta extract uploaded",
+      "2 pages · OCR completed",
+      "13 Dec 2026 · Operations user"
+     ],
+     [
+      "EC uploaded",
+      "6 pages · Extraction processing",
+      "13 Dec 2026 · Operations user"
+     ],
+     [
+      "Legal verification assigned",
+      "R. Srinivasan · Title review",
+      "14 Dec 2026 · Admin"
+     ],
+     [
+      "Risk observation created",
+      "Parent deed link not established",
+      "14 Dec 2026 · Legal reviewer"
+     ]
+    ]
+   }
+  },
+  "services": {
+   "reportTypes": [
+    [
+     "Comprehensive Property Report",
+     "Property profile, ownership, title chain, EC, approvals, valuation and risk summary",
+     "Ready for review",
+     "Generate report"
+    ],
+    [
+     "Legal Due Diligence Report",
+     "Title flow, document examination, EC findings, legal observations and advocate opinion",
+     "Legal sign-off pending",
+     "Preview report"
+    ],
+    [
+     "Property Valuation Report",
+     "Land/building calculation, comparables, inspection, photographs and valuer conclusion",
+     "Valuation pending",
+     "Open valuation"
+    ],
+    [
+     "Encumbrance & Document Report",
+     "EC coverage, transaction entries, document index and discrepancies",
+     "Ready for review",
+     "Generate report"
+    ],
+    [
+     "Property Verification Certificate",
+     "Defined checks completed, exclusions, source references and approval status",
+     "Approval required",
+     "Prepare certificate"
+    ]
+   ],
+   "pattaServices": [
+    [
+     "Patta application / new patta assistance",
+     "New application"
+    ],
+    [
+     "Patta transfer / name transfer",
+     "Ownership transfer"
+    ],
+    [
+     "Joint patta to individual patta assistance",
+     "Joint ownership changes"
+    ],
+    [
+     "Subdivision / separate patta request",
+     "Survey subdivision"
+    ],
+    [
+     "Patta correction / rectification support",
+     "Name / extent / classification correction"
+    ],
+    [
+     "Patta status and document retrieval assistance",
+     "Application tracking"
+    ]
+   ],
+   "deedServices": [
+    "Sale deed / conveyance deed",
+    "Agreement of sale",
+    "Settlement deed / gift deed",
+    "Partition deed",
+    "Release deed / relinquishment",
+    "Mortgage deed / loan document",
+    "Lease deed / rental agreement",
+    "Power of attorney",
+    "Rectification deed",
+    "Cancellation deed"
+   ],
+   "checklist": [
+    "Confirm instrument type and transaction purpose",
+    "Verify identity and capacity of all parties",
+    "Validate property schedule against title documents",
+    "Confirm survey number, boundaries, extent and UDS",
+    "Check consideration, payment terms and possession",
+    "Review stamp duty and registration fee estimate",
+    "Professional review and customer approval",
+    "Execution, registration and final scan upload"
+   ]
+  },
+  "fieldOptions": {
+   "stage": [
+    "Vacant land",
+    "Under construction",
+    "Completed",
+    "Needs repair"
+   ],
+   "occupancy": [
+    "Owner-occupied",
+    "Tenant",
+    "Vacant",
+    "Locked"
+   ],
+   "boundary": [
+    "Yes",
+    "No",
+    "Unsure"
+   ],
+   "photos": [
+    "Front",
+    "Boundary",
+    "Interior"
+   ]
+  },
+  "fieldLegal": {
+   "PROP-2026-00245": {
+    "checks": [
+     [
+      "Encumbrance certificate",
+      "In review",
+      false
+     ],
+     [
+      "Patta",
+      "On file",
+      true
+     ],
+     [
+      "Deed match",
+      "Pending review",
+      false
+     ]
+    ],
+    "guideline": "₹4,200/sq.ft",
+    "values": [
+     [
+      "Guideline-based",
+      "₹58.8 L"
+     ],
+     [
+      "Market-adjusted",
+      "₹65–72 L"
+     ]
+    ]
+   },
+   "PROP-2026-00244": {
+    "checks": [
+     [
+      "Encumbrance certificate",
+      "Not received",
+      false
+     ],
+     [
+      "Patta",
+      "Not received",
+      false
+     ],
+     [
+      "Deed match",
+      "Not assessed",
+      false
+     ]
+    ],
+    "guideline": "Not available",
+    "values": []
+   },
+   "PROP-2026-00243": {
+    "checks": [
+     [
+      "Encumbrance certificate",
+      "No encumbrance",
+      true
+     ],
+     [
+      "Patta",
+      "Matches owner",
+      true
+     ],
+     [
+      "Deed match",
+      "Matches record",
+      true
+     ]
+    ],
+    "guideline": "₹1,850/sq.ft",
+    "values": [
+     [
+      "Guideline-based",
+      "₹44.4 L"
+     ],
+     [
+      "Market-adjusted",
+      "₹50–55 L"
+     ]
+    ]
+   },
+   "PROP-2026-00242": {
+    "checks": [
+     [
+      "Encumbrance certificate",
+      "No encumbrance",
+      true
+     ],
+     [
+      "Patta",
+      "On file",
+      true
+     ],
+     [
+      "Deed match",
+      "Matches record",
+      true
+     ]
+    ],
+    "guideline": "₹5,100/sq.ft",
+    "values": []
+   }
+  }
+ },
+ "visits": [
+  {
+   "propertyId": "PROP-2026-00245",
+   "date": "14 Dec 2026",
+   "time": "11:20 AM",
+   "stage": "Completed",
+   "occupancy": "Owner-occupied",
+   "boundary": "Yes",
+   "photos": [
+    "Front",
+    "Boundary"
+   ],
+   "notes": "",
+   "synced": false
+  },
+  {
+   "propertyId": "PROP-2026-00243",
+   "date": "09 Dec 2026",
+   "time": "04:05 PM",
+   "stage": "Vacant land",
+   "occupancy": "Vacant",
+   "boundary": "Yes",
+   "photos": [
+    "Front",
+    "Boundary"
+   ],
+   "notes": "",
+   "synced": true
+  }
+ ]
+}

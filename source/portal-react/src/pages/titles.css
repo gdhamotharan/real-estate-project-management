@@ -1,0 +1,23 @@
+.chain{list-style:none;margin:0;padding:0}
+.chain-step{border:1px solid #d5dbe5;border-radius:10px;padding:12px;margin-bottom:26px;position:relative}
+.chain-step:not(:last-child)::after{content:"↓";position:absolute;left:24px;bottom:-25px;font-size:18px;color:#2e3192}
+.chain-parties{display:flex;flex-wrap:wrap;gap:10px;font-size:17px;overflow-wrap:anywhere}
+.chain-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:4px}
+.chain dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;margin:10px 0}
+.chain dt{font-size:13px;color:#555}.chain dd{margin:0;overflow-wrap:anywhere}
+.chain-actions{display:flex;flex-wrap:wrap;gap:8px}
+.title-form{display:grid;gap:10px}
+.title-form label{display:flex;flex-direction:column;gap:3px;font-size:15px}
+.title-form input,.title-form select,.title-form textarea{border:1px solid #bbb;border-radius:7px;padding:8px;font:inherit;font-size:15px}
+.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));column-gap:24px}
+@media print{
+  body:has(.passport) :is(.sidebar,.topbar,.toast,.heading,.property-banner,.selector,.property-tabs,.content>.sectionhead,.no-print){display:none!important}
+  body:has(.passport) .main{margin:0!important}
+  .passport .card{box-shadow:none;break-inside:avoid-page}
+}
+@media print{.passport table{font-size:12px;width:100%}.passport th,.passport td{padding:6px 4px;white-space:normal}.passport .pill{white-space:normal}.passport .tablewrap{overflow:visible}}
+.room-add{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.room-add input,.room-add select,.room-level{border:1px solid #bbb;border-radius:7px;padding:8px;font:inherit;font-size:15px;max-width:100%}
+.room-add input:not([type=date]){flex:1;min-width:180px}
+.room-preview{position:relative;overflow:hidden;border:1px dashed #999;border-radius:8px;padding:24px;min-height:200px;margin-top:10px}
+.room-preview::after{content:attr(data-mark);position:absolute;inset:0;display:grid;place-items:center;transform:rotate(-24deg);font-size:26px;color:rgba(46,49,146,.18);pointer-events:none;text-align:center}

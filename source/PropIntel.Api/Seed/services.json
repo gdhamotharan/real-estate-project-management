@@ -1,0 +1,163 @@
+[
+ {
+  "category": "Verification",
+  "name": "Legal due diligence",
+  "description": "",
+  "documentType": "",
+  "projectType": "due-diligence"
+ },
+ {
+  "category": "Verification",
+  "name": "Encumbrance review",
+  "description": "",
+  "documentType": "",
+  "projectType": "due-diligence"
+ },
+ {
+  "category": "Verification",
+  "name": "Document collection",
+  "description": "",
+  "documentType": "",
+  "projectType": "general"
+ },
+ {
+  "category": "Verification",
+  "name": "Property valuation",
+  "description": "",
+  "documentType": "",
+  "projectType": "valuation"
+ },
+ {
+  "category": "Patta",
+  "name": "Patta application / new patta assistance",
+  "description": "New application",
+  "documentType": "",
+  "projectType": "patta"
+ },
+ {
+  "category": "Patta",
+  "name": "Patta transfer / name transfer",
+  "description": "Ownership transfer",
+  "documentType": "",
+  "projectType": "patta"
+ },
+ {
+  "category": "Patta",
+  "name": "Joint patta to individual patta assistance",
+  "description": "Joint ownership changes",
+  "documentType": "",
+  "projectType": "patta"
+ },
+ {
+  "category": "Patta",
+  "name": "Subdivision / separate patta request",
+  "description": "Survey subdivision",
+  "documentType": "",
+  "projectType": "patta"
+ },
+ {
+  "category": "Patta",
+  "name": "Patta correction / rectification support",
+  "description": "Name / extent / classification correction",
+  "documentType": "",
+  "projectType": "patta"
+ },
+ {
+  "category": "Patta",
+  "name": "Patta status and document retrieval assistance",
+  "description": "Application tracking",
+  "documentType": "",
+  "projectType": "patta"
+ },
+ {
+  "category": "Deed drafting",
+  "name": "Sale deed / conveyance deed",
+  "description": "",
+  "documentType": "sale-deed",
+  "projectType": "general"
+ },
+ {
+  "category": "Deed drafting",
+  "name": "Agreement of sale",
+  "description": "",
+  "documentType": "sale-agreement",
+  "projectType": "general"
+ },
+ {
+  "category": "Deed drafting",
+  "name": "Settlement deed / gift deed",
+  "description": "",
+  "documentType": "gift-deed",
+  "projectType": "general"
+ },
+ {
+  "category": "Deed drafting",
+  "name": "Partition deed",
+  "description": "",
+  "documentType": "partition-deed",
+  "projectType": "general"
+ },
+ {
+  "category": "Deed drafting",
+  "name": "Release deed / relinquishment",
+  "description": "",
+  "documentType": "release-deed",
+  "projectType": "general"
+ },
+ {
+  "category": "Deed drafting",
+  "name": "Mortgage deed / loan document",
+  "description": "",
+  "documentType": "mortgage-deed",
+  "projectType": "loan"
+ },
+ {
+  "category": "Deed drafting",
+  "name": "Lease deed / rental agreement",
+  "description": "",
+  "documentType": "lease-deed",
+  "projectType": "general"
+ },
+ {
+  "category": "Deed drafting",
+  "name": "Power of attorney",
+  "description": "",
+  "documentType": "power-of-attorney",
+  "projectType": "general"
+ },
+ {
+  "category": "Deed drafting",
+  "name": "Rectification deed",
+  "description": "",
+  "documentType": "rectification-deed",
+  "projectType": "general"
+ },
+ {
+  "category": "Deed drafting",
+  "name": "Cancellation deed",
+  "description": "",
+  "documentType": "cancellation-deed",
+  "projectType": "general"
+ },
+ {
+  "category": "Report",
+  "name": "Comprehensive Property Report",
+  "description": "",
+  "documentType": "",
+  "projectType": "due-diligence"
+ },
+ {
+  "category": "Report",
+  "name": "Legal Due Diligence Report",
+  "description": "",
+  "documentType": "",
+  "projectType": "due-diligence"
+ },
+ {
+  "category": "Report",
+  "name": "Valuation Report",
+  "description": "",
+  "documentType": "",
+  "projectType": "valuation"
+ }
+]

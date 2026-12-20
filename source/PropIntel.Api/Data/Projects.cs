@@ -1,0 +1,267 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace PropIntel.Api.Data;
+
+/// <summary>Property work managed as one job, with its own team, workflow and history.</summary>
+public class Project
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Client { get; set; } = "";
+    public string Description { get; set; } = "";
+    /// <summary>Decides the steps a project starts with: general, valuation, due-diligence, patta or loan.</summary>
+    public string Type { get; set; } = "general";
+    /// <summary>What a new property of this project gets, as JSON, so later changes to the type do not alter it. Empty for older projects.</summary>
+    public string Shape { get; set; } = "";
+    public List<string> PropertyIds { get; set; } = [];
+    /// <summary>The request that this project answers; empty if none.</summary>
+    public string RequestId { get; set; } = "";
+    public string CreatedBy { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+    public List<ProjectMember> Members { get; set; } = [];
+    public List<ProjectStep> Steps { get; set; } = [];
+}
+
+/// <summary>A role a person holds on one project. It gives nothing on any other project.</summary>
+public class ProjectMember
+{
+    public string ProjectId { get; set; } = "";
+    /// <summary>The account's display name, which is unique and never changed.</summary>
+    public string Name { get; set; } = "";
+    public string Role { get; set; } = "";
+}
+
+public class ProjectStep
+{
+    public string ProjectId { get; set; } = "";
+    /// <summary>Never used twice, so history can never attach to a different step.</summary>
+    public string Key { get; set; } = "";
+    public string Title { get; set; } = "";
+    /// <summary>The property this step is for; empty for a step of the whole project.</summary>
+    public string PropertyId { get; set; } = "";
+    /// <summary>The project roles that can do this step, in order. Kept in project_step_roles.</summary>
+    [NotMapped]
+    public List<string> Roles
+    {
+        get => StepRoles.OrderBy(r => r.Position).Select(r => r.Role).ToList();
+        set => Sync(StepRoles, value.Select((role, i) => new ProjectStepRole { ProjectId = ProjectId, StepKey = Key, Role = role, Position = i }).ToList(), r => r.Role, (old, next) => old.Position = next.Position);
+    }
+    public List<ProjectStepRole> StepRoles { get; set; } = [];
+    /// <summary>The skills and certificates that a person must hold to do this step in a role.</summary>
+    public List<ProjectStepSkill> Skills { get; set; } = [];
+    /// <summary>The records of the assigned person that meet those needs.</summary>
+    public List<ProjectStepSkillMatch> Matches { get; set; } = [];
+    /// <summary>What must be done before the step is submitted, in order.</summary>
+    public List<ProjectStepCheck> Checks { get; set; } = [];
+    /// <summary>The project role that approves the step; empty means the project manager.</summary>
+    public string ApproverRole { get; set; } = "";
+    /// <summary>While the status is "Waiting outside": the office, its reference, when it was filed and when an answer is expected.</summary>
+    public string OutsideOffice { get; set; } = "";
+    public string OutsideReference { get; set; } = "";
+    public string OutsideFiledOn { get; set; } = "";
+    public string OutsideExpectedOn { get; set; } = "";
+
+    /// <summary>Changes the rows in place, because a row with the same key cannot be removed and added again in one save.</summary>
+    public static void Sync<T>(List<T> rows, List<T> wanted, Func<T, object> key, Action<T, T> change)
+    {
+        rows.RemoveAll(r => !wanted.Any(w => key(w).Equals(key(r))));
+        foreach (var w in wanted)
+            if (rows.FirstOrDefault(r => key(r).Equals(key(w))) is { } old) change(old, w); else rows.Add(w);
+    }
+    /// <summary>A step begins when every step of an earlier stage is approved.</summary>
+    public int Stage { get; set; }
+    public bool Valuation { get; set; }
+    /// <summary>Its documents are open to the whole team.</summary>
+    public bool Shared { get; set; }
+    public string Assignee { get; set; } = "";
+    /// <summary>First day of the work; empty means it is done on the due date alone.</summary>
+    public string StartOn { get; set; } = "";
+    public string DueOn { get; set; } = "";
+    /// <summary>Working days for the step, from which the app sets its dates when it can begin; 0 leaves them to the manager.</summary>
+    public int Days { get; set; }
+    /// <summary>Who set the dates: "auto" or "person"; "clash" if the person was not free then; empty if nobody yet.</summary>
+    public string Dated { get; set; } = "";
+    public string Status { get; set; } = "Not started";
+    public string Note { get; set; } = "";
+    public string Value { get; set; } = "";
+    public string SubmittedBy { get; set; } = "";
+    /// <summary>The manager who recorded the work for a person without an account; empty when they did it themselves.</summary>
+    public string RecordedBy { get; set; } = "";
+    /// <summary>A valuation's figures and boundaries, as JSON; empty for other steps.</summary>
+    public string Details { get; set; } = "";
+    /// <summary>"latitude,longitude" where the work was done, if the person added it.</summary>
+    public string Location { get; set; } = "";
+    /// <summary>The status to go back to after "On hold".</summary>
+    public string Before { get; set; } = "";
+    /// <summary>Stops two people changing a step at once without either knowing.</summary>
+    public uint Version { get; set; }
+}
+
+/// <summary>Someone who works on projects without an account. Taken over by an account made later with the same name.</summary>
+public class Person
+{
+    public long Id { get; set; }
+    public string Name { get; set; } = "";
+    public string NameKey { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string Organization { get; set; } = "";
+    public bool Active { get; set; } = true;
+    /// <summary>The account that took the person over; none while they have no account.</summary>
+    public string? UserId { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>A day without work in this organization, besides Sundays and the national holidays.</summary>
+public class Holiday
+{
+    public long Id { get; set; }
+    public string Day { get; set; } = "";
+    public string Name { get; set; } = "";
+}
+
+/// <summary>An item of a step's checklist, and who ticked it when the step was submitted.</summary>
+public class ProjectStepCheck
+{
+    public string ProjectId { get; set; } = "";
+    public string StepKey { get; set; } = "";
+    public int Position { get; set; }
+    public string Text { get; set; } = "";
+    public bool Required { get; set; } = true;
+    public string DoneBy { get; set; } = "";
+    public string DoneOn { get; set; } = "";
+}
+
+/// <summary>A role that can do a step.</summary>
+public class ProjectStepRole
+{
+    public string ProjectId { get; set; } = "";
+    public string StepKey { get; set; } = "";
+    public string Role { get; set; } = "";
+    public int Position { get; set; }
+}
+
+/// <summary>A skill or certificate that a person must hold to do a step in one of its roles.</summary>
+public class ProjectStepSkill
+{
+    public string ProjectId { get; set; } = "";
+    public string StepKey { get; set; } = "";
+    public string Role { get; set; } = "";
+    /// <summary>Code of the attribute definition.</summary>
+    public string Skill { get; set; } = "";
+    /// <summary>The lowest level accepted, for a number or a choice; empty if holding it is enough.</summary>
+    public string Minimum { get; set; } = "";
+}
+
+/// <summary>The record of the assigned person that met one need, so it stays known why the assignment was allowed.</summary>
+public class ProjectStepSkillMatch
+{
+    public string ProjectId { get; set; } = "";
+    public string StepKey { get; set; } = "";
+    public string Role { get; set; } = "";
+    public string Skill { get; set; } = "";
+    public long PersonAttributeId { get; set; }
+    public string Person { get; set; } = "";
+    /// <summary>The day of the work, on which the record was valid.</summary>
+    public string Day { get; set; } = "";
+}
+
+public class ProjectFile
+{
+    public string Id { get; set; } = "";
+    public string ProjectId { get; set; } = "";
+    public string Step { get; set; } = "";
+    public string FileName { get; set; } = "";
+    public string ContentType { get; set; } = "";
+    public long Size { get; set; }
+    public string Sha256 { get; set; } = "";
+    public string UploadedBy { get; set; } = "";
+    public DateTime UploadedAt { get; set; }
+    public bool Withdrawn { get; set; }
+}
+
+/// <summary>A loan or charge on a property of the project. It is marked released, never deleted.</summary>
+public class ProjectLoan
+{
+    public string Id { get; set; } = "";
+    public string ProjectId { get; set; } = "";
+    public string PropertyId { get; set; } = "";
+    public string Financier { get; set; } = "";
+    public string Reference { get; set; } = "";
+    public decimal Amount { get; set; }
+    public string Date { get; set; } = "";
+    public string ReleasedOn { get; set; } = "";
+}
+
+public class ProjectLog
+{
+    public long Seq { get; set; }
+    public string ProjectId { get; set; } = "";
+    public DateTime At { get; set; }
+    public string Actor { get; set; } = "";
+    public string Step { get; set; } = "";
+    public string Action { get; set; } = "";
+    public string Detail { get; set; } = "";
+}
+
+/// <summary>A project type an administrator has added or changed. The pre-defined types live in code and are fixed.</summary>
+/// <summary>The organization's own roles and tasks: kind "role" or "task", its name or code, and the rest as JSON.</summary>
+public class CatalogueEntry
+{
+    public string Kind { get; set; } = "";
+    public string Code { get; set; } = "";
+    public string Data { get; set; } = "";
+}
+
+public class ProjectTypeRow
+{
+    public string Code { get; set; } = "";
+    /// <summary>The name, description and steps, as JSON.</summary>
+    public string Data { get; set; } = "";
+}
+
+/// <summary>What can be recorded about a person: a skill, a certification or a special feature (entity-attribute-value).</summary>
+public class AttributeDefinition
+{
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    /// <summary>skill, certification, experience or feature.</summary>
+    public string Kind { get; set; } = "skill";
+    /// <summary>flag, number, text, date or choice.</summary>
+    public string ValueType { get; set; } = "flag";
+    public List<string> Choices { get; set; } = [];
+    public bool HasExpiry { get; set; }
+}
+
+/// <summary>One fact about a person: they hold this attribute, with a value and the days it is valid.</summary>
+public class PersonAttribute
+{
+    public long Id { get; set; }
+    public string Person { get; set; } = "";
+    public string Definition { get; set; } = "";
+    public string Value { get; set; } = "";
+    public string ValidFrom { get; set; } = "";
+    public string ValidTo { get; set; } = "";
+    public string Reference { get; set; } = "";
+}
+
+/// <summary>The plan of a project (Services/Plan), kept whole as JSON: one row for each project.</summary>
+public class PlanRecord
+{
+    public string ProjectId { get; set; } = "";
+    public string Data { get; set; } = "{}";
+    /// <summary>Goes up with every change, so a page that read an older plan is told to reload.</summary>
+    public int Rev { get; set; }
+}
+
+/// <summary>Who changed what in a plan. Added to and never changed.</summary>
+public class PlanLog
+{
+    public long Seq { get; set; }
+    public string ProjectId { get; set; } = "";
+    public DateTime At { get; set; }
+    public string Actor { get; set; } = "";
+    public string Area { get; set; } = "";
+    public string Action { get; set; } = "";
+    public string Detail { get; set; } = "";
+}

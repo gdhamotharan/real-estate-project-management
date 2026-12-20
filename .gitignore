@@ -1,0 +1,19 @@
+# Forwarded business documents: kept on this computer only.
+Fw__Request_for_Business_Documents_and_Availability_for_Follow-up_Meetings/
+
+# Build output and dependencies
+bin/
+obj/
+node_modules/
+dist/
+.vs/
+
+# Local data, settings and uploaded files
+.env*
+source/portal-react/data/
+source/PropIntel.Api/App_Data/
+*.db
+
+# Real names and addresses transcribed from a scanned deed: local only (the public versions are committed)
+source/portal-react/server/agreement-sample.js
+source/PropIntel.Api/Seed/agreement-sample.local.json
