@@ -13,6 +13,7 @@ import { bandOf, budget, commercialStates, contiguity, dealTypes, duplicates, ea
 import { readItem, registers, workstreams } from "./registers.js";
 import { parcelWork, programme, surveyWork, templates } from "./templates.js";
 import { readExtent, stateOf, states, unitSystems } from "./units.js";
+import { accessTypes, completeness, hazards, pinOf, readVisit, SITE_RADIUS } from "./field.js";
 import { boundaryArea, dealWork, decider, defaultPhotos, overlaps, readBoundary, readExtraWork, readRoute, routeKinds, snapshot as daySnapshot, suggest, waitingOn } from "./extra.js";
 
 export const moneyRoles = ["Finance", "Project sponsor", "Programme manager", "PMO", "Management"];
@@ -42,7 +43,9 @@ const blank = projectId => ({
   calendar: { weekend: [], holidays: [] }, thresholds: {},
   // Approval routes for each kind of decision, who stands in for whom, who sees only some parcels, work added to every new parcel,
   // the photos a site visit must take, and one line a day for trends.
-  routes: { changes: [], deliverables: [], businessCase: [] }, delegations: [], scopes: [], extraWork: [], photos: [...defaultPhotos], snapshots: [], leave: [], rules: { documentsBeforeClearance: true, riskEvidence: true, autoWork: true },
+  routes: { changes: [], deliverables: [], businessCase: [] }, delegations: [], scopes: [], extraWork: [], photos: [...defaultPhotos], snapshots: [], leave: [],
+  // Site visits from the field app (photos are kept apart), and how far from a parcel a check-in may be.
+  visits: [], siteRadius: SITE_RADIUS, rules: { documentsBeforeClearance: true, riskEvidence: true, autoWork: true },
   handoverRules: Object.fromEntries(handoverRules.map(([k]) => [k, true])),
   parcels: [], activities: [], links: [], baselines: [], budget: [], risks: [], issues: [], changes: [], deliverables: [], stakeholders: [], raci: [], meetings: [], decisions: [], allocations: [], profiles: [], handover: null,
 });
@@ -108,7 +111,7 @@ function applyChange(plan, c) {
   if (c.extentDelta) plan.charter.targetExtent = Math.max(0, (Number(plan.charter.targetExtent) || 0) + c.extentDelta);
 }
 
-export function planRoutes(app, { store, projects, find = () => null }) {
+export function planRoutes(app, { store, projects, find = () => null, files = null }) {
   const fail = (res, code, error) => res.status(code).json({ error });
   const load = projectId => { const kept = store.plan(projectId), b = blank(projectId); return kept ? { ...b, ...kept, charter: { ...b.charter, ...kept.charter }, rules: { ...b.rules, ...kept.rules }, calendar: { ...b.calendar, ...kept.calendar }, routes: { ...b.routes, ...kept.routes } } : b; };
   // Who holds which role on the project, for approval steps given to a role.
@@ -126,7 +129,7 @@ export function planRoutes(app, { store, projects, find = () => null }) {
     for (let again = true; again;) { const kids = new Set(acts.map(a => a.parent)); const next = acts.filter(a => !parents.has(a.id) || kids.has(a.id)); again = next.length !== acts.length; acts = next; }
     const shown = new Set(acts.map(a => a.id));
     return { ...plan, parcels: plan.parcels.filter(x => ids.includes(x.id)), activities: acts, links: plan.links.filter(l => shown.has(l.from) && shown.has(l.to)),
-      risks: plan.risks.filter(keep), issues: plan.issues.filter(keep), deliverables: plan.deliverables.filter(keep), allocations: plan.allocations.filter(keep), budget: plan.budget.filter(keep) };
+      visits: (plan.visits ?? []).filter(keep), risks: plan.risks.filter(keep), issues: plan.issues.filter(keep), deliverables: plan.deliverables.filter(keep), allocations: plan.allocations.filter(keep), budget: plan.budget.filter(keep) };
   }
   // Every plan of the organization, for what is counted across projects: people's load and survey numbers entered twice.
   const allPlans = () => projects.all().map(p => ({ projectId: p.id, project: p.name, ...load(p.id) }));
@@ -261,6 +264,7 @@ export function planRoutes(app, { store, projects, find = () => null }) {
       baselines: plan.baselines.map(b => ({ id: b.id, name: b.name, at: b.at, by: b.by, changeId: b.changeId, rule: b.rule, finish: b.finish, activities: b.activities.length, budget: can.money ? sum(b.activities, x => x.budget) : null })),
       parcels, land, risks, issues: plan.issues.map(i => ({ ...i, age: cal && (i.sentOn || i.raisedOn) ? Math.max(0, cal.between(i.sentOn || i.raisedOn, i.answeredOn || now)) : 0 })), changes,
       deliverables: plan.deliverables.map(d => ({ ...d, waitingOn: d.status === "Submitted" ? waitingOn(plan, "deliverables", d) || d.reviewer || "Project manager" : "" })), stakeholders: plan.stakeholders, raci: plan.raci, meetings: plan.meetings, decisions: plan.decisions.map(hide),
+      visits: (plan.visits ?? []).map(v => ({ ...v, activity: label(v.activityId), parcel: parcelName(v.parcelId) })).sort((a, b) => (a.checkIn.at < b.checkIn.at ? 1 : -1)), siteRadius: plan.siteRadius ?? SITE_RADIUS,
       allocations: plan.allocations, profiles: plan.profiles.map(f => (can.money ? f : { ...f, costRate: null })), load: ownLoad,
       money: can.money ? figures : null, evm: can.money ? evm : null, health: state, attention, handover,
       meta: {
@@ -361,12 +365,13 @@ export function planRoutes(app, { store, projects, find = () => null }) {
       const v = view(plan, access, viewer);
       for (const a of v.activities.filter(x => !x.hasChildren && x.status !== "Completed" && ["Field Inspection", "Survey and Boundary"].includes(x.workstream) && (!me || x.owner === me))) {
         const parcel = v.parcels.find(p => a.parcelIds.includes(p.id));
-        items.push({ projectId: project.id, project: project.name, activityId: a.id, activity: `${a.code} ${a.name}`, status: a.status, start: a.start, finish: a.finish,
-          parcel: parcel ? { id: parcel.id, name: parcel.name, village: parcel.village, location: parcel.location, boundary: parcel.boundary, surveys: parcel.surveys.map(s => s.number) } : null,
-          photos: plan.photos ?? [] });
+        items.push({ projectId: project.id, project: project.name, activityId: a.id, activity: `${a.code} ${a.name}`, status: a.status, start: a.start, finish: a.finish, owner: a.owner,
+          parcel: parcel ? { id: parcel.id, name: parcel.name, village: parcel.village, location: parcel.location, pin: pinOf(parcel), boundary: parcel.boundary, surveys: parcel.surveys.map(s => s.number), extent: parcel.extent } : null,
+          photos: plan.photos ?? [], radius: plan.siteRadius ?? SITE_RADIUS,
+          visits: (plan.visits ?? []).filter(v => v.activityId === a.id).map(v => ({ id: v.id, at: v.checkIn.at, by: v.by, done: !!v.checkOut, score: v.completeness?.score ?? 0, photos: v.photos.length, uploaded: v.photos.filter(x => x.uploaded).length })) });
       }
     }
-    res.json({ items: items.sort((a, b) => (a.start < b.start ? -1 : 1)) });
+    res.json({ items: items.sort((a, b) => (a.start < b.start ? -1 : 1)), hazards, accessTypes });
   });
 
   // ---- Changing the plan ----
@@ -495,6 +500,83 @@ export function planRoutes(app, { store, projects, find = () => null }) {
     // Headings keep the order of the template, before the parcels.
     return { area: "Plan", action: "Plan started from a template", detail: template.name };
   });
+
+  // ---- Pricing: a recommended first-year base price for each product on a parcel ----
+  // Kept as a history: a revision is a new line, and the latest line of each product is the recommendation.
+  route("/parcels/:parcelId/pricing", "member", ({ body, params, plan, actor, today: now }) => {
+    const parcel = plan.parcels.find(p => p.id === params.parcelId);
+    if (!parcel) return { code: 404, error: "Parcel not found" };
+    const product = text(body.product, 40), price = Number(body.price), basis = text(body.basis, 2000);
+    if (!["Apartment", "Villa", "Row villa", "Plot", "Commercial"].includes(product)) return { error: "Choose the product" };
+    if (!Number.isFinite(price) || price <= 0 || price > 1e6) return { error: "Enter the price in rupees a square foot" };
+    if (!basis) return { error: "Say what the price is based on" };
+    const comps = (Array.isArray(body.competitors) ? body.competitors : []).map(x => text(x, 20)).filter(Boolean).slice(0, 30);
+    const before = [...(parcel.pricing ?? [])].reverse().find(x => x.product === product);
+    parcel.pricing = [...(parcel.pricing ?? []), { id: nextId(plan, "PRC"), product, price: Math.round(price), basis, competitors: comps, on: now, by: actor, revises: before?.id ?? "" }];
+    return { area: "Pricing", action: before ? "Price revised" : "Price recommended", detail: `${parcel.name} · ${product} ₹${Math.round(price)}${before ? ` (was ₹${before.price})` : ""}` };
+  });
+
+  // ---- Site visits from the field app ----
+  route("/visits", "member", ({ body, plan, can, viewer, actor }) => {
+    const a = plan.activities.find(x => x.id === text(body.activityId, 40));
+    if (!a) return { code: 404, error: "Activity not found" };
+    if (!can.manage && a.owner !== viewer.name) return { code: 403, error: "Only the owner of the activity or the project manager records its visit" };
+    const parcel = plan.parcels.find(p => a.parcelIds.includes(p.id)), now = new Date().toISOString();
+    const { visit, error } = readVisit(body, { parcel, radius: plan.siteRadius ?? SITE_RADIUS, now });
+    if (error) return { error };
+    plan.visits ??= [];
+    const existing = plan.visits.find(v => v.id === visit.id);
+    if (existing && existing.by !== actor) return { code: 409, error: "This visit was recorded by someone else" };
+    const saved = { ...visit, activityId: a.id, parcelId: parcel?.id ?? "", by: actor, receivedAt: existing?.receivedAt ?? now, updatedAt: now,
+      photos: visit.photos.map(x => ({ ...x, uploaded: existing?.photos.find(y => y.id === x.id)?.uploaded ?? false })) };
+    saved.completeness = completeness(saved, plan.photos ?? defaultPhotos);
+    if (existing) plan.visits[plan.visits.indexOf(existing)] = saved; else plan.visits.push(saved);
+    // The activity has begun on the day of the check-in, when nothing holds it back.
+    const startOn = today(new Date(saved.checkIn.at)), rows = scheduleOf(plan, { holidays: [] }).rows;
+    const waits = plan.links.some(l => l.to === a.id && l.type === "FS" && !rows.get(l.from)?.done);
+    const gated = a.gate === "legal" && a.parcelIds.some(id => { const p = plan.parcels.find(x => x.id === id); return !p?.surveys.length || p.surveys.some(x => !["Cleared", "Cleared with conditions"].includes(x.legal)); });
+    if (!a.actualStart && !waits && !gated) a.actualStart = startOn;
+    // Checked out: the site visit report of the activity goes for review.
+    if (saved.checkOut) for (const d of plan.deliverables.filter(x => x.activityId === a.id && ["Not submitted", "Rejected"].includes(x.status)))
+      Object.assign(d, { status: "Submitted", version: (d.version ?? 0) + 1, submittedOn: today(), submittedBy: actor, reference: `Site visit ${saved.id.slice(0, 8)}, ${saved.completeness.score}% complete`, comments: "", step: 0 });
+    return { area: "Field", action: existing ? "Site visit updated" : "Site visit recorded", detail: `${a.name}${parcel ? ` · ${parcel.name}` : ""} · ${saved.completeness.score}%`, created: !existing, made: saved.id };
+  });
+
+  // Photos come after their visit, one at a time, each checked against the fingerprint the phone took.
+  // Only the server has uploads; the files-only build has none of this.
+  if (files) {
+    const readPhoto = async (req, res, next) => {
+      const sent = await files.formOf(req), file = sent?.get("file");
+      if (file?.size) { const bytes = Buffer.from(await file.arrayBuffer()); req.photo = { fields: Object.fromEntries([...sent.entries()].filter(([, v]) => typeof v === "string")), bytes, type: file.type,
+        hash: Buffer.from(await globalThis.crypto.subtle.digest("SHA-256", bytes)).toString("hex") }; }
+      next();
+    };
+    app.post("/api/projects/:projectId/plan/visits/:visitId/photos", files.upload, readPhoto, (req, res) => {
+      const p = req.photo;
+      if (!p) return fail(res, 415, "Send the photo as a file");
+      const viewer = projects.viewerOf(p.fields.as ?? req.query.as), access = projects.access(req.params.projectId, viewer);
+      if (!access) return fail(res, 404, "Project not found");
+      const plan = load(access.project.id), visit = (plan.visits ?? []).find(v => v.id === req.params.visitId);
+      if (!visit) return fail(res, 404, "Send the visit before its photos");
+      const actor = viewer.name || "Administrator";
+      if (visit.by !== actor && !access.manages) return fail(res, 403, "Only the person who made the visit sends its photos");
+      const meta = visit.photos.find(x => x.id === p.fields.photoId);
+      if (!meta) return fail(res, 404, "This photo is not part of the visit");
+      if (!/^image\/(jpeg|png|webp)$/.test(p.type)) return fail(res, 400, "Send a JPEG, PNG or WebP photo");
+      if (p.hash !== meta.hash) return fail(res, 422, "The photo does not match the fingerprint taken when it was made");
+      if (!store.photo(meta.id)) store.savePhoto({ id: meta.id, projectId: plan.projectId, visitId: visit.id, label: meta.label, type: p.type, size: p.bytes.length, hash: p.hash, by: actor }, p.bytes);
+      if (!meta.uploaded) {
+        meta.uploaded = true; plan.rev++;
+        store.savePlan(plan, { projectId: plan.projectId, at: new Date().toISOString(), actor, area: "Field", action: "Site photo received", detail: `${meta.label} · ${visit.id.slice(0, 8)}` });
+      }
+      res.json({ uploaded: true, id: meta.id });
+    });
+    app.get("/api/projects/:projectId/plan/photos/:photoId", (req, res) => {
+      const access = projects.access(req.params.projectId, projects.viewerOf(req.query.as)), kept = store.photo(req.params.photoId);
+      if (!access || !kept || kept.meta.projectId !== access.project.id) return fail(res, 404, "Photo not found");
+      res.set("Cache-Control", "private, max-age=86400").type(kept.meta.type).send(kept.content);
+    });
+  }
 
   // ---- Land ----
   const readParcel = (body, plan, existing) => {

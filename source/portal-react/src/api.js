@@ -31,6 +31,9 @@ export const post = async (path, data) => {
   return body;
 };
 
+// Loads once, outside a page (the field app's sync).
+export const getJson = path => request(path);
+
 // A file goes as a form. The header shows the request came from this app.
 export const upload = (path, form) => request(path, { method: "POST", headers: { "X-PropIntel": "upload" }, body: form });
 

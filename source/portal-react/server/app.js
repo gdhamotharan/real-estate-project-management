@@ -12,13 +12,14 @@ const dist = fileURLToPath(new URL("../dist", import.meta.url));
 export function createApp({ store = memoryStore() } = {}) {
   const app = express();
   app.use(express.json({ limit: "256kb" }));
-  registerRoutes(app, store);
   const fail = (res, code, error) => res.status(code).json({ error });
 
   // An uploaded form, accepted only with the header that another website cannot add.
   const form = limit => express.raw({ type: "multipart/form-data", limit });
   const formOf = req => (req.get("X-PropIntel") !== "upload" || !Buffer.isBuffer(req.body) ? Promise.resolve(null)
     : new Response(req.body, { headers: { "content-type": req.get("content-type") } }).formData().catch(() => null));
+  // Field photos are uploaded to the plan; the files-only build has no uploads, so it gets none of this.
+  registerRoutes(app, store, { upload: form("8mb"), formOf });
   projectFileRoutes(app, store, { upload: form("11mb"), formOf });
 
   // Reads an Encumbrance Certificate so the Register property form can be filled. Nothing is kept.

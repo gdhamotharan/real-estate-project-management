@@ -12,6 +12,7 @@ import { passportRoutes } from "./passport.js";
 import { roomRoutes } from "./rooms.js";
 import { projectRoutes } from "./projects.js";
 import { planRoutes } from "./plan/routes.js";
+import { marketRoutes } from "./market.js";
 import { currentTenant, forTenants, ownData, ownStore, owned } from "./tenants.js";
 import { memoryStore } from "./store/memory.js";
 
@@ -24,7 +25,7 @@ const spot = text => {
   return m && Math.abs(m[1]) <= 90 && Math.abs(m[2]) <= 180 ? `${m[1]},${m[2]}` : null;
 };
 
-export function registerRoutes(server, saved = memoryStore()) {
+export function registerRoutes(server, saved = memoryStore(), files = null) {
   const data = seed();
   const seeded = new Set(data.properties.map(p => p.id));
   // Saved ones: registered here, or a sample one that was corrected (it then replaces the sample).
@@ -257,7 +258,8 @@ export function registerRoutes(server, saved = memoryStore()) {
   titleRoutes(app, { store, find });
   roomRoutes(app, { store, find });
   const work = projectRoutes(app, { store, find, properties: () => db.properties, accounts: () => (currentTenant() === "demo" ? db.admin.users.map(u => u.name) : []), findRequest: id => [...db.requests, ...db.serviceRequests].find(r => r.id === id) });
-  planRoutes(app, { store, projects: work, find });
+  planRoutes(app, { store, projects: work, find, files });
+  marketRoutes(app, store);
   passportRoutes(app, { store, find, isSeeded: id => seeded.has(id) });
 
   app.get("/api/admin", (req, res) => res.json(db.admin));

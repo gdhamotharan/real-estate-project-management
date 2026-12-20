@@ -124,6 +124,9 @@ All plan writes are `POST`, carry `rev` (the version the page read) and `key` (o
 | GET `/api/portfolio`, `/api/resources` | Portfolio lines; people's load across projects |
 | GET `/api/plan-notices` | Reminders for this person across plans |
 | GET `/api/field-tasks` | Field app feed: site work, location, boundary, required photos |
+| POST `.../plan/visits`, `.../plan/visits/{v}/photos`; GET `.../plan/photos/{p}` | Site visits and their photos from the field app |
+| POST `.../plan/parcels/{p}/pricing` | Recommended price per product, revisions kept with basis and comparables |
+| GET, POST `/api/competitors`, `/api/competitors/{id}/surveys`, `/api/competitors/import` | Market: competing projects and dated surveys (organization-wide; import by an administrator) |
 | POST `.../plan/charter`, `/business-case`, `/settings`, `/template`, `/example` | Charter (and weekend days); business case and its decisions; routes, delegations, scopes, extra work, photos, holidays, rules, thresholds, handover conditions; programme template; example data |
 | POST `.../plan/parcels`, `/parcels/{p}/surveys`, `/parcels/{p}/owners`, `/parcels/{p}/{surveys or owners}/{id}/remove`, `/parcels/{p}/split`, `/parcels/{p}/merge` | Land |
 | POST `.../plan/activities`, `/activities/bulk`, `/activities/update`, `/activities/{a}/move`, `/copy`, `/remove`, `/progress` | Work breakdown and progress |
@@ -159,8 +162,9 @@ All plan writes are `POST`, carry `rev` (the version the page read) and `key` (o
 
 | Suite | Result |
 |---|---|
-| `npm test` (mock API, all modules) | 91 passed, 0 failed, including 13 plan tests (acceptance scenarios, routes and delegation, scopes, deal types, boundaries, leave, reminders, field feed) |
-| `dotnet test` in `PropIntel.Api.Tests` | 7 passed, 0 failed: critical path, loops, boundary area and overlap, approval routes, land states, leave capacity, register validation |
+| `npm test` (mock API, all modules) | 96 passed, 0 failed, including 14 plan tests (acceptance scenarios, routes and delegation, scopes, deal types, boundaries, leave, reminders, field feed, site visits and photos) and 4 market tests (worked-out figures, duplicates, survey checks, import, parcel pricing) |
+| `dotnet test` in `PropIntel.Api.Tests` | 10 passed, 0 failed: critical path, loops, boundary area and overlap, approval routes, land states, leave capacity, register validation, market figures, survey and competitor checks |
+| .NET API market end to end | Competitors, duplicate refused, survey sent twice kept once, nearby search, import refused to a non-administrator, the EAST workbook imported (247 projects, 246 surveys, 6 columns without figures skipped, the same as the mock), parcel price and revision |
 | .NET API end to end on a separate database | Scenario run with three signed-in users: example plan, boundaries and overlap, approval route with delegation, author refused, scoped person sees one parcel and no money, reminders, suggestions, field feed, history, restricted-view log |
 | Screens | Checked in a headless browser: control tower, land with map, work breakdown, Gantt, budget, reports, settings |
 
@@ -213,7 +217,8 @@ Status: **Existing** (verified, unchanged), **Enhanced**, **New**, **Partial**, 
 | 21 | Templates by state, extent, complexity | Partial | State drives documents only |
 | 22 | Link to existing property, title, legal and document records | Enhanced | Parcel links to a property and shows its title, legal and document counts |
 | 22 | Link activities to individual title or legal records | Not built | |
-| 23 | Field app integration | Partial | `/api/field-tasks` feed and dashboard list; the mobile app itself is not built |
+| 23 | Field app integration | Partial | Field app at `/field` (installable, offline): check-in, photos with position, direction and fingerprint, boundary walk, site form, check-out, sync; office Site visits tab. Mock and .NET APIs; competitor surveys from the phone; no RTK GNSS, no mock-location detection |
+| — | Market intelligence and pricing | New | Market page (competitors, surveys, medians, trend, CSV), workbook import, parcel Pricing tab with revisions and comparables |
 | 24 | Screens A to J | New | Section 8 |
 | 24 | Saved views, portfolio map | New | Portfolio |
 | 25 | Validated APIs, transactions, concurrency, idempotency, audit | New | Pipeline |
@@ -243,7 +248,7 @@ Status: **Existing** (verified, unchanged), **Enhanced**, **New**, **Partial**, 
 ## 12. Deployment
 
 1. Back up the database.
-2. Deploy the .NET API. On start it applies the `ProjectPlans` migration, which adds `project_plans` and `plan_log`, and nothing else.
+2. Deploy the .NET API. On start it applies the `ProjectPlans`, `FieldPhotos` and `Competitors` migrations, which add `project_plans`, `plan_log`, `field_photos`, `competitors` and the `competitor_number` sequence, and nothing else.
 3. Build the screens with `npm run build` and serve them as before.
 4. Add the money roles to the organization's catalogue if Finance, Sponsor or PMO users need to see figures.
 5. Run `dotnet test` in `PropIntel.Api.Tests` and `npm test` in `portal-react`.
@@ -255,7 +260,7 @@ Status: **Existing** (verified, unchanged), **Enhanced**, **New**, **Partial**, 
 3. Native Excel and PDF export, and scheduled reports.
 4. Cross-project dependencies; working hours and calendars per person; state holiday lists.
 5. Link activities to individual title chain entries, legal records and documents.
-6. The mobile field app on `/api/field-tasks`.
+6. Field app: RTK GNSS, survey-grade boundaries, native wrapper for background location.
 7. A configurable rules engine and stage gates.
 8. AI summaries and risk prompts, advisory only.
 9. Region and business-unit permissions.

@@ -236,3 +236,59 @@ test("leave lowers a person's capacity, reminders name what waits on a person, a
   // Each change keeps a line for today, for the trends.
   assert.equal(r.snapshots.at(-1).day, r.today);
 });
+
+// ---- Site visits from the field app ----
+test("a site visit is recorded once, starts its activity, sends its report for review, and its photos must match their fingerprints", async () => {
+  const id = await project("Field visits");
+  await plan(id);
+  const [, v] = await post(`/projects/${id}/plan/parcels`, { as: "Pia", name: "Field parcel", claimed: 5 * AC, location: "13.278600, 77.711700" });
+  const inspection = v.activities.find(a => a.tkey === "inspection");
+  await post(`/projects/${id}/plan/activities`, { as: "Pia", id: inspection.id, owner: "Lex" });
+  const [, tasks] = await get(`/field-tasks?as=Lex`);
+  const task = tasks.items.find(x => x.activityId === inspection.id);
+  assert.ok(task && task.parcel.pin && task.photos.length > 0);
+
+  const bytes = new TextEncoder().encode("not really a jpeg, but bytes all the same");
+  const hash = Buffer.from(await crypto.subtle.digest("SHA-256", bytes)).toString("hex");
+  const visit = {
+    as: "Lex", id: "visit-0001-abcd", activityId: inspection.id, checkIn: { at: new Date().toISOString(), lat: 13.2787, lng: 77.7118, accuracy: 6 },
+    form: { roadWidth: 9, access: "Tar road", hazards: ["HT line"], observations: "HT line along the north edge" },
+    boundary: [[13.2786, 77.7117], [13.2786, 77.7126], [13.2795, 77.7126], [13.2795, 77.7117]],
+    photos: [{ id: "photo-0001-abcd", label: "Access road", at: new Date().toISOString(), lat: 13.2787, lng: 77.7118, accuracy: 6, heading: 90, hash, size: bytes.length }],
+  };
+  // Far from the parcel without a reason: refused.
+  let [code, r] = await post(`/projects/${id}/plan/visits`, { ...visit, checkIn: { ...visit.checkIn, lat: 13.30 } });
+  assert.equal(code, 400, r.error);
+  [code, r] = await post(`/projects/${id}/plan/visits`, { ...visit, key: "visit-0001-abcd-1" });
+  assert.equal(code, 201, r.error);
+  assert.ok(r.visits[0].checkIn.distance < 50);
+  assert.ok(r.activities.find(a => a.id === inspection.id).actualStart, "the inspection has begun");
+  // Sent twice: the same visit, not two.
+  [code, r] = await post(`/projects/${id}/plan/visits`, { ...visit, key: "visit-0001-abcd-1" });
+  assert.equal(r.visits.length, 1);
+  // Someone else cannot record a visit on Lex's activity.
+  [code] = await post(`/projects/${id}/plan/visits`, { ...visit, as: "Sur", id: "visit-0002-abcd" });
+  assert.ok([403, 404].includes(code));
+
+  const send = async (content, photoId = "photo-0001-abcd") => {
+    const form = new FormData();
+    form.append("as", "Lex"); form.append("photoId", photoId); form.append("file", new Blob([content], { type: "image/jpeg" }), "p.jpg");
+    const res = await fetch(`${base()}/projects/${id}/plan/visits/visit-0001-abcd/photos`, { method: "POST", headers: { "X-PropIntel": "upload" }, body: form });
+    return [res.status, await res.json()];
+  };
+  [code, r] = await send(new TextEncoder().encode("a different photo"));
+  assert.equal(code, 422, "a photo that does not match its fingerprint is refused");
+  [code, r] = await send(bytes);
+  assert.equal(code, 200, r.error);
+  const img = await fetch(`${base()}/projects/${id}/plan/photos/photo-0001-abcd?as=Lex`);
+  assert.equal(img.status, 200);
+  assert.equal(Buffer.from(await img.arrayBuffer()).toString(), "not really a jpeg, but bytes all the same");
+
+  // Checked out: the site visit report goes for review.
+  [code, r] = await post(`/projects/${id}/plan/visits`, { ...visit, key: "visit-0001-abcd-2", checkOut: { at: new Date(Date.now() + 60000).toISOString() } });
+  assert.equal(code, 200, r.error);
+  const report = r.deliverables.find(d => d.activityId === inspection.id);
+  assert.equal(report.status, "Submitted");
+  assert.ok(r.visits[0].photos[0].uploaded);
+  assert.ok(r.visits[0].completeness.score > 50);
+});

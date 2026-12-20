@@ -5,7 +5,7 @@ export function memoryStore() {
   const properties = [], reports = new Map(), history = [], templates = new Map(), drafts = new Map();
   const titles = new Map(), titleLog = [];
   const rooms = new Map(), roomHistory = [];
-  const requests = new Map(), attributeDefs = new Map(), grants = new Map(), tenants = new Map(), holidays = new Map(), outsiders = new Map(), projectTypes = new Map(), catalogue = new Map(), projects = new Map(), projectHistory = [], projectFiles = new Map(), fileContents = new Map(), plans = new Map(), planHistory = [];
+  const requests = new Map(), attributeDefs = new Map(), grants = new Map(), tenants = new Map(), holidays = new Map(), outsiders = new Map(), projectTypes = new Map(), catalogue = new Map(), projects = new Map(), projectHistory = [], projectFiles = new Map(), fileContents = new Map(), plans = new Map(), planHistory = [], fieldPhotos = new Map(), competitors = new Map();
   return {
     persistent: false,
     attributeDefs: () => [...attributeDefs.values()].map(copy),
@@ -37,6 +37,12 @@ export function memoryStore() {
     planLog: projectId => planHistory.filter(h => h.projectId === projectId).map(copy),
     savePlan: (plan, entry) => { plans.set(plan.projectId, copy(plan)); planHistory.push(copy(entry)); },
     logPlan: entry => { planHistory.push(copy(entry)); },
+    // Competing projects, each with its surveys.
+    competitors: () => [...competitors.values()].map(copy),
+    saveCompetitor: c => { competitors.set(c.id, copy(c)); },
+    // Photos from site visits: the file once, never replaced.
+    photo: id => fieldPhotos.get(id) ?? null,
+    savePhoto: (meta, content) => { if (!fieldPhotos.has(meta.id)) fieldPhotos.set(meta.id, { meta: copy(meta), content: Buffer.from(content) }); },
     files: projectId => [...projectFiles.values()].filter(f => f.projectId === projectId).map(copy),
     fileContent: id => fileContents.get(id) ?? null,
     // The content is given only for a new file and never replaced.

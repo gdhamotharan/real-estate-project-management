@@ -24,7 +24,8 @@ export function forTenants(server, store) {
     now = known ? code : defaultTenant.code;
     return handler(req, res);
   };
-  return { get: (path, handler) => server.get(path, within(path, handler)), post: (path, handler) => server.post(path, within(path, handler)) };
+  // The last handler runs in the organization; any before it (an upload reader) run as they are.
+  return { get: (path, ...h) => server.get(path, ...h.slice(0, -1), within(path, h.at(-1))), post: (path, ...h) => server.post(path, ...h.slice(0, -1), within(path, h.at(-1))) };
 }
 
 // The lists of the sample data, limited to the organization of the request. `all` is for numbering.

@@ -57,12 +57,14 @@ public class AppDb(DbContextOptions<AppDb> options, CurrentTenant tenant) : Iden
     public DbSet<ProjectLoan> ProjectLoans => Set<ProjectLoan>();
     public DbSet<PlanRecord> Plans => Set<PlanRecord>();
     public DbSet<PlanLog> PlanLogs => Set<PlanLog>();
+    public DbSet<FieldPhoto> FieldPhotos => Set<FieldPhoto>();
+    public DbSet<CompetitorRecord> Competitors => Set<CompetitorRecord>();
 
     /// <summary>Numbers for readable ids. Sample records occupy the values below each start.</summary>
     public static readonly (string Name, long Start)[] Sequences =
     [
         ("property_number", 246), ("request_number", 87), ("service_number", 19),
-        ("report_number", 1), ("template_number", 1), ("title_number", 1), ("room_number", 1), ("file_number", 1), ("legal_number", 1), ("assessment_number", 1), ("project_number", 1), ("patta_number", 1), ("partner_number", 127), ("project_file_number", 1),
+        ("report_number", 1), ("template_number", 1), ("title_number", 1), ("room_number", 1), ("file_number", 1), ("legal_number", 1), ("assessment_number", 1), ("project_number", 1), ("patta_number", 1), ("partner_number", 127), ("project_file_number", 1), ("competitor_number", 1),
     ];
 
     public async Task<long> Next(string sequence) =>
@@ -319,6 +321,21 @@ public class AppDb(DbContextOptions<AppDb> options, CurrentTenant tenant) : Iden
             e.HasKey(x => x.Seq);
             e.HasIndex(x => new { x.ProjectId, x.Seq });
             e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        model.Entity<FieldPhoto>(e =>
+        {
+            e.ToTable("field_photos");
+            e.HasIndex(x => new { x.ProjectId, x.VisitId });
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        model.Entity<CompetitorRecord>(e =>
+        {
+            e.ToTable("competitors");
+            e.Property(x => x.Data).HasColumnType("jsonb");
+            e.Property<string>("TenantId");
+            e.HasIndex("TenantId", nameof(CompetitorRecord.NameKey)).IsUnique();
         });
 
         model.Entity<DataRoom>(e =>

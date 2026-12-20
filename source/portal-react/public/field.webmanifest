@@ -1,0 +1,15 @@
+{
+  "name": "PropIntel Field",
+  "short_name": "PI Field",
+  "description": "Site visits for land aggregation: check-in, photos with position, boundary walks and site notes. Works without signal.",
+  "start_url": "./field",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6fa",
+  "theme_color": "#2e3192",
+  "icons": [
+    { "src": "field-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "field-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

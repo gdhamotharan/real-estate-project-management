@@ -41,6 +41,10 @@ public class PlanDoc
     public List<string> Photos { get; set; } = [.. PlanExtra.DefaultPhotos];
     /// <summary>One line a day of the figures that matter, for trends.</summary>
     public List<JsonObject> Snapshots { get; set; } = [];
+    /// <summary>Site visits from the field app; their photos are kept apart (field_photos and the file store).</summary>
+    public List<Visit> Visits { get; set; } = [];
+    /// <summary>How far from a parcel's pin, in metres, a check-in may be without a reason.</summary>
+    public int SiteRadius { get; set; } = PlanField.SiteRadius;
 
     public List<JsonObject> List(string name) => Lists.TryGetValue(name, out var list) ? list : Lists[name] = [];
     public string NextId(string prefix)
@@ -166,8 +170,11 @@ public class Parcel
     public List<Survey> Surveys { get; set; } = [];
     public List<Owner> Owners { get; set; } = [];
     public List<ParcelEvent> History { get; set; } = [];
+    /// <summary>The first-year base price recommended for each product, every revision kept with its basis.</summary>
+    public List<PriceAdvice> Pricing { get; set; } = [];
 }
 public record ParcelEvent(string At, string By, string Text);
+public record PriceAdvice(string Id, string Product, long Price, string Basis, List<string> Competitors, string On, string By, string Revises);
 
 public class Survey
 {
@@ -303,3 +310,52 @@ public static class J
     public static double N(JsonObject o, string key) => double.TryParse(Raw(o, key), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : 0;
     public static bool B(JsonObject o, string key) => Raw(o, key) == "true";
 }
+
+public class Visit
+{
+    public string Id { get; set; } = "";
+    public string ActivityId { get; set; } = "";
+    public string ParcelId { get; set; } = "";
+    public string By { get; set; } = "";
+    public string ReceivedAt { get; set; } = "";
+    public string UpdatedAt { get; set; } = "";
+    public CheckIn CheckIn { get; set; } = new();
+    public CheckOut? CheckOut { get; set; }
+    public VisitForm Form { get; set; } = new();
+    public List<double[]> Boundary { get; set; } = [];
+    public double BoundaryArea { get; set; }
+    public List<VisitPhoto> Photos { get; set; } = [];
+    public string Device { get; set; } = "";
+    public Completeness Completeness { get; set; } = new();
+}
+public class CheckIn
+{
+    public string At { get; set; } = "";
+    public double[]? Position { get; set; }
+    public double? Accuracy { get; set; }
+    public int? Distance { get; set; }
+    public bool Outside { get; set; }
+    public string Reason { get; set; } = "";
+    public bool MockLocation { get; set; }
+}
+public class CheckOut { public string At { get; set; } = ""; public double[]? Position { get; set; } }
+public class VisitForm
+{
+    public double? RoadWidth { get; set; }
+    public string Access { get; set; } = "";
+    public List<string> Hazards { get; set; } = [];
+    public string Observations { get; set; } = "";
+}
+public class VisitPhoto
+{
+    public string Id { get; set; } = "";
+    public string Label { get; set; } = "";
+    public string At { get; set; } = "";
+    public double[]? Position { get; set; }
+    public double? Accuracy { get; set; }
+    public double? Heading { get; set; }
+    public string Hash { get; set; } = "";
+    public double? Size { get; set; }
+    public bool Uploaded { get; set; }
+}
+public class Completeness { public int Score { get; set; } public List<string> Missing { get; set; } = []; }

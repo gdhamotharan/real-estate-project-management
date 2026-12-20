@@ -854,6 +854,55 @@ public partial class PlanController
         return new("Governance", "Meeting action converted", $"{S(action, "text")} → {S(action, "madeInto")}");
     });
 
+    // ---- The price recommended for a parcel: kept with every revision and what it is based on ----
+    public static readonly string[] PricedProducts = ["Apartment", "Villa", "Row villa", "Plot", "Commercial"];
+    [HttpPost("projects/{projectId}/plan/parcels/{parcelId}/pricing")]
+    public Task<IActionResult> SavePricing(string projectId, string parcelId, [FromBody] JsonElement body) => Change(projectId, body, "member", x =>
+    {
+        if (x.Plan.Parcels.FirstOrDefault(p => p.Id == parcelId) is not { } parcel) return Outcome.Fail("Parcel not found", 404);
+        var product = Str(body, "product", 40);
+        if (!PricedProducts.Contains(product)) return Outcome.Fail("Choose the product");
+        if (Number(body, "price") is not { } price || price <= 0 || price > 1e6) return Outcome.Fail("Enter the price in rupees a square foot");
+        var basis = Str(body, "basis", 2000);
+        if (basis.Length == 0) return Outcome.Fail("Say what the price is based on");
+        var comps = (Strings(body, "competitors") ?? []).Select(c => c.Length > 20 ? c[..20] : c).Where(c => c.Length > 0).Take(30).ToList();
+        var before = parcel.Pricing.LastOrDefault(p => p.Product == product);
+        parcel.Pricing.Add(new(x.Plan.NextId("PRC"), product, (long)Math.Round(price), basis, comps, x.Today, x.Actor, before?.Id ?? ""));
+        return new("Pricing", before is null ? "Price recommended" : "Price revised", $"{parcel.Name} · {product} ₹{Math.Round(price)}{(before is null ? "" : $" (was ₹{before.Price})")}");
+    });
+
+    // ---- Site visits from the field app ----
+    [HttpPost("projects/{projectId}/plan/visits")]
+    public Task<IActionResult> SaveVisit(string projectId, [FromBody] JsonElement body) => Change(projectId, body, "member", x =>
+    {
+        if (x.Plan.Activities.FirstOrDefault(a => a.Id == Str(body, "activityId", 40)) is not { } a) return Outcome.Fail("Activity not found", 404);
+        if (!x.Access.Manages && a.Owner != x.Me) return Outcome.Fail("Only the owner of the activity or the project manager records its visit", 403);
+        var parcel = x.Plan.Parcels.FirstOrDefault(p => a.ParcelIds.Contains(p.Id));
+        var (visit, error) = PlanField.ReadVisit(body, parcel, x.Plan.SiteRadius, DateTime.UtcNow);
+        if (visit is null) return Outcome.Fail(error);
+        var existing = x.Plan.Visits.FirstOrDefault(v => v.Id == visit.Id);
+        if (existing is not null && existing.By != x.Actor) return Outcome.Fail("This visit was recorded by someone else", 409);
+        var now = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture);
+        (visit.ActivityId, visit.ParcelId, visit.By, visit.ReceivedAt, visit.UpdatedAt) = (a.Id, parcel?.Id ?? "", x.Actor, existing?.ReceivedAt ?? now, now);
+        foreach (var p in visit.Photos) p.Uploaded = existing?.Photos.FirstOrDefault(y => y.Id == p.Id)?.Uploaded ?? false;
+        visit.Completeness = PlanField.CompletenessOf(visit, x.Plan.Photos);
+        if (existing is not null) x.Plan.Visits[x.Plan.Visits.IndexOf(existing)] = visit; else x.Plan.Visits.Add(visit);
+        // The activity has begun on the day of the check-in, when nothing holds it back.
+        var rows = Scheduled(x.Plan, x.Access).Rows;
+        var waits = x.Plan.Links.Any(l => l.To == a.Id && l.Type == "FS" && !(rows.GetValueOrDefault(l.From)?.Done ?? false));
+        var gated = a.Gate == "legal" && a.ParcelIds.Any(id => x.Plan.Parcels.FirstOrDefault(p => p.Id == id) is not { } p || p.Surveys.Count == 0 || p.Surveys.Any(s => s.Legal is not ("Cleared" or "Cleared with conditions")));
+        if (a.ActualStart.Length == 0 && !waits && !gated)
+            a.ActualStart = PropIntel.Api.Services.Clock.At(DateTime.Parse(visit.CheckIn.At, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal)).ToString("yyyy-MM-dd");
+        // Checked out: the site visit report of the activity goes for review.
+        if (visit.CheckOut is not null)
+            foreach (var d in x.Plan.List("deliverables").Where(d => S(d, "activityId") == a.Id && S(d, "status") is "Not submitted" or "Rejected"))
+            {
+                d["status"] = "Submitted"; d["version"] = (int)N(d, "version") + 1; d["submittedOn"] = x.Today; d["submittedBy"] = x.Actor;
+                d["reference"] = $"Site visit {visit.Id[..8]}, {visit.Completeness.Score}% complete"; d["comments"] = ""; d["step"] = 0;
+            }
+        return new("Field", existing is null ? "Site visit recorded" : "Site visit updated", $"{a.Name}{(parcel is null ? "" : $" · {parcel.Name}")} · {visit.Completeness.Score}%", existing is null, visit.Id);
+    });
+
     // ---- Handover ----
     [HttpPost("projects/{projectId}/plan/handover")]
     public Task<IActionResult> HandOver(string projectId, [FromBody] JsonElement body) => Change(projectId, body, "manage", x =>

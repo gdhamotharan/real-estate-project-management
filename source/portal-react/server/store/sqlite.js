@@ -81,6 +81,12 @@ export function sqliteStore(file) {
         db.prepare("INSERT INTO plan_log (project_id, at, actor, area, action, detail) VALUES (?, ?, ?, ?, ?, ?)").run(entry.projectId, entry.at, entry.actor, entry.area, entry.action, entry.detail);
       });
     },
+    // Competing projects, each with its surveys, kept whole.
+    competitors: () => db.prepare("SELECT data FROM competitors ORDER BY id").all().map(parse),
+    saveCompetitor: c => { db.prepare("INSERT INTO competitors (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data").run(c.id, JSON.stringify(c)); },
+    // Photos from site visits: the file once, never replaced.
+    photo: id => { const r = db.prepare("SELECT data, content FROM field_photos WHERE id = ?").get(id); return r ? { meta: JSON.parse(r.data), content: Buffer.from(r.content) } : null; },
+    savePhoto: (meta, content) => { db.prepare("INSERT INTO field_photos (id, project_id, visit_id, data, content) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING").run(meta.id, meta.projectId, meta.visitId, JSON.stringify(meta), content); },
     logPlan: entry => { db.prepare("INSERT INTO plan_log (project_id, at, actor, area, action, detail) VALUES (?, ?, ?, ?, ?, ?)").run(entry.projectId, entry.at, entry.actor, entry.area, entry.action, entry.detail); },
     files: projectId => db.prepare("SELECT data FROM project_files WHERE project_id = ? ORDER BY id").all(projectId).map(parse),
     fileContent: id => db.prepare("SELECT content FROM project_files WHERE id = ?").get(id)?.content ?? null,

@@ -25,6 +25,8 @@ namespace PropIntel.Api.Data.Migrations
 
             modelBuilder.HasSequence("assessment_number");
 
+            modelBuilder.HasSequence("competitor_number");
+
             modelBuilder.HasSequence("file_number");
 
             modelBuilder.HasSequence("legal_number");
@@ -434,6 +436,35 @@ namespace PropIntel.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PropIntel.Api.Data.CompetitorRecord", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Data")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("NameKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "NameKey")
+                        .IsUnique();
+
+                    b.ToTable("competitors", (string)null);
+                });
+
             modelBuilder.Entity("PropIntel.Api.Data.DataRoom", b =>
                 {
                     b.Property<string>("Id")
@@ -762,6 +793,55 @@ namespace PropIntel.Api.Data.Migrations
 
                             t.HasCheckConstraint("CK_extraction_items_target", " \"Target\" IN ('title', 'legal', 'none') AND \"Relation\" IN ('mine', 'related', 'share', 'other') ");
                         });
+                });
+
+            modelBuilder.Entity("PropIntel.Api.Data.FieldPhoto", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<string>("By")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProjectId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text");
+
+                    b.Property<string>("VisitId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("ProjectId", "VisitId");
+
+                    b.ToTable("field_photos", (string)null);
                 });
 
             modelBuilder.Entity("PropIntel.Api.Data.FieldVisit", b =>
@@ -2861,6 +2941,15 @@ namespace PropIntel.Api.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PropIntel.Api.Data.CompetitorRecord", b =>
+                {
+                    b.HasOne("PropIntel.Api.Data.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PropIntel.Api.Data.DataRoom", b =>
                 {
                     b.HasOne("PropIntel.Api.Data.Tenant", null)
@@ -2918,6 +3007,21 @@ namespace PropIntel.Api.Data.Migrations
                         .WithMany("Items")
                         .HasForeignKey("ExtractionId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PropIntel.Api.Data.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PropIntel.Api.Data.FieldPhoto", b =>
+                {
+                    b.HasOne("PropIntel.Api.Data.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("PropIntel.Api.Data.Tenant", null)

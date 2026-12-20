@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Card, Pill } from "../../components.jsx";
+import { useApi } from "../../api.js";
 import { Bar, CsvButton, Drawer, Empty, ExtentInput, LandMap, day, ext, formValues, rupees, useConfirm } from "./kit.jsx";
 
 const legalTone = { Cleared: "green", "Cleared with conditions": "amber", "Not clear": "red", "In review": "blue", "Not started": "grey" };
 const techTone = { Feasible: "green", "Feasible with conditions": "amber", "Not feasible": "red", "Not assessed": "grey" };
 
-export function Land({ plan, send, t, unit }) {
+export function Land({ plan, send, t, unit, query }) {
   const { hash } = useLocation(), [open, setOpen] = useState(null), [adding, setAdding] = useState(false);
   const [q, setQ] = useState(""), [stage, setStage] = useState(""), [showDropped, setShowDropped] = useState(false);
   useEffect(() => { const id = decodeURIComponent(hash.slice(1)); if (plan.parcels.some(p => p.id === id)) setOpen(id); }, [hash]);
@@ -51,7 +52,7 @@ export function Land({ plan, send, t, unit }) {
       {!plan.land.holders.length && <p className="statfoot">{t("No owner is recorded yet.")}</p>}
     </Card>
     {adding && <Drawer title="Add parcel" onClose={() => setAdding(false)}><ParcelForm plan={plan} t={t} unit={unit} onSave={async v => { if (await send("parcels", v, "Parcel added")) setAdding(false); }} /></Drawer>}
-    {parcel && <ParcelDrawer key={parcel.id} parcel={parcel} plan={plan} send={send} t={t} unit={unit} onClose={() => setOpen(null)} />}
+    {parcel && <ParcelDrawer key={parcel.id} parcel={parcel} plan={plan} send={send} t={t} unit={unit} query={query} onClose={() => setOpen(null)} />}
   </>;
 }
 
@@ -88,9 +89,10 @@ function ParcelForm({ plan, parcel: given = {}, t, unit, onSave }) {
   </form>;
 }
 
-function ParcelDrawer({ parcel: p, plan, send, t, unit, onClose }) {
+function ParcelDrawer({ parcel: p, plan, send, t, unit, query, onClose }) {
   const [tab, setTab] = useState("surveys"), confirm = useConfirm(), can = plan.can.manage;
-  const tabs = [["surveys", `${t("Survey numbers")} (${p.surveys.length})`], ["owners", `${t("Owners")} (${p.owners.length})`], ["details", t("Particulars")], ["readiness", t("Readiness")], ["reshape", t("Split or merge")], ["log", t("History")]];
+  const visits = (plan.visits ?? []).filter(v => v.parcelId === p.id);
+  const tabs = [["surveys", `${t("Survey numbers")} (${p.surveys.length})`], ["visits", `${t("Site visits")} (${visits.length})`], ["pricing", t("Pricing")], ["owners", `${t("Owners")} (${p.owners.length})`], ["details", t("Particulars")], ["readiness", t("Readiness")], ["reshape", t("Split or merge")], ["log", t("History")]];
   return <Drawer wide title={p.name} sub={`${p.id} · ${t(p.stage)} · ${ext(p.extent, unit)}${p.mergedInto ? ` · ${t("merged")}` : ""}`} onClose={onClose}>
     {p.mismatches.map((m, i) => <p key={i} className="hint" role="note">⚠ {t(m.kind)}: {ext(m.a, unit)} / {ext(m.b, unit)}</p>)}
     {p.risks.length > 0 && <p>{p.risks.map(r => <Pill key={r.id} tone={r.band === "High" ? "red" : "amber"}>{`${r.id} ${r.title}`}</Pill>)}</p>}
@@ -112,6 +114,8 @@ function ParcelDrawer({ parcel: p, plan, send, t, unit, onClose }) {
       </div>
     </>}
     {tab === "reshape" && (can ? <Reshape p={p} plan={plan} send={send} t={t} onClose={onClose} /> : <p className="statfoot">{t("The project manager splits and merges parcels.")}</p>)}
+    {tab === "pricing" && <Pricing p={p} plan={plan} send={send} t={t} query={query} />}
+    {tab === "visits" && <Visits visits={visits} p={p} plan={plan} send={send} t={t} unit={unit} query={query} />}
     {tab === "log" && <ul className="plainlist">{[...p.history].reverse().map((h, i) => <li key={i}><b>{day(h.at)}</b> · {h.by}: {h.text}</li>)}</ul>}
   </Drawer>;
 }
@@ -228,4 +232,58 @@ function Reshape({ p, plan, send, t, onClose }) {
       <button className="btn" disabled={!others.length}>{t("Merge")}</button>
     </form>
   </div>;
+}
+
+// Visits made with the field app, newest first: where the check-in was, how complete the visit is, what was seen,
+// and its photos. A walked boundary can be taken as the parcel's boundary by the project manager.
+function Visits({ visits, p, plan, send, t, unit, query }) {
+  const src = id => `${import.meta.env.BASE_URL}api/projects/${plan.project.id}/plan/photos/${id}${query ?? ""}`;
+  if (!visits.length) return <p className="statfoot">{t("No site visit yet. The owner of the site inspection records it with the field app")} (<a href={`${import.meta.env.BASE_URL}field`}>{t("open the field app")}</a>).</p>;
+  return visits.map(v => <div key={v.id} className="surveycard">
+    <div className="stephead"><div><b>{day(v.checkIn.at.slice(0, 10))}</b> · {v.by} · {v.activity}</div><Pill tone={v.completeness.score >= 80 ? "green" : v.completeness.score >= 50 ? "amber" : "red"}>{`${v.completeness.score}%`}</Pill></div>
+    <p className="statfoot">{t("Checked in")} {new Date(v.checkIn.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })} ±{v.checkIn.accuracy ?? "?"} m
+      {v.checkIn.distance !== null && ` · ${v.checkIn.distance} m ${t("from the parcel")}`}{v.checkIn.outside && <> · <Pill tone="red">Outside the site</Pill> {v.checkIn.reason}</>}
+      {v.checkOut ? ` · ${t("out")} ${new Date(v.checkOut.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}` : ` · ${t("not checked out")}`}</p>
+    <p className="statfoot">{t("Road")} {v.form.roadWidth ?? "—"} m · {t(v.form.access || "access not recorded")}{v.form.hazards.length > 0 && <> · {t("Hazards")}: <b>{v.form.hazards.map(t).join(", ")}</b></>}</p>
+    {v.form.observations && <p>{v.form.observations}</p>}
+    {v.completeness.missing.length > 0 && <p className="statfoot">{t("Missing")}: {v.completeness.missing.map(t).join(", ")}</p>}
+    <div className="fa-thumbs visitthumbs">{v.photos.map(ph => ph.uploaded ? <a key={ph.id} href={src(ph.id)} target="_blank" rel="noopener noreferrer" title={`${ph.label} · ${ph.position ? ph.position.join(", ") : t("no position")} · ${ph.heading ?? "?"}°`}><img src={src(ph.id)} alt={ph.label} loading="lazy" /><small>{t(ph.label)}</small></a>
+      : <span key={ph.id} className="pending">{t(ph.label)}<small>{t("not received yet")}</small></span>)}</div>
+    {v.boundary.length >= 3 && <p className="statfoot">{t("Boundary walked")}: {v.boundary.length} {t("corners")}, {ext(v.boundaryArea, unit)}
+      {plan.can.manage && <> <button type="button" className="btn" onClick={() => send("parcels", { id: p.id, boundary: v.boundary.map(q => q.join(", ")).join("\n") }, "Boundary taken from the visit")}>{t("Use as the parcel's boundary")}</button></>}</p>}
+  </div>);
+}
+
+// The recommended first-year base price for each product on this parcel, with every revision kept, and the
+// comparable projects it can be judged against: those within 15 km, or of the project's micro-market.
+const psf = v => (v ? `₹${Math.round(v).toLocaleString("en-IN")}` : "—");
+function Pricing({ p, plan, send, t, query }) {
+  const pin = p.location || (p.boundary?.length ? `${p.boundary.reduce((s, q) => s + q[0], 0) / p.boundary.length},${p.boundary.reduce((s, q) => s + q[1], 0) / p.boundary.length}` : "");
+  const market = plan.charter.microMarket, sep = query ? "&" : "?";
+  const near = useApi(pin ? `/competitors${query ?? ""}${sep}near=${encodeURIComponent(pin)}&radius=15` : ""), same = useApi(market ? `/competitors${query ?? ""}${sep}market=${encodeURIComponent(market)}` : "");
+  // Those within 15 km first, then the rest of the micro-market (many have no location yet, such as imported ones).
+  const nearItems = near.data?.items ?? [], comps = [...nearItems, ...(same.data?.items ?? []).filter(c => !nearItems.some(x => x.id === c.id))], [picked, setPicked] = useState([]);
+  const history = [...(p.pricing ?? [])].reverse(), latest = [...new Map((p.pricing ?? []).map(x => [x.product, x])).values()];
+  return <>
+    <div className="dims">{latest.map(x => <div key={x.product}><small>{t(x.product)}</small><b>{psf(x.price)}</b><small>{day(x.on)} · {x.by}</small></div>)}{!latest.length && <p className="statfoot">{t("No price recommended yet.")}</p>}</div>
+    <form className="form editpanel mt" onSubmit={async e => { e.preventDefault(); const v = formValues(e.target); if (await send(`parcels/${p.id}/pricing`, { ...v, competitors: picked }, "Price recorded")) { e.target.reset(); setPicked([]); } }}>
+      <label>{t("Product")}<select name="product">{["Apartment", "Villa", "Row villa", "Plot", "Commercial"].map(x => <option key={x} value={x}>{t(x)}</option>)}</select></label>
+      <label>{t("First-year base price (₹/sq ft)")}<input name="price" inputMode="numeric" required /></label>
+      <label className="full">{t("Basis")}<textarea name="basis" rows={2} required placeholder={t("For example: villas within 10 km sell at ₹9,100 to ₹12,600 all-in; this site is on an 80 ft road")} /></label>
+      <p className="statfoot full">{t("Tick the comparable projects used below; they are kept with the price.")} {picked.length > 0 && `${picked.length} ${t("chosen")}`}</p>
+      <button className="btn primary">{t("Record the price")}</button>
+    </form>
+    <h3>{t("Comparable projects")}{pin && ` · ${t("within 15 km")}`}{market && ` · ${market}`}</h3>
+    {!pin && !market && <p className="statfoot">{t("Set the parcel's location, or the micro-market in the charter, to see comparable projects.")}</p>}
+    {comps.length > 0 && <div className="tablewrap"><table className="compact">
+      <thead><tr>{["", "Project", "Product", "Distance", "Latest survey", "Sold", "Negotiated", "All-in ₹/sq ft"].map(h => <th key={h} scope="col">{t(h)}</th>)}</tr></thead>
+      <tbody>{comps.slice(0, 40).map(c => <tr key={c.id}><td><input type="checkbox" aria-label={c.name} checked={picked.includes(c.id)} onChange={e => setPicked(e.target.checked ? [...picked, c.id] : picked.filter(x => x !== c.id))} /></td>
+        <td><b>{c.name}</b><small className="block">{c.developer}</small></td><td>{t(c.type)}</td><td>{c.distanceKm === null ? "—" : `${c.distanceKm} km`}</td><td>{c.latest ? day(c.latest.on) : "—"}</td>
+        <td>{c.latest?.soldPercent ?? "—"}{c.latest?.soldPercent !== null && c.latest?.soldPercent !== undefined && "%"}</td><td>{psf(c.latest?.negotiatedPrice)}</td><td><b>{psf(c.latest?.allInPerSqft)}</b></td></tr>)}</tbody>
+    </table></div>}
+    {(near.data || same.data) && !comps.length && <p className="statfoot">{t("No competitor recorded nearby yet.")}</p>}
+    <h3>{t("History")}</h3>
+    {history.map(x => <div className="listrow" key={x.id}><div>{t(x.product)} · <b>{psf(x.price)}</b><small>{day(x.on)} · {x.by}{x.revises && ` · ${t("revision")}`} · {x.basis}{x.competitors?.length > 0 && ` · ${x.competitors.length} ${t("comparables")}`}</small></div></div>)}
+    {!history.length && <p className="statfoot">{t("Nothing recorded.")}</p>}
+  </>;
 }

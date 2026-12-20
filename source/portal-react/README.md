@@ -127,3 +127,26 @@ Each project has a plan at `/projects/:id/plan/:section`, opened with **Plan and
 Also: approval routes with delegation, people limited to chosen parcels, parcel boundaries with a map and overlap check, links to registered properties, leave in people's load, suggested assignees, daily trends, plan reminders in the bell, a field-task feed (`/api/field-tasks`), 20 printable reports with CSV, Gantt drag, and a portfolio with saved views, programmes and a map. Full description, rules, API, tests and the requirement traceability matrix: [docs/PLAN-MODULE.md](docs/PLAN-MODULE.md).
 
 Code: `server/plan/` (mock API) and `Services/Plan/`, `Controllers/PlanController*.cs` in the .NET API, which keep the same rules and send the same JSON. The .NET API stores a plan in `project_plans` (JSON) with its history in `plan_log` (migration `ProjectPlans`; the history cannot be changed). Screens: `src/pages/plan/`. Tests: `test/plan.test.js`.
+
+## Market (`/market`)
+
+Competing projects, held once for the organization, each with dated surveys: units launched and sold, price quoted and after bargaining, charges, car park, GST and stage. Sold share, sales a month, density and the all-in price a square foot are worked out from what was entered. The page shows medians by product, a list with filters and CSV, each project's survey history and price trend, and forms to add a project or survey. Each parcel has a **Pricing** tab: the first-year base price recommended for each product, every revision kept with its basis and the comparable projects used, beside the projects within 15 km and of the project's micro-market.
+
+An existing competition workbook (one sheet per micro-market, one column per project) is brought in by an administrator with `python tools/import-competition.py "<workbook>.xlsx" --post http://127.0.0.1:5080/api --email <admin e-mail>`; a project already listed gets the new surveys, and a survey is never added twice. The workbook has no coordinates, so imported projects are found by micro-market or name until a site visit gives them a location.
+
+API: `GET /api/competitors?near=lat,lng&radius=km&market=&type=&q=`, `GET /api/competitors/{id}`, `POST /api/competitors` (add or change; the same name in the same micro-market is refused), `POST /api/competitors/{id}/surveys` (with `key`, once only), `POST /api/competitors/import` (administrator), `POST /api/projects/{id}/plan/parcels/{parcel}/pricing`. Code: `server/market.js`, `src/pages/plan/Market.jsx`; `Services/Market.cs`, `Controllers/MarketController.cs` and the `competitors` table (migration `Competitors`; a competitor is never deleted) in the .NET API. Tests: `test/market.test.js`, `PropIntel.Api.Tests/MarketTests.cs`.
+
+## Field app (`/field`)
+
+A phone screen for site visits, installable on Android and iPhone from the browser ("Add to Home screen"). It lists the site inspections and boundary surveys the person owns in any plan, and for each visit records: check-in with GPS position, accuracy and distance from the parcel (a reason is needed beyond 500 m); the required photos, each with position, compass direction, time and a SHA-256 fingerprint; a boundary walked corner by corner with its area; road width, access, hazards and spoken or typed notes; and check-out. Everything is saved on the phone first (IndexedDB) and sent when there is signal: visits by `POST /api/projects/{id}/plan/visits` (the phone makes the id, so sending twice changes nothing), then each photo by `POST .../plan/visits/{visit}/photos`, refused if it does not match its fingerprint. Recording a visit starts its activity; checking out sends the activity's site visit report for review. In the office, each parcel has a **Site visits** tab with the photos, and the manager can use a walked boundary as the parcel's boundary.
+
+Code: `src/field/`, `public/field-sw.js`, `public/field.webmanifest`, `server/plan/field.js`. Tests: `test/plan.test.js`.
+
+The field app also records **competitor surveys**: the projects within 10 km (or found by name), or a new one at the place the person stands, with the price quoted and after bargaining, units launched and sold, stage and notes. Kept on the phone and sent like visits; a site visit gives a location to a project that has none.
+
+Limits:
+- Both the mock API and the .NET API accept visits, photos and competitor surveys.
+- A phone allows location and camera only over HTTPS (or on `localhost`), so test on a phone through an HTTPS address.
+- A web page cannot tell a faked location, so the mock-location flag is not set by this app.
+- On iPhone, sending happens while the app is open; there is no background sync.
+- Competitor surveys come next.

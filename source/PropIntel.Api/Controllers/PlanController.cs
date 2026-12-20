@@ -17,7 +17,7 @@ namespace PropIntel.Api.Controllers;
 /// and reports on the activities they own. Prices, payments, budgets and owners' contact details are sent only to those
 /// who manage the project or hold a role in MoneyRoles. The mock API has the same rules in server/plan/routes.js.
 /// </summary>
-public partial class PlanController(AppDb db) : ApiControllerBase(db)
+public partial class PlanController(AppDb db, FileStore files) : ApiControllerBase(db)
 {
     private const string Manager = "Project manager";
     private bool Admin => User.IsInRole(Roles.Administrator);
@@ -91,6 +91,7 @@ public partial class PlanController(AppDb db) : ApiControllerBase(db)
         var shown = acts.Select(a => a.Id).ToHashSet();
         plan.Parcels = plan.Parcels.Where(x => ids.Contains(x.Id)).ToList(); plan.Activities = acts; plan.Links = plan.Links.Where(l => shown.Contains(l.From) && shown.Contains(l.To)).ToList();
         foreach (var name in new[] { "risks", "issues", "deliverables", "allocations", "budget" }) plan.Lists[name] = plan.List(name).Where(Keep).ToList();
+        plan.Visits = plan.Visits.Where(v => v.ParcelId.Length == 0 || ids.Contains(v.ParcelId)).ToList();
         return plan;
     }
 
@@ -283,6 +284,7 @@ public partial class PlanController(AppDb db) : ApiControllerBase(db)
             scope = scope is null ? null : new { parcels = scope.ParcelIds },
             routes = new Dictionary<string, List<RouteStep>> { ["changes"] = plan.Routes.GetValueOrDefault("changes") ?? [], ["deliverables"] = plan.Routes.GetValueOrDefault("deliverables") ?? [], ["businessCase"] = plan.Routes.GetValueOrDefault("businessCase") ?? [] },
             delegations = plan.Delegations, scopes = access.Manages ? plan.Scopes : [], extraWork = plan.ExtraWork, photos = plan.Photos, snapshots = plan.Snapshots, leave = plan.List("leave"),
+            visits = plan.Visits.OrderByDescending(v => v.CheckIn.At, StringComparer.Ordinal).Select(v => { var o = Node(v); o["activity"] = Label(v.ActivityId); o["parcel"] = ParcelName(v.ParcelId); return o; }), siteRadius = plan.SiteRadius,
             can = new { manage = access.Manages, member = access.Member, money = access.Money },
             empty = plan.Activities.Count == 0 && plan.Parcels.Count == 0 && plan.Charter.TargetExtent == 0,
             charter, businessCase, governance = plan.Governance, calendar = plan.Calendar, rules = plan.Rules, thresholds = plan.Thresholds, handoverRules = plan.HandoverRules,
@@ -440,16 +442,66 @@ public partial class PlanController(AppDb db) : ApiControllerBase(db)
             foreach (var a in v["activities"]!.AsArray().Select(n => n!.AsObject()).Where(a => !B(a, "hasChildren") && S(a, "status") != "Completed" && S(a, "workstream") is "Field Inspection" or "Survey and Boundary" && (Me.Length == 0 || S(a, "owner") == Me)))
             {
                 var ids = a["parcelIds"]!.AsArray().Select(x => x!.GetValue<string>()).ToList(); var parcel = parcels.FirstOrDefault(p => ids.Contains(S(p, "id")));
+                var activityId = S(a, "id"); var pin = PlanField.PinOf(plan.Parcels.FirstOrDefault(p => p.Id == S(parcel ?? [], "id")));
                 items.Add(new JsonObject
                 {
-                    ["projectId"] = projectId, ["project"] = project, ["activityId"] = S(a, "id"), ["activity"] = $"{S(a, "code")} {S(a, "name")}", ["status"] = S(a, "status"), ["start"] = S(a, "start"), ["finish"] = S(a, "finish"),
+                    ["projectId"] = projectId, ["project"] = project, ["activityId"] = activityId, ["activity"] = $"{S(a, "code")} {S(a, "name")}", ["status"] = S(a, "status"), ["start"] = S(a, "start"), ["finish"] = S(a, "finish"), ["owner"] = S(a, "owner"),
                     ["parcel"] = parcel is null ? null : new JsonObject { ["id"] = S(parcel, "id"), ["name"] = S(parcel, "name"), ["village"] = S(parcel, "village"), ["location"] = S(parcel, "location"), ["boundary"] = parcel["boundary"]?.DeepClone(),
+                        ["pin"] = pin is null ? null : new JsonArray(pin[0], pin[1]), ["extent"] = N(parcel, "extent"),
                         ["surveys"] = new JsonArray(parcel["surveys"]!.AsArray().Select(x => (JsonNode)JsonValue.Create(S(x!.AsObject(), "number"))!).ToArray()) },
-                    ["photos"] = new JsonArray(plan.Photos.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
+                    ["photos"] = new JsonArray(plan.Photos.Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()), ["radius"] = plan.SiteRadius,
+                    ["visits"] = JsonSerializer.SerializeToNode(plan.Visits.Where(v => v.ActivityId == activityId).Select(v => new { id = v.Id, at = v.CheckIn.At, by = v.By, done = v.CheckOut is not null, score = v.Completeness.Score, photos = v.Photos.Count, uploaded = v.Photos.Count(p => p.Uploaded) }), PlanDoc.Json),
                 });
             }
         }
-        return Ok(new { items = items.OrderBy(i => S(i, "start"), StringComparer.Ordinal) });
+        return Ok(new { items = items.OrderBy(i => S(i, "start"), StringComparer.Ordinal), hazards = PlanField.Hazards, accessTypes = PlanField.AccessTypes });
+    }
+
+    /// <summary>
+    /// A photo of a visit, sent after the visit, one at a time. It is kept only if it matches the fingerprint the phone took
+    /// when it was made, and only from the person who made the visit (or the project manager). Sending it again changes nothing.
+    /// </summary>
+    [HttpPost("projects/{projectId}/plan/visits/{visitId}/photos")]
+    [RequestSizeLimit(PhotoLimit + 64 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = PhotoLimit + 64 * 1024)]
+    public async Task<IActionResult> UploadPhoto(string projectId, string visitId, IFormFile? file, [FromForm] string? photoId)
+    {
+        if (file is null || file.Length == 0) return Fail(415, "Send the photo as a file");
+        if (file.Length > PhotoLimit) return Fail(400, "The photo is too large");
+        if (await AccessTo(projectId) is not { } access) return Fail(404, "Project not found");
+        var plan = await Load(projectId);
+        if (plan.Visits.FirstOrDefault(v => v.Id == visitId) is not { } visit) return Fail(404, "Send the visit before its photos");
+        if (visit.By != Actor && !access.Manages) return Fail(403, "Only the person who made the visit sends its photos");
+        if (visit.Photos.FirstOrDefault(p => p.Id == photoId) is not { } meta) return Fail(404, "This photo is not part of the visit");
+        using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer);
+        var bytes = buffer.ToArray();
+        // The type is read from the first bytes, not taken from the name or the browser.
+        if (FileStore.TypeOf(bytes) is not ("image/jpeg" or "image/png") || FileStore.TypeOf(bytes) is not { } type) return Fail(400, "Send a JPEG or PNG photo");
+        var hash = FileStore.Fingerprint(bytes);
+        if (hash != meta.Hash) return Fail(422, "The photo does not match the fingerprint taken when it was made");
+        var stored = $"PHOTO-{meta.Id}";
+        if (!files.Exists(stored)) await files.Save(stored, bytes);
+        if (meta.Uploaded) return Ok(new { uploaded = true, id = meta.Id });
+        var result = await Change(projectId, default, "member", x =>
+        {
+            var v = x.Plan.Visits.FirstOrDefault(y => y.Id == visitId); var m = v?.Photos.FirstOrDefault(p => p.Id == meta.Id);
+            if (m is null || v is null) return Outcome.Fail("This photo is not part of the visit", 404);
+            m.Uploaded = true;
+            Db.FieldPhotos.Add(new FieldPhoto { Id = m.Id, ProjectId = projectId, VisitId = v.Id, Label = m.Label, ContentType = type, Size = bytes.LongLength, Sha256 = hash, By = x.Actor, ReceivedAt = DateTime.UtcNow });
+            return new("Field", "Site photo received", $"{m.Label} · {v.Id[..8]}");
+        }, afterHandover: true);
+        return result is ObjectResult { StatusCode: >= 400 } ? result : Ok(new { uploaded = true, id = meta.Id });
+    }
+    private const int PhotoLimit = 8 * 1024 * 1024;
+
+    [HttpGet("projects/{projectId}/plan/photos/{photoId}")]
+    public async Task<IActionResult> Photo(string projectId, string photoId)
+    {
+        if (await AccessTo(projectId) is null) return Fail(404, "Project not found");
+        if (await Db.FieldPhotos.AsNoTracking().FirstOrDefaultAsync(p => p.Id == photoId && p.ProjectId == projectId) is not { } kept || await files.Read($"PHOTO-{kept.Id}") is not { } bytes) return Fail(404, "Photo not found");
+        Response.Headers.CacheControl = "private, max-age=86400";
+        return File(bytes, kept.ContentType);
     }
 
     // ---- Changing the plan ----

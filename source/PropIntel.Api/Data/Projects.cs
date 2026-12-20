@@ -265,3 +265,29 @@ public class PlanLog
     public string Action { get; set; } = "";
     public string Detail { get; set; } = "";
 }
+
+/// <summary>A photo from a site visit. The file is in the file store; it was checked against the fingerprint the phone took.</summary>
+public class FieldPhoto
+{
+    public string Id { get; set; } = "";
+    public string ProjectId { get; set; } = "";
+    public string VisitId { get; set; } = "";
+    public string Label { get; set; } = "";
+    public string ContentType { get; set; } = "";
+    public long Size { get; set; }
+    public string Sha256 { get; set; } = "";
+    public string By { get; set; } = "";
+    public DateTime ReceivedAt { get; set; }
+}
+
+/// <summary>
+/// A competing project, held once for the organization, with every dated survey of it inside Data (see Services/Market.cs).
+/// NameKey is the name and micro-market in lower case: the same project is not entered twice. Never deleted.
+/// </summary>
+public class CompetitorRecord
+{
+    public string Id { get; set; } = "";
+    public string NameKey { get; set; } = "";
+    public string Data { get; set; } = "{}";
+    public DateTime UpdatedAt { get; set; }
+}
