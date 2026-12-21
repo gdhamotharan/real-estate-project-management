@@ -13,6 +13,47 @@ import { Heatmap } from "./Registers.jsx";
 import "./plan.css";
 
 const VIEWS = ["Table", "Cards", "Timeline", "Map"], rank = { Red: 0, Amber: 1, Green: 2, "Not assessed": 3 };
+
+// Reports & Analytics: the land portfolio, and the reports and work performance.
+export function ReportsTabs({ active }) {
+  const t = useT();
+  return <nav className="property-tabs mb" aria-label={t("Reports & Analytics")}>
+    <Link to="/portfolio" className={active === "portfolio" ? "active" : ""}>{t("Land portfolio")}</Link>
+    <Link to="/reports" className={active === "reports" ? "active" : ""}>{t("Reports and work performance")}</Link>
+    <Link to="/report-center" className={active === "documents" ? "active" : ""}>{t("Reports & Documentation")}</Link>
+    <Link to="/people-load" className={active === "load" ? "active" : ""}>{t("People's load")}</Link>
+  </nav>;
+}
+
+// The whole pipeline: every land by stage, and the open land by land head, deal type and taluk, each counted once.
+function Pipeline({ t }) {
+  const { version } = useUi(), { data } = useApi("/land-portfolio", version);
+  if (!data) return <Loading />;
+  const acres = v => `${Number(v).toLocaleString("en-IN", { maximumFractionDigits: 2 })} ac`;
+  const table = (title, rows) => <Card title={title}>
+    <div className="tablewrap"><table className="compact"><thead><tr>{["", "Lands", "Acres"].map(h => <th key={h} scope="col">{t(h)}</th>)}</tr></thead>
+      <tbody>{rows.slice(0, 8).map(r => <tr key={r.name}><td><b>{t(r.name)}</b></td><td>{r.lands}</td><td>{acres(r.acres)}</td></tr>)}</tbody></table></div>
+    {rows.length > 8 && <p className="statfoot">{t("Showing the 8 largest of")} {rows.length}</p>}
+  </Card>;
+  return <>
+    <h2 className="mt">{t("Whole pipeline")}</h2>
+    <div className="grid two mb">
+      <Card title="Land by stage" aside={<Link to="/lands">{t("Open the lands →")}</Link>}>
+        <div className="tablewrap"><table className="compact"><thead><tr>{["Stage", "Lands", "Acres"].map(h => <th key={h} scope="col">{t(h)}</th>)}</tr></thead>
+          <tbody>{data.stages.filter(x => x.lands).map(x => <tr key={x.status}><td><b>{t(x.status)}</b></td><td>{x.lands}</td><td>{acres(x.acres)}</td></tr>)}
+            <tr><td><b>{t("Total")}</b></td><td><b>{data.lands}</b></td><td><b>{acres(data.acres)}</b></td></tr></tbody></table></div>
+        {data.withoutExtent > 0 && <p className="statfoot">{data.withoutExtent} {t("lands have no extent recorded; their acres are not in the totals.")}</p>}
+      </Card>
+      {table("Open land by land head", data.byLandHead)}
+    </div>
+    <div className="grid two mb">
+      {table("Open land by deal type", data.byDealType)}
+      {table("Open land by taluk", data.byTaluk)}
+    </div>
+    <p className="statfoot mb">{t("Open land: every land not yet acquired, rejected or dropped.")} {data.open} {t("lands")}.</p>
+    <h2 className="mt">{t("Lands at project stage")}</h2>
+  </>;
+}
 export function Portfolio() {
   const t = useT(), { version } = useUi(), { signedIn } = useSession(), { actor, query, act } = useActor();
   const { data, error } = useApi(`/portfolio${query}`, version);
@@ -32,10 +73,11 @@ export function Portfolio() {
   const sum = k => items.reduce((s, p) => s + (p.totals[k] || 0), 0), options = k => [...new Set(data.items.map(p => p[k]).filter(Boolean))].sort();
   const dates = items.flatMap(p => [p.start, p.finish, p.target]).filter(Boolean).sort(), lo = Date.parse(dates[0] ?? new Date()), hi = Date.parse(dates.at(-1) ?? new Date()) + 864e5, X = d => `${((Date.parse(d) - lo) / (hi - lo)) * 100}%`;
   return <>
-    <Heading title="Portfolio" sub="Land aggregation programmes: land put together, health, forecast finish and cost.">
-      <Link className="btn" to={`/people-load${query}`}>{t("People's load")}</Link>
+    <Heading title="Land portfolio" sub="The whole land pipeline by stage, and the lands at project stage: land put together, health, forecast finish and cost.">
     </Heading>
+    <ReportsTabs active="portfolio" />
     {!signedIn && <ActingAs actor={actor} act={act} people={[]} />}
+    <Pipeline t={t} />
     <div className="grid four mb">
       <Card title="Target land"><div className="statnum">{ext(sum("target"), "acre-gunta")}</div><p className="statfoot">{items.length} {t("projects shown")}</p></Card>
       <Card title="Registered"><div className="statnum">{ext(sum("registered"), "acre-gunta")}</div><Bar value={sum("registered")} total={sum("target") || 1} /></Card>
@@ -84,6 +126,7 @@ export function ResourcesPage() {
   const over = data.rows.filter(r => r.peak > 100), idle = data.rows.filter(r => r.average < 30);
   return <>
     <Heading title="People's load" sub="Allocations across every project you can open, week by week." />
+    <ReportsTabs active="load" />
     {!signedIn && <ActingAs actor={actor} act={act} people={[]} />}
     <div className="grid four mb">
       <Card title="People allocated"><div className="statnum">{data.rows.length}</div></Card>

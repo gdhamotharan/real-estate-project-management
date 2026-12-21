@@ -255,6 +255,28 @@ public partial class LandRegisterController(AppDb db) : ApiControllerBase(db)
     }
 
     /// <summary>Every parcel of the organization with its land, to choose the parcel a survey-number record belongs to.</summary>
+    /// <summary>Every landowner once, with the lands, survey numbers and extent (square feet) they hold. Contact details
+    /// are restricted and are not part of the list. The mock API has the same route in server/landRegisterRoutes.js.</summary>
+    [HttpGet("land-owners")]
+    public async Task<IActionResult> AllOwners()
+    {
+        var lands = await Db.Opportunities.AsNoTracking().ToDictionaryAsync(o => o.Id, o => o.Name);
+        var parcels = await Db.LandParcels.AsNoTracking().ToDictionaryAsync(p => p.Id, p => p.OpportunityId);
+        var surveys = await Db.SurveyNumbers.AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Subdivision.Length > 0 ? $"{s.Number}/{s.Subdivision}" : s.Number);
+        var shares = await Db.OwnerShares.AsNoTracking().OrderBy(s => s.Id).ToListAsync();
+        var items = (await Db.LandOwners.AsNoTracking().ToListAsync()).Select(w =>
+        {
+            var mine = shares.Where(s => s.OwnerId == w.Id).ToList();
+            var landIds = mine.Select(s => parcels.GetValueOrDefault(s.ParcelId, "")).Where(x => x.Length > 0).Distinct().ToList();
+            return new
+            {
+                id = w.Id, name = w.Name, relation = w.Relation, lands = landIds.Select(l => new { id = l, name = lands.GetValueOrDefault(l, l) }).ToList(),
+                surveys = mine.Where(s => s.SurveyNumberId is not null).Select(s => surveys.GetValueOrDefault(s.SurveyNumberId!, "")).Where(x => x.Length > 0).ToList(), extent = mine.Sum(s => s.Extent),
+            };
+        }).OrderBy(x => x.name, StringComparer.CurrentCulture).ToList();
+        return Ok(new { items });
+    }
+
     [HttpGet("land-parcels")]
     public async Task<IActionResult> AllParcels()
     {

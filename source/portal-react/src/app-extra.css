@@ -241,3 +241,6 @@ main.main:focus { outline: none; }
 
 /* Hovering a menu item is quieter than the page you are on, so only one item looks selected. */
 .nav a:hover:not(.active){background:#f4f6f9;color:#333}
+
+/* A table kept on screen while the next one loads. */
+.dimmed{opacity:.55;transition:opacity .15s}

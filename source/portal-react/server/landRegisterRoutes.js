@@ -125,6 +125,22 @@ export function landRegisterRoutes(app, store, projects, plans, { measure = r =>
   });
 
   // Every parcel with its land, to choose the parcel a survey-number record belongs to.
+  // Every landowner once, with the lands, survey numbers and extent (square feet) they hold. Contact details are
+  // restricted and are not part of the list. Owners recorded only by name (from older plans) are listed by name.
+  app.get("/api/land-owners", (req, res) => {
+    const lands = new Map(store.opportunities().filter(inTenant).map(o => [o.id, o.name])), owners = new Map(store.landOwners().filter(inTenant).map(w => [w.id, w])), rows = new Map();
+    const add = (share, parcel, survey) => {
+      const key = share.ownerId || `name:${share.name}`, w = owners.get(share.ownerId);
+      const row = rows.get(key) ?? { id: share.ownerId || "", name: w?.name ?? share.name, relation: w?.relation ?? share.relation ?? "", lands: [], surveys: [], extent: 0 };
+      if (!row.lands.some(l => l.id === parcel.opportunityId)) row.lands.push({ id: parcel.opportunityId, name: lands.get(parcel.opportunityId) ?? parcel.opportunityId });
+      if (survey) row.surveys.push(survey.subdivision ? `${survey.number}/${survey.subdivision}` : survey.number);
+      row.extent += share.extent || 0; rows.set(key, row);
+    };
+    for (const p of allParcels()) { for (const sv of p.surveys ?? []) for (const o of sv.owners ?? []) add(o, p, sv); for (const o of p.owners ?? []) add(o, p, null); }
+    for (const w of owners.values()) if (![...rows.values()].some(r => r.id === w.id)) rows.set(w.id, { id: w.id, name: w.name, relation: w.relation ?? "", lands: [], surveys: [], extent: 0 });
+    res.json({ items: [...rows.values()].sort((a, b) => a.name.localeCompare(b.name)) });
+  });
+
   app.get("/api/land-parcels", (req, res) => {
     const names = new Map(store.opportunities().filter(inTenant).map(o => [o.id, o.name]));
     res.json({ items: allParcels().sort((a, b) => (a.id < b.id ? -1 : 1)).map(p => ({ id: p.id, name: p.name, village: p.village, opportunityId: p.opportunityId, opportunity: names.get(p.opportunityId) ?? "" })) });

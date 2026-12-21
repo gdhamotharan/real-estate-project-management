@@ -589,6 +589,10 @@ Setup in progress|அமைப்புப் பணி நடக்கிறத
 Across organizations|அனைத்து நிறுவனங்களிலும்
 Bank|வங்கி
 Advocate|வழக்கறிஞர்
+Broker|தரகர்
+Liaison agent|தொடர்பு முகவர்
+Brokers & partners|தரகர்கள் மற்றும் கூட்டாளர்கள்
+Landowners|நில உரிமையாளர்கள்
 Valuer|மதிப்பீட்டாளர்
 Customer|வாடிக்கையாளர்
 Chennai branch desk|சென்னைக் கிளை

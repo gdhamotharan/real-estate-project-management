@@ -38,6 +38,10 @@ public class OpportunitiesController(AppDb db, FileStore files) : ApiControllerB
         madeFrom = o.MadeFrom, createdBy = o.CreatedBy, createdAt = o.CreatedAt,
     };
 
+    /// <summary>The land portfolio of Reports & Analytics (OpportunityRules.LandPortfolio).</summary>
+    [HttpGet("land-portfolio")]
+    public async Task<IActionResult> Portfolio() => Ok(OpportunityRules.LandPortfolio(await Db.Opportunities.AsNoTracking().ToListAsync()));
+
     [HttpGet("opportunities")]
     public async Task<IActionResult> List(string? status, string? landHead, string? manager, string? q)
     {

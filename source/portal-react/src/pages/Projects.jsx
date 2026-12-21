@@ -91,7 +91,7 @@ export function NewProject({ choices, people, projects, types, signedIn, start, 
 }
 
 // Under Lands it is the "Projects" view: `tabs` are the stage views shown under the heading.
-export function ProjectList({ title = "Projects", sub = "Acquired land and the work on it: team, workflow and history.", tabs = null }) {
+export function ProjectList({ title = "Projects", sub = "Acquired land and the work on it: team, workflow and history.", tabs = null, embedded = false }) {
   const t = useT(), navigate = useNavigate(), { toast } = useUi(), { isParticipant } = useSession();
   const { signedIn, actor, query, act } = useActor(), [adding, setAdding] = useState(() => new URLSearchParams(window.location.search).get("new") === "1");
   const { version: saved } = useUi();
@@ -108,11 +108,13 @@ export function ProjectList({ title = "Projects", sub = "Acquired land and the w
   const count = n => n === 1 ? t("1 survey number") : `${n} ${t("survey numbers")}`;
   const go = (e, to) => { if (!e.target.closest("a, button, input, select")) navigate(to); };
   return <>
+    {/* Inside the Lands page the page draws the heading and the view tabs; this draws only its own part. */}
+    {embedded ? data.canCreate && <p><button type="button" className="btn" onClick={() => setAdding(true)}>{t("＋ New project")}</button></p> : <>
     <Heading title={title} sub={sub}>
       {data.canCreate && <button type="button" className="btn primary" onClick={() => setAdding(true)}>{t("＋ New project")}</button>}
     </Heading>
     {tabs}
-    {!signedIn && <ActingAs actor={actor} act={act} people={data.people} />}
+    {!signedIn && <ActingAs actor={actor} act={act} people={data.people} />}</>}
     {/* Someone on the projects only, without the Tasks page, finds their own work here. */}
     {(isParticipant || !signedIn) && (signedIn || actor) && <Card title="My work" className="mb">
       <div className="tablewrap"><table>

@@ -203,7 +203,9 @@ export function registerRoutes(server, saved = memoryStore(), files = null) {
     });
   });
 
-  const segments = ["Customer", "Bank", "Advocate", "Valuer", "Surveyor", "Developer", "Other"], partnerStates = ["Active", "Onboarding", "Inactive"];
+  // The people and firms the company works with on land. The kinds of the old property product (customer, developer,
+  // valuer) are no longer offered; an organization recorded with one keeps it.
+  const segments = ["Broker", "Advocate", "Surveyor", "Liaison agent", "Bank", "Other"], oldSegments = ["Customer", "Valuer", "Developer"], partnerStates = ["Active", "Onboarding", "Inactive"];
   app.get("/api/partners", (req, res) => res.json({
     stats: [["Organizations", db.partners.length, "On record", "▣"], ["Active", count(db.partners, "Active"), "Working with us", "✓"], ["Onboarding", count(db.partners, "Onboarding"), "Setup in progress", "◷"], ["Segments", new Set(db.partners.map(p => p.segment)).size, "Kinds of organization", "▤"]],
     items: db.partners, segments, states: partnerStates,
@@ -213,7 +215,7 @@ export function registerRoutes(server, saved = memoryStore(), files = null) {
     const row = req.params.id ? db.partners.find(p => p.id === req.params.id) : null, name = text(req.body?.name).slice(0, 150), status = req.body?.status ?? "Active";
     if (req.params.id && !row) return fail(res, 404, "Organization not found");
     if (!name) return fail(res, 400, "Name the organization");
-    if (!segments.includes(req.body?.segment)) return fail(res, 400, "Choose what kind of organization it is");
+    if (!segments.includes(req.body?.segment) && !(row && oldSegments.includes(req.body?.segment) && row.segment === req.body.segment)) return fail(res, 400, "Choose what kind of organization it is");
     if (!partnerStates.includes(status)) return fail(res, 400, "Choose a status");
     if (db.partners.some(p => p.name.toLowerCase() === name.toLowerCase() && p !== row)) return fail(res, 400, "That name is already used");
     const next = Math.max(126, ...data.partners.map(p => Number(p.id.slice(4)))) + 1;

@@ -2,7 +2,7 @@
 // a project is made from an opportunity once it is approved for pursuit. Opportunities and their history are never deleted.
 // The .NET API has the same routes in Controllers/OpportunitiesController.cs. This file also runs in the browser.
 import { inTenant, owned } from "./tenants.js";
-import { duplicatesOf, opportunityFromRequest, opportunityStates, priorities, projectReady, readOpportunity, sources } from "./opportunities.js";
+import { duplicatesOf, landPortfolio, opportunityFromRequest, opportunityStates, priorities, projectReady, readOpportunity, sources } from "./opportunities.js";
 
 const text = (v, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
@@ -26,17 +26,24 @@ export function opportunityRoutes(app, store, projects, { measure = r => r, regi
   const evaluations = id => store.pricingRequests().filter(inTenant).filter(r => r.opportunityId === id).map(measure);
 
   app.get("/api/opportunities", (req, res) => {
-    const q = req.query, words = text(q.q, 100).toLowerCase(), requests = store.pricingRequests().filter(inTenant);
+    const q = req.query, words = text(q.q, 100).toLowerCase(), lands = all();
+    // Each land's pricing requests, gathered once (not searched again for every land).
+    const byLand = new Map();
+    for (const r of store.pricingRequests().filter(inTenant)) if (r.opportunityId) byLand.set(r.opportunityId, [...(byLand.get(r.opportunityId) ?? []), r]);
     // `status` may name several statuses, comma-separated: the stage views of the Lands menu.
     const statuses = text(q.status, 300).split(",").map(x => x.trim()).filter(Boolean);
-    const list = all().filter(o => (!statuses.length || statuses.includes(o.status)) && (!q.landHead || o.landHead === q.landHead) && (!q.manager || o.manager === q.manager) && (!words || `${o.id} ${o.name} ${o.village} ${o.landHead} ${o.manager}`.toLowerCase().includes(words)));
-    const counts = Object.fromEntries(opportunityStates.map(s => [s, all().filter(o => o.status === s).length]));
+    const list = lands.filter(o => (!statuses.length || statuses.includes(o.status)) && (!q.landHead || o.landHead === q.landHead) && (!q.manager || o.manager === q.manager) && (!words || `${o.id} ${o.name} ${o.village} ${o.landHead} ${o.manager}`.toLowerCase().includes(words)));
+    const counts = Object.fromEntries(opportunityStates.map(s => [s, lands.filter(o => o.status === s).length]));
+    // Only the latest request of each land is measured: the list shows its outcome and price.
     const items = list.sort((a, b) => (a.id < b.id ? 1 : -1)).slice(0, 500).map(o => {
-      const rs = requests.filter(r => r.opportunityId === o.id).map(measure), latest = rs.sort((a, b) => ((b.receivedOn || "") < (a.receivedOn || "") ? -1 : 1))[0];
+      const rs = byLand.get(o.id) ?? [], newest = rs.reduce((x, r) => (!x || (r.receivedOn || "") > (x.receivedOn || "") ? r : x), null), latest = newest ? measure(newest) : null;
       return { ...o, evaluations: rs.length, latestOutcome: latest?.outcome ?? "", latestPrice: latest?.price ?? null };
     });
-    res.json({ items, total: list.length, counts, statuses: opportunityStates, priorities, sources, landHeads: [...new Set(all().map(o => o.landHead).filter(Boolean))].sort(), managers: [...new Set(all().map(o => o.manager).filter(Boolean))].sort() });
+    res.json({ items, total: list.length, counts, statuses: opportunityStates, priorities, sources, landHeads: [...new Set(lands.map(o => o.landHead).filter(Boolean))].sort(), managers: [...new Set(lands.map(o => o.manager).filter(Boolean))].sort() });
   });
+
+  // The land portfolio of Reports & Analytics: every land by stage, and the open pipeline by land head, deal type and taluk.
+  app.get("/api/land-portfolio", (req, res) => res.json(landPortfolio(all())));
 
   app.get("/api/opportunities/:id", (req, res) => {
     const list = all(), o = list.find(x => x.id === req.params.id);

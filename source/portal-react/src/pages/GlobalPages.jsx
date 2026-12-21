@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { ext } from "./plan/kit.jsx";
+import { ReportsTabs } from "./plan/Portfolio.jsx";
 import { post } from "../api.js";
 import { useSession } from "../session.jsx";
 import { useApi } from "../api.js";
@@ -46,7 +48,7 @@ function PartnerForm({ start, lists, onClose }) {
     <Modal title={start ? start.name : "Add organization"} onClose={onClose}>
       <form className="form" onSubmit={save}>
         <label className="full">{t("Organization")}<input required maxLength={150} {...bind("name")} /></label>
-        <label>{t("Segment")}<select {...bind("segment")}>{lists.segments.map(s => <option key={s} value={s}>{t(s)}</option>)}</select></label>
+        <label>{t("Kind")}<select {...bind("segment")}>{[...lists.segments, ...(start?.segment && !lists.segments.includes(start.segment) ? [start.segment] : [])].map(s => <option key={s} value={s}>{t(s)}</option>)}</select></label>
         <label>{t("Status")}<select {...bind("status")}>{lists.states.map(s => <option key={s} value={s}>{t(s)}</option>)}</select></label>
         <label className="full">{t("Contact")}<input maxLength={200} {...bind("contact")} /></label>
         {error && <p className="error full" role="alert">{t(error)}</p>}
@@ -56,14 +58,22 @@ function PartnerForm({ start, lists, onClose }) {
   );
 }
 
+// The people the company works with on land: brokers, advocates, surveyors, liaison agents and banks; and, as their
+// own view, every landowner recorded on the lands, with what each holds.
 export function Partners() {
-  const t = useT(), { signedIn, user } = useSession(), [editing, setEditing] = useState(null);
-  const may = !signedIn || ["Administrator", "Operations"].includes(user.role);
+  const t = useT(), { signedIn, user } = useSession(), [editing, setEditing] = useState(null), [params] = useSearchParams();
+  const may = !signedIn || ["Administrator", "Operations"].includes(user.role), owners = params.get("view") === "landowners";
+  const tabs = <nav className="property-tabs" aria-label={t("Brokers & partners")}>
+    <Link to="/partners" className={owners ? "" : "active"}>{t("Brokers & partners")}</Link>
+    <Link to="/partners?view=landowners" className={owners ? "active" : ""}>{t("Landowners")}</Link>
+  </nav>;
+  if (owners) return <><Heading title="Landowners" sub="Every landowner recorded on your lands, with the lands, survey numbers and extent each holds. Contact details stay on each land's Parcels tab." />{tabs}<Landowners /></>;
   return (
-    <Page path="/partners" title="Customers & Partners" sub="Customer organizations, advocates, valuers and lenders." action={may && <button type="button" className="btn primary" onClick={() => setEditing({})}>{t("＋ Add organization")}</button>}>
+    <Page path="/partners" title="Brokers & partners" sub="The people and firms you work with on land: brokers, advocates, surveyors, liaison agents and banks." action={may && <button type="button" className="btn primary" onClick={() => setEditing({})}>{t("＋ Add")}</button>}>
       {data => <>
+        {tabs}
         <Card title="Organizations">
-          <Table headers={["ID", "Organization", "Segment", "Contact", "Status", ""]} status={[4]}
+          <Table headers={["ID", "Organization", "Kind", "Contact", "Status", ""]} status={[4]}
             rows={data.items.map(p => [p.id, p.name, p.segment, p.contact, p.status, may && <button type="button" className="btn" onClick={() => setEditing(p)}>{t("Edit")}</button>])} />
         </Card>
         {editing && <PartnerForm start={editing.id ? editing : null} lists={data} onClose={() => setEditing(null)} />}
@@ -72,11 +82,30 @@ export function Partners() {
   );
 }
 
+function Landowners() {
+  const t = useT(), { version } = useUi(), { data, error } = useApi("/land-owners", version), [q, setQ] = useState("");
+  if (!data) return <Loading error={error} />;
+  const words = q.trim().toLowerCase(), rows = data.items.filter(o => !words || `${o.name} ${o.relation} ${o.surveys.join(" ")} ${o.lands.map(l => l.name).join(" ")}`.toLowerCase().includes(words));
+  return <Card title={`${data.items.length} ${t("landowners")}`}>
+    <div className="searchrow mb"><input value={q} onChange={e => setQ(e.target.value)} aria-label={t("Search")} placeholder={t("Name, relation, survey number or land")} /></div>
+    <div className="tablewrap"><table className="compact">
+      <thead><tr>{["Landowner", "Lands", "Survey numbers", "Extent"].map(h => <th key={h} scope="col">{t(h)}</th>)}</tr></thead>
+      <tbody>{rows.map(o => <tr key={o.id || o.name}>
+        <td><b>{o.name}</b>{(o.relation || o.id) && <small className="block">{[o.relation, o.id].filter(Boolean).join(" · ")}</small>}</td>
+        <td>{o.lands.map((l, i) => <span key={l.id}>{i > 0 && ", "}<Link to={`/land/${l.id}/land`}>{l.name}</Link></span>)}{!o.lands.length && "—"}</td>
+        <td>{o.surveys.join(", ") || "—"}</td>
+        <td>{o.extent ? ext(o.extent, "acre-gunta") : "—"}</td>
+      </tr>)}</tbody>
+    </table></div>
+    {!rows.length && <p className="statfoot">{t(data.items.length ? "No landowner matches." : "No landowner is recorded yet. Owners are added on a land's Parcels tab.")}</p>}
+  </Card>;
+}
+
 export function Reports() {
   const t = useT();
   return (
     <Page path="/reports" title="Reports & Analytics" sub="Reports made, and how long the work takes. Steps are those of the projects you may open." action={<Link className="btn primary" to="/report-builder">{t("Open Report Builder")}</Link>}>
-      {data => (
+      {data => (<><ReportsTabs active="reports" />
         <div className="grid two">
           <Card title="Recent reports">
             <Table headers={["Reference", "Report", "Property", "Begun", "Status"]} status={[4]}
@@ -86,7 +115,7 @@ export function Reports() {
             <Table headers={["Step", "Approved", "Average days"]} rows={data.performance.map(r => [r.step, `${r.approved}`, r.averageDays === null ? "—" : `${r.averageDays}`])} />
             <p className="statfoot">{t("From the first start of a step to its last approval.")}</p>
           </Card>
-        </div>
+        </div></>
       )}
     </Page>
   );
@@ -128,10 +157,11 @@ function BuiltReports() {
 export function ReportCenter() {
   const { open } = useUi(), t = useT();
   return (
-    <Page path="/report-center" title="Reports & Documentation" sub="Cross-property report library, finalized documents and deed-writing service requests."
+    <Page path="/report-center" title="Reports & Analytics" sub="The report library, finalized documents and deed-writing requests."
       action={<button type="button" className="btn primary" onClick={() => open("service")}>{t("＋ New document request")}</button>}>
       {data => (
         <>
+          <ReportsTabs active="documents" />
           <BuiltReports />
           <Card className="mt" title="Document services" aside="Request management">
             <RequestTable items={data.services} path="/service-requests" columns={[["Stage", r => t(r.stage)]]} />

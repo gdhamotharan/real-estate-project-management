@@ -100,4 +100,20 @@ public static partial class OpportunityRules
         }).ToList();
         return new { stages, lands = lands.Count, acres = Round(stages.Sum(x => x.acres)), withoutExtent = stages.Sum(x => x.withoutExtent) };
     }
+
+    /// <summary>The land portfolio: the whole pipeline by stage, and the land not yet acquired or dropped grouped by land
+    /// head, deal type and taluk, each land counted once. Same as landPortfolio in the mock.</summary>
+    public static object LandPortfolio(IReadOnlyList<LandOpportunity> lands)
+    {
+        static double Round(double v) => Math.Round(v * 100, MidpointRounding.AwayFromZero) / 100;
+        var open = lands.Where(o => o.Status is not ("Acquired" or "Rejected" or "Dropped")).ToList();
+        object Group(Func<LandOpportunity, string> key) => open.GroupBy(o => key(o) is { Length: > 0 } k ? k : "Not recorded")
+            .Select(g => new { name = g.Key, lands = g.Count(), acres = Round(g.Sum(o => o.ExtentAcres ?? 0)) }).OrderByDescending(x => x.acres).ThenByDescending(x => x.lands).ToList();
+        var stages = System.Text.Json.JsonSerializer.SerializeToNode(LandByStage([.. lands.Select(o => (o.Status, o.ExtentAcres))]))!.AsObject();
+        stages["open"] = open.Count;
+        stages["byLandHead"] = System.Text.Json.JsonSerializer.SerializeToNode(Group(o => o.LandHead));
+        stages["byDealType"] = System.Text.Json.JsonSerializer.SerializeToNode(Group(o => o.DealType));
+        stages["byTaluk"] = System.Text.Json.JsonSerializer.SerializeToNode(Group(o => o.Taluk.Length > 0 ? o.Taluk : o.District));
+        return stages;
+    }
 }

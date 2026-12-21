@@ -35,8 +35,8 @@ import { LandLayout } from "./pages/plan/LandLayout.jsx";
 
 const platformMenu = [["Platform", [["/organizations", "Organizations", "▦"]]]];
 const groups = [
-  ["Workspace", [["/dashboard", "Dashboard", "▦"], ["/portfolio", "Portfolio", "◩"], ["/lands", "Lands", "◇"], ["/pricing", "Pricing desk", "₹"], ["/market", "Market", "◈"], ["/people-load", "People's load", "♙"], ["/requests", "Due-diligence requests", "▤"], ["/tasks", "Tasks & Approvals", "✓"]]],
-  ["Relationship & Insights", [["/partners", "Customers & Partners", "♙"], ["/reports", "Reports & Analytics", "▥"], ["/report-center", "Reports & Documentation", "▤"], ["/apps", "Apps", "▣"]]],
+  ["Workspace", [["/dashboard", "Dashboard", "▦"], ["/lands", "Lands", "◇"], ["/pricing", "Pricing desk", "₹"], ["/market", "Market", "◈"], ["/requests", "Due-diligence requests", "▤"], ["/tasks", "Tasks & Approvals", "✓"]]],
+  ["Relationship & Insights", [["/partners", "Brokers & partners", "♙"], ["/portfolio", "Reports & Analytics", "▥"], ["/apps", "Apps", "▣"]]],
   // Setting up how the organization works. Only administrators see it.
   ["Administration", [["/people", "People, roles and skills", "♟"], ["/project-types", "Project types", "◫"], ["/admin", "Accounts and settings", "⚙"]]],
 ];
@@ -93,7 +93,7 @@ export default function Shell() {
   const workspace = /^\/properties\/./.test(pathname);
   // The project types page belongs to Projects.
   // One business object, one menu item: a land, its project and its survey-number records are all under Lands.
-  const section = pathname.startsWith("/land/pricing") ? "/pricing" : /^\/(lands?|projects|opportunities|properties)(\/|$)/.test(pathname) ? "/lands" : pathname === "/my-work" ? "/tasks" : pathname;
+  const section = pathname.startsWith("/land/pricing") ? "/pricing" : /^\/(lands?|projects|opportunities|properties)(\/|$)/.test(pathname) ? "/lands" : pathname === "/my-work" ? "/tasks" : ["/reports", "/report-center", "/people-load"].includes(pathname) ? "/portfolio" : pathname;
   const underProjects = workspace || pathname === "/report-builder" || pathname === "/agreements";
   const title = workspace ? "Property Workspace" : pathname === "/report-builder" ? "Report Builder" : pathname === "/agreements" ? "Deeds & Documents" : pathname === "/help" ? "Help" : pathname === "/search" ? "Search"
     : [...groups, ...platformMenu].flatMap(g => g[1]).find(([to]) => section.startsWith(to))?.[1] || "Not found";

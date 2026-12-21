@@ -113,7 +113,9 @@ public class WorkspaceController(AppDb db, Records records, WorkView work) : Api
         });
     }
 
-    static readonly string[] Segments = ["Customer", "Bank", "Advocate", "Valuer", "Surveyor", "Developer", "Other"], PartnerStates = ["Active", "Onboarding", "Inactive"];
+    // The people and firms the company works with on land. The kinds of the old property product (customer, developer,
+    // valuer) are no longer offered; an organization recorded with one keeps it.
+    static readonly string[] Segments = ["Broker", "Advocate", "Surveyor", "Liaison agent", "Bank", "Other"], OldSegments = ["Customer", "Valuer", "Developer"], PartnerStates = ["Active", "Onboarding", "Inactive"];
 
     /// <summary>Adds a customer or partner organization, or changes one. Nothing is deleted: one that is no longer worked with is Inactive.</summary>
     [HttpPost("partners"), Authorize(Roles = Roles.RegisterProperty)]
@@ -128,7 +130,7 @@ public class WorkspaceController(AppDb db, Records records, WorkView work) : Api
         if (id is not null && row is null) return Fail(404, "Organization not found");
         var name = Clean(input.Name, 150);
         if (name.Length == 0) return Fail(400, "Name the organization");
-        if (!Segments.Contains(input.Segment)) return Fail(400, "Choose what kind of organization it is");
+        if (!Segments.Contains(input.Segment) && !(row is not null && OldSegments.Contains(input.Segment) && row.Segment == input.Segment)) return Fail(400, "Choose what kind of organization it is");
         if (!PartnerStates.Contains(input.Status ?? "Active")) return Fail(400, "Choose a status");
         if (await Db.Partners.AnyAsync(p => p.Name.ToLower() == name.ToLower() && p.Id != (id ?? ""))) return Fail(400, "That name is already used");
         if (row is null) Db.Add(row = new Partner { Id = $"ORG-{await Db.Next("partner_number"):0000}" });

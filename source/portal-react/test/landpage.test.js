@@ -80,3 +80,24 @@ test("a project and its land are one record: the project names its land in the l
   assert.deepEqual((await get("/projects"))[1].items.find(p => p.id === made.projectId).opportunity, mine);
   assert.deepEqual((await get(`/projects/${made.projectId}/plan`))[1].project.opportunity, mine);
 });
+
+test("landowners are listed once with what they hold, without contact details; partners are the land kinds", async () => {
+  const [, o] = await post("/opportunities", { name: "Owner list land" });
+  const [, parcel] = await post(`/opportunities/${o.id}/parcels`, { name: "Owner block", village: "Owner village", claimed: 2 * AC, coordinates: "12.41,77.41" });
+  const [, s1] = await post(`/land-parcels/${parcel.id}/surveys`, { number: "301", subdivision: "1", extent: AC });
+  const [, s2] = await post(`/land-parcels/${parcel.id}/surveys`, { number: "302", extent: AC });
+  const [, w] = await post(`/land-parcels/${parcel.id}/owners`, { surveyId: s1.id, name: "Listed Owner", relation: "S/o K", contact: "98450 11111", extent: AC });
+  await post(`/land-parcels/${parcel.id}/owners`, { surveyId: s2.id, ownerId: w.ownerId, extent: AC / 2 });
+  const [code, list] = await get("/land-owners");
+  assert.equal(code, 200);
+  const row = list.items.find(x => x.id === w.ownerId);
+  assert.deepEqual(row.lands, [{ id: o.id, name: "Owner list land" }]);
+  assert.deepEqual(row.surveys, ["301/1", "302"]);
+  assert.equal(row.extent, AC * 1.5);
+  assert.ok(!JSON.stringify(list).includes("98450"), "contact details are not in the list");
+  const [, partners] = await get("/partners");
+  assert.deepEqual(partners.segments, ["Broker", "Advocate", "Surveyor", "Liaison agent", "Bank", "Other"]);
+  assert.equal((await post("/partners", { name: "Old kind firm", segment: "Customer" }))[0], 400, "an old kind is not offered for a new one");
+  const [pc, made] = await post("/partners", { name: "Sample Land Brokers", segment: "Broker" });
+  assert.equal(pc, 201, made.error);
+});

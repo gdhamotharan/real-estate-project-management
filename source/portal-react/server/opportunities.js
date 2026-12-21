@@ -66,3 +66,12 @@ export function landByStage(opportunities) {
   });
   return { stages, lands: opportunities.length, acres: round(stages.reduce((n, x) => n + x.acres, 0)), withoutExtent: stages.reduce((n, x) => n + x.withoutExtent, 0) };
 }
+
+/** The land portfolio: the whole pipeline by stage, and the land not yet acquired or dropped grouped by land head,
+ *  deal type and taluk, each land counted once. Same as OpportunityRules.LandPortfolio in the .NET API. */
+export function landPortfolio(opportunities) {
+  const round = v => Math.round(v * 100) / 100, open = opportunities.filter(o => !["Acquired", "Rejected", "Dropped"].includes(o.status));
+  const group = key => [...open.reduce((m, o) => { const k = key(o) || "Not recorded", r = m.get(k) ?? { name: k, lands: 0, acres: 0 }; r.lands++; r.acres = round(r.acres + (typeof o.extentAcres === "number" ? o.extentAcres : 0)); return m.set(k, r); }, new Map()).values()]
+    .sort((a, b) => b.acres - a.acres || b.lands - a.lands);
+  return { ...landByStage(opportunities), open: open.length, byLandHead: group(o => o.landHead), byDealType: group(o => o.dealType), byTaluk: group(o => o.taluk || o.district) };
+}
