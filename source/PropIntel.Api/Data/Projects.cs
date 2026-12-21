@@ -326,6 +326,8 @@ public class PricingRequest
     public string ImportKey { get; set; } = "";
     public string ImportSig { get; set; } = "";
     public string Raw { get; set; } = "{}";
+    /// <summary>The land opportunity this evaluation belongs to (an opportunity can have several).</summary>
+    public string? OpportunityId { get; set; }
     /// <summary>What the land assessment report shows: chosen competitors in order, resale lines, photos, title.</summary>
     public string Report { get; set; } = "{}";
     public DateTime? ImportedAt { get; set; }
@@ -388,4 +390,66 @@ public class PricingReport
     public DateTime At { get; set; }
     public string By { get; set; } = "";
     public string Data { get; set; } = "{}";
+}
+
+/// <summary>
+/// A land opportunity: land offered or found, the central object of acquisition (review §1). It has pricing evaluations
+/// (pricing requests), brokers, history, and later parcels, owners, investigations and assessments. A project is made
+/// from it once it is approved for pursuit. Never deleted.
+/// </summary>
+public class LandOpportunity
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Village { get; set; } = "";
+    public string Taluk { get; set; } = "";
+    public string District { get; set; } = "";
+    public string State { get; set; } = "Karnataka";
+    public string PinCode { get; set; } = "";
+    public string Coordinates { get; set; } = "";
+    public double? ExtentAcres { get; set; }
+    public string RoadWidth { get; set; } = "";
+    public string RoadAccess { get; set; } = "";
+    public string LandClassification { get; set; } = "";
+    public string DealType { get; set; } = "";
+    public string Source { get; set; } = "Land head";
+    public string LandHead { get; set; } = "";
+    public string Manager { get; set; } = "";
+    public string Priority { get; set; } = "Medium";
+    public string Status { get; set; } = "Lead";
+    public double? ExpectedPrice { get; set; }
+    public string IdentifiedOn { get; set; } = "";
+    public string Recommendation { get; set; } = "";
+    public string Notes { get; set; } = "";
+    /// <summary>The project made from it, once approved for pursuit.</summary>
+    public string? ProjectId { get; set; }
+    /// <summary>The pricing request it was made from, when it was made from one.</summary>
+    public string MadeFrom { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+    public string CreatedBy { get; set; } = "";
+    public uint Version { get; set; }
+}
+
+/// <summary>A broker of an opportunity (an opportunity can have several).</summary>
+public class OpportunityBroker
+{
+    public long Id { get; set; }
+    public string OpportunityId { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Firm { get; set; } = "";
+    public string Contact { get; set; } = "";
+    public string Terms { get; set; } = "";
+    public string AddedBy { get; set; } = "";
+    public string AddedOn { get; set; } = "";
+}
+
+/// <summary>What happened to an opportunity. Added to and never changed.</summary>
+public class OpportunityLog
+{
+    public long Seq { get; set; }
+    public string OpportunityId { get; set; } = "";
+    public DateTime At { get; set; }
+    public string Actor { get; set; } = "";
+    public string Action { get; set; } = "";
+    public string Detail { get; set; } = "";
 }

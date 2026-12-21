@@ -95,6 +95,12 @@ export function sqliteStore(file) {
     pricingImports: () => db.prepare("SELECT data FROM pricing_imports ORDER BY id").all().map(parse),
     savePricingImport: b => { db.prepare("INSERT INTO pricing_imports (id, data) VALUES (?, ?)").run(b.id, JSON.stringify(b)); },
     pricingReports: requestId => db.prepare("SELECT data FROM pricing_reports WHERE request_id = ? ORDER BY version").all(requestId).map(parse),
+    opportunities: () => db.prepare("SELECT data FROM opportunities ORDER BY id").all().map(parse),
+    saveOpportunity: (o, entry) => {
+      db.prepare("INSERT INTO opportunities (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data").run(o.id, JSON.stringify(o));
+      if (entry) db.prepare("INSERT INTO opportunity_log (opportunity_id, data) VALUES (?, ?)").run(entry.opportunityId, JSON.stringify(entry));
+    },
+    opportunityLog: id => db.prepare("SELECT data FROM opportunity_log WHERE opportunity_id = ? ORDER BY seq").all(id).map(parse),
     pricingPhoto: id => { const r = db.prepare("SELECT data, content FROM pricing_photos WHERE id = ?").get(id); return r ? { meta: JSON.parse(r.data), content: Buffer.from(r.content) } : null; },
     savePricingPhoto: (meta, content) => { db.prepare("INSERT INTO pricing_photos (id, request_id, data, content) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING").run(meta.id, meta.requestId, JSON.stringify(meta), content); },
     savePricingReport: r => { db.prepare("INSERT INTO pricing_reports (request_id, version, data) VALUES (?, ?, ?)").run(r.requestId, r.version, JSON.stringify(r)); },

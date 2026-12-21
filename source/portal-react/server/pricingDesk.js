@@ -4,13 +4,14 @@
 import { inTenant, owned, currentTenant } from "./tenants.js";
 import { defaultMap, deskSummary, key, measureRequest, outcomes, photoLabels, readRequest, recommendations, reportData, visitStates } from "./pricing.js";
 import { competitorOut } from "./market.js";
+import { linkRequests } from "./opportunityRoutes.js";
 
 const text = (v, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const realDay = d => /^\d{4}-\d\d-\d\d$/.test(d);
 
 export function pricingRoutes(app, store, projects, files = null) {
   const fail = (res, code, error) => res.status(code).json({ error });
-  const all = () => store.pricingRequests().filter(inTenant);
+  const all = () => { linkRequests(store); return store.pricingRequests().filter(inTenant); };
   const holidays = () => store.holidays().filter(h => h.tenant === currentTenant()).map(h => h.day);
   const nextId = () => `PRQ-${String(Math.max(0, ...store.pricingRequests().map(r => Number(r.id.slice(4)) || 0)) + 1).padStart(5, "0")}`;
   const viewer = req => projects.viewerOf(text(req.body?.as ?? req.query.as, 100));
@@ -54,9 +55,16 @@ export function pricingRoutes(app, store, projects, files = null) {
       action = request.recommendation !== existing.recommendation ? `Recommendation: ${request.recommendation || "none"}` : changed.includes("evaluator") ? "Evaluator assigned" : "Request updated";
       detail = changed.map(k => `${k}: ${existing[k] ?? ""} → ${request[k] ?? ""}`).join(" · ");
       request.editedAt = now;
-    } else Object.assign(request, { id: nextId(), source: "Entered", createdBy: actor(v), createdAt: now, editedAt: now, problems: [] });
+    } else {
+      Object.assign(request, { id: nextId(), source: "Entered", createdBy: actor(v), createdAt: now, editedAt: now, problems: [] });
+      // A pricing evaluation belongs to an opportunity: the one named, or a new one for this land.
+      const named = text(body.opportunityId, 20), opp = named ? store.opportunities().filter(inTenant).find(o => o.id === named) : null;
+      if (named && !opp) return fail(res, 400, "Choose an opportunity from the list");
+      request.opportunityId = opp?.id ?? "";
+    }
     store.savePricingRequest(owned(request), entry(request, actor(v), action, detail));
-    res.status(existing ? 200 : 201).json(measureRequest(request, holidays(), map()));
+    if (!request.opportunityId) linkRequests(store);
+    res.status(existing ? 200 : 201).json(measureRequest(all().find(x => x.id === request.id), holidays(), map()));
   });
 
   // The workbook brought in. Each row has an importKey; a row seen before is left as it is when unchanged, updated when
@@ -164,6 +172,9 @@ export function pricingRoutes(app, store, projects, files = null) {
     });
   }
 
+  // The opportunity routes show each request as an evaluation, with what is worked out from it.
+  const measure = r => measureRequest(r, holidays(), map());
+
   app.get("/api/pricing-desk/imports", (req, res) => res.json({ items: store.pricingImports().filter(inTenant).reverse() }));
 
   // The status mapping: every wording seen, its status, and wording not yet mapped. An administrator changes it.
@@ -180,4 +191,5 @@ export function pricingRoutes(app, store, projects, files = null) {
     store.savePricingSettings(currentTenant(), { statusMap: next, changedBy: actor(v), changedAt: new Date().toISOString() });
     res.json({ ok: true });
   });
+  return { measure };
 }

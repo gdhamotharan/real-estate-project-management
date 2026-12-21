@@ -130,6 +130,10 @@ Also: approval routes with delegation, people limited to chosen parcels, parcel 
 
 Code: `server/plan/` (mock API) and `Services/Plan/`, `Controllers/PlanController*.cs` in the .NET API, which keep the same rules and send the same JSON. The .NET API stores a plan in `project_plans` (JSON) with its history in `plan_log` (migration `ProjectPlans`; the history cannot be changed). Screens: `src/pages/plan/`. Tests: `test/plan.test.js`.
 
+## Land opportunities (`/opportunities`)
+
+The central object of acquisition: land offered or found, from lead to acquisition. Each pricing request belongs to an opportunity (one is made for every request that has none); an opportunity can have several pricing evaluations, several brokers, and a history of every change. Possible duplicates (same name and village, or within 250 m) are shown, never merged. A project is made from an opportunity once it is approved for pursuit. Rules: `server/opportunities.js`, `Services/OpportunityRules.cs`; routes: `server/opportunityRoutes.js`, `Controllers/OpportunitiesController.cs`; tests: `test/opportunities.test.js`, `OpportunityRulesTests.cs`.
+
 ## Pricing desk (`/pricing`)
 
 The register of the market intelligence and pricing team, as in their Bangalore Pricing Tracker: land parcels sent by land heads for pricing (land, extent, road width, deal type, coordinates, proposed product), the evaluator, site visit, recommendation (kept as written) and its status, the recommended first-year base price, and the request, revert and query-reply dates, with every change kept. Turnaround is worked out as the tracker does: working days from the request (or the query reply) to the revert, minus one, without Sundays and the organization's holidays; buckets up to 4, 5–7 and more than 7 days. The dashboard has the tracker's figures, a month-wise trend and tables by evaluator and land head. An administrator maps each recommendation wording to one of five statuses.

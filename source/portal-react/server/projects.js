@@ -580,7 +580,9 @@ export function projectRoutes(app, { store, find, properties, findRequest, accou
     });
   });
 
-  app.post("/api/projects", (req, res) => {
+  // Making a project: the route below, and a land opportunity approved for pursuit (server/opportunityRoutes.js).
+  const createProject = input => {
+    const req = { body: input }, res = null, fail = (_, code, error) => ({ code, error });
     if (!viewerOf(req.body?.as).admin) return fail(res, 403, "Only an administrator can create a project");
     const name = text(req.body?.name, 150), manager = text(req.body?.manager, 100);
     if (!name) return fail(res, 400, "Name the project");
@@ -609,7 +611,11 @@ export function projectRoutes(app, { store, find, properties, findRequest, accou
     project.steps = stepsFor([...project.shape, ...wholeProject].sort((a, b) => a.stage - b.stage), propertyIds, kindOf).map(roleNeeded);
     if (project.steps.length > MAX_STEPS) return fail(res, 409, `A project can have ${MAX_STEPS} steps`);
     save(project, "", "", "Project created", [name, manager, requestId].filter(Boolean).join(" · "));
-    res.status(201).json(view(project, viewerOf("")));
+    return { code: 201, project, view: view(project, viewerOf("")) };
+  };
+  app.post("/api/projects", (req, res) => {
+    const out = createProject(req.body ?? {});
+    return out.error ? fail(res, out.code, out.error) : res.status(201).json(out.view);
   });
 
   // Days without work, besides Sundays and the national holidays. Dates already set do not move.
@@ -969,7 +975,7 @@ export function projectRoutes(app, { store, find, properties, findRequest, accou
       return { project, manages: manages(project, viewer), roles: rolesOf(project, viewer.name), people: directory().filter(x => x.active).map(x => x.name).sort(), holidays: holidays().map(h => h.day),
         properties: project.propertyIds.map(find).filter(Boolean).map(p => ({ id: p.id, name: p.name })), allProperties: properties() };
     },
-    seen: viewer => seen(viewer), all: () => mine(),
+    seen: viewer => seen(viewer), all: () => mine(), createProject,
     // Where a property stands, over all projects of the organization it is in.
     stateOf: id => propertyState(mine().filter(p => p.propertyIds.includes(id)).map(p => stepsOfProperty(ordered(p.steps), id)), today()),
     steps: viewer => seen(viewer).flatMap(p => p.steps),

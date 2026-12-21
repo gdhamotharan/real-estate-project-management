@@ -127,6 +127,7 @@ function RequestDrawer({ id, data, t, query, send, onClose, version }) {
       <h3>{t("History")}</h3>
       {v.history.map((h, i) => <div className="listrow" key={i}><div><b>{h.action}</b><small>{new Date(h.at).toLocaleString("en-IN")} · {h.actor}{h.detail && ` · ${h.detail}`}</small></div></div>)}
       {v.source && <p className="statfoot">{t("Source")}: {v.source}</p>}
+      {v.opportunityId && <p><a className="btn" href={`${import.meta.env.BASE_URL}opportunities/${v.opportunityId}${query}`}>{t("Open the land opportunity")} {v.opportunityId}</a></p>}
     </>}
   </Drawer>;
 }

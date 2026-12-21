@@ -14,6 +14,7 @@ import { projectRoutes } from "./projects.js";
 import { planRoutes } from "./plan/routes.js";
 import { marketRoutes } from "./market.js";
 import { pricingRoutes } from "./pricingDesk.js";
+import { opportunityRoutes } from "./opportunityRoutes.js";
 import { currentTenant, forTenants, ownData, ownStore, owned } from "./tenants.js";
 import { memoryStore } from "./store/memory.js";
 
@@ -263,7 +264,8 @@ export function registerRoutes(server, saved = memoryStore(), files = null) {
   const work = projectRoutes(app, { store, find, properties: () => db.properties, accounts: () => (currentTenant() === "demo" ? db.admin.users.map(u => u.name) : []), findRequest: id => [...db.requests, ...db.serviceRequests].find(r => r.id === id) });
   const plans = planRoutes(app, { store, projects: work, find, files });
   marketRoutes(app, store);
-  pricingRoutes(app, store, work, files);
+  const pricing = pricingRoutes(app, store, work, files);
+  opportunityRoutes(app, store, work, { measure: pricing.measure });
   passportRoutes(app, { store, find, isSeeded: id => seeded.has(id) });
 
   app.get("/api/admin", (req, res) => res.json(db.admin));

@@ -39,7 +39,7 @@ public partial class PricingController(AppDb db, FileStore files) : ApiControlle
             ["id"] = r.Id, ["land"] = r.Land, ["location"] = r.Location, ["coordinates"] = r.Coordinates, ["extentAcres"] = r.ExtentAcres, ["extentText"] = r.ExtentText,
             ["roadWidth"] = r.RoadWidth, ["dealType"] = r.DealType, ["product"] = r.Product, ["price"] = r.Price, ["priceText"] = r.PriceText, ["landHead"] = r.LandHead,
             ["evaluator"] = r.Evaluator, ["visitStatus"] = r.VisitStatus, ["recommendation"] = r.Recommendation, ["receivedOn"] = r.ReceivedOn, ["revertOn"] = r.RevertOn,
-            ["queryReplyOn"] = r.QueryReplyOn, ["comments"] = r.Comments, ["source"] = r.Source, ["problems"] = r.Problems, ["createdBy"] = r.CreatedBy,
+            ["queryReplyOn"] = r.QueryReplyOn, ["comments"] = r.Comments, ["opportunityId"] = r.OpportunityId ?? "", ["source"] = r.Source, ["problems"] = r.Problems, ["createdBy"] = r.CreatedBy,
             ["startOn"] = start, ["tat"] = tat, ["bucket"] = BucketOf(r.ReceivedOn, r.RevertOn, tat), ["outcome"] = outcome,
             ["pricingSharedOn"] = outcome == "Pricing shared" ? r.RevertOn : "", ["queryRaisedOn"] = outcome == "Query" ? r.RevertOn : "",
         };
@@ -187,6 +187,10 @@ public partial class PricingController(AppDb db, FileStore files) : ApiControlle
         if (isNew)
         {
             (r.Id, r.Source, r.CreatedBy, r.CreatedAt, r.EditedAt) = (await NextId(), "Entered", Actor, now, now);
+            // A pricing evaluation belongs to an opportunity: the one named, or a new one for this land.
+            var named = Txt(body, "opportunityId", 20);
+            if (named.Length > 0 && !await Db.Opportunities.AnyAsync(o => o.Id == named)) return Fail(400, "Choose an opportunity from the list");
+            r.OpportunityId = named.Length > 0 ? named : (await OpportunitiesController.ForRequest(Db, r, Actor)).Id;
             Db.PricingRequests.Add(r);
             (action, detail) = ("Parcel received for pricing", r.Land);
         }
@@ -238,7 +242,7 @@ public partial class PricingController(AppDb db, FileStore files) : ApiControlle
             if (Read(row, r, true, map) is { Length: > 0 } error) { refused.Add($"{key} {Txt(row, "land")}: {error}"); if (was is not null) Db.Entry(was).Reload(); continue; }
             (r.ImportKey, r.ImportSig, r.ImportedAt, r.Source) = (key, sig, now, Txt(row, "source", 120) is { Length: > 0 } s ? s : "Imported");
             r.Raw = row.TryGetProperty("raw", out var raw) && raw.ValueKind == JsonValueKind.Object ? raw.GetRawText() : "{}";
-            if (was is null) { (r.Id, r.CreatedBy, r.CreatedAt) = (await NextId(), "Import", now); Db.PricingRequests.Add(r); known[key] = r; added++; } else updated++;
+            if (was is null) { (r.Id, r.CreatedBy, r.CreatedAt) = (await NextId(), "Import", now); r.OpportunityId = (await OpportunitiesController.ForRequest(Db, r, "Import")).Id; Db.PricingRequests.Add(r); known[key] = r; added++; } else updated++;
             if (r.Problems.Count > 0) withProblems++;
             Db.PricingLogs.Add(new PricingLog { RequestId = r.Id, At = now, Actor = "Import", Action = was is null ? "Imported from the workbook" : "Updated from the workbook", Detail = string.Join("; ", r.Problems) is var d && d.Length > 500 ? d[..500] : string.Join("; ", r.Problems) });
         }

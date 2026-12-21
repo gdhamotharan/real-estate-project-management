@@ -28,10 +28,11 @@ import PlanPage from "./pages/plan/Plan.jsx";
 import { Portfolio, ResourcesPage } from "./pages/plan/Portfolio.jsx";
 import { Market } from "./pages/plan/Market.jsx";
 import { PricingDesk } from "./pages/plan/Pricing.jsx";
+import { OpportunityList, OpportunityWorkspace } from "./pages/plan/Opportunities.jsx";
 
 const platformMenu = [["Platform", [["/organizations", "Organizations", "▦"]]]];
 const groups = [
-  ["Workspace", [["/dashboard", "Dashboard", "▦"], ["/portfolio", "Portfolio", "◩"], ["/projects", "Projects", "◫"], ["/pricing", "Pricing desk", "₹"], ["/market", "Market", "◈"], ["/resources", "People's load", "♙"], ["/requests", "Verification Requests", "▤"], ["/tasks", "Tasks & Approvals", "✓"]]],
+  ["Workspace", [["/dashboard", "Dashboard", "▦"], ["/portfolio", "Portfolio", "◩"], ["/projects", "Projects", "◫"], ["/opportunities", "Opportunities", "◇"], ["/pricing", "Pricing desk", "₹"], ["/market", "Market", "◈"], ["/resources", "People's load", "♙"], ["/requests", "Verification Requests", "▤"], ["/tasks", "Tasks & Approvals", "✓"]]],
   ["Relationship & Insights", [["/partners", "Customers & Partners", "♙"], ["/reports", "Reports & Analytics", "▥"], ["/report-center", "Reports & Documentation", "▤"], ["/apps", "Apps", "▣"]]],
   // Setting up how the organization works. Only administrators see it.
   ["Administration", [["/people", "People, roles and skills", "♟"], ["/project-types", "Project types", "◫"], ["/admin", "Accounts and settings", "⚙"]]],
@@ -196,6 +197,8 @@ export default function Shell() {
               <Route path="/resources" element={<ResourcesPage />} />
               <Route path="/market" element={<Market />} />
               <Route path="/pricing" element={<PricingDesk />} />
+              <Route path="/opportunities" element={<OpportunityList />} />
+              <Route path="/opportunities/:id" element={<OpportunityWorkspace />} />
               <Route path="/requests" element={<Requests />} />
               <Route path="/tasks" element={<Tasks />} />
               <Route path="/partners" element={<Partners />} />

@@ -359,3 +359,19 @@ Classification: **W** existing and working · **I** existing but incomplete · *
 **Outstanding issues:** the map is drawn from coordinates without street tiles (licence decision); 22 of the 247 imported competitors have no entered GST and use the estimate; most imported competitors have no coordinates, so they are offered for a report only after a site visit gives them a location; the PDF is made by the browser, not by the server.
 
 **Business decisions requiring confirmation:** map tiles/satellite source and licence; whether a server-generated PDF (a PDF library added to the project) is needed; who may issue a report.
+
+## 11. Phase 3, stage 3a report — land opportunities
+
+**Features implemented:** land opportunity as a relational record (name, village, taluk, district, state, PIN code, coordinates, extent, road width and access, land classification, deal type, source, land head, acquisition manager, priority, status, initial expected price, date identified, initial recommendation, notes); every pricing request belongs to an opportunity, and an opportunity can have several pricing evaluations; brokers (several per opportunity); history of every change; possible duplicates (same name and village, or within 250 m) shown and never merged; a project made from an opportunity only once it is approved for pursuit, with the same checks as any project, and only once. Screens: *Opportunities* list with status counts and CSV, and an opportunity workspace (Overview, Pricing, Brokers, History).
+
+**Existing features modified:** a new pricing request creates its opportunity, or joins one named; the import creates an opportunity per new row; the pricing desk links to the opportunity; project creation in the mock is a function used by the projects route and by opportunities (behaviour unchanged; all project tests pass).
+
+**Database migrations:** .NET `Opportunities` — tables `land_opportunities` (row version, indexes on status and name, unique project link), `opportunity_brokers`, `opportunity_log`; column `pricing_requests.OpportunityId` with a foreign key; sequence `opportunity_number`; **data**: one opportunity made for every existing pricing request (server: 941, none left unlinked); triggers: opportunities never deleted, history never changed. Mock: `021_opportunities.sql` and a one-time link on first read. Before the server migration, the server database was backed up (`backup/repms-before-opportunities-*.dump`).
+
+**APIs created:** `GET/POST /api/opportunities`, `GET /api/opportunities/{id}`, `POST /api/opportunities/{id}/brokers`, `POST /api/opportunities/{id}/project`. Changed: pricing requests accept and return `opportunityId`.
+
+**Tests executed:** npm 110/110 (3 new), dotnet 16/16 (1 new); .NET end to end on the test database (942 requests linked, second evaluation, unknown opportunity refused, duplicate shown, project refused before approval and the second time, broker, history); server checked after the migration.
+
+**Outstanding (stage 3b):** parcels, survey numbers, subdivisions and owners are still inside each project's plan document; they move to relational tables joined to opportunities (`opportunity_parcels`, many-to-many owners per survey number), with opportunity-level and parcel-level status for partial acquisition and configurable duplicate rules (survey number, subdivision, village, boundary).
+
+**Business decisions requiring confirmation:** the twelve opportunity statuses; which statuses allow a project to be made (today: approved for pursuit, negotiation, partially acquired, acquired); the 250 m duplicate distance; who may change an opportunity's status (today: anyone of the organization).
