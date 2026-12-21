@@ -63,6 +63,8 @@ namespace PropIntel.Api.Data.Migrations
             modelBuilder.HasSequence("service_number")
                 .StartsAt(19L);
 
+            modelBuilder.HasSequence("site_visit_number");
+
             modelBuilder.HasSequence("template_number");
 
             modelBuilder.HasSequence("title_number");
@@ -3486,6 +3488,87 @@ namespace PropIntel.Api.Data.Migrations
                     b.ToTable("sign_in_log", (string)null);
                 });
 
+            modelBuilder.Entity("PropIntel.Api.Data.SiteVisit", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Assignee")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Comments")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("Critical")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("CriticalNote")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("History")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("ImportKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("OpportunityId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PlannedOn")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PricingRequestId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text");
+
+                    b.Property<string>("VisitedOn")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OpportunityId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("site_visits", (string)null);
+                });
+
             modelBuilder.Entity("PropIntel.Api.Data.SurveyNumber", b =>
                 {
                     b.Property<string>("Id")
@@ -4618,6 +4701,21 @@ namespace PropIntel.Api.Data.Migrations
 
             modelBuilder.Entity("PropIntel.Api.Data.ServiceRequest", b =>
                 {
+                    b.HasOne("PropIntel.Api.Data.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PropIntel.Api.Data.SiteVisit", b =>
+                {
+                    b.HasOne("PropIntel.Api.Data.LandOpportunity", null)
+                        .WithMany()
+                        .HasForeignKey("OpportunityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("PropIntel.Api.Data.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")

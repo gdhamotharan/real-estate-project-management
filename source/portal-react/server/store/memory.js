@@ -5,7 +5,7 @@ export function memoryStore() {
   const properties = [], reports = new Map(), history = [], templates = new Map(), drafts = new Map();
   const titles = new Map(), titleLog = [];
   const rooms = new Map(), roomHistory = [];
-  const requests = new Map(), attributeDefs = new Map(), grants = new Map(), tenants = new Map(), holidays = new Map(), outsiders = new Map(), projectTypes = new Map(), catalogue = new Map(), projects = new Map(), projectHistory = [], projectFiles = new Map(), fileContents = new Map(), plans = new Map(), planHistory = [], fieldPhotos = new Map(), competitors = new Map(), pricing = new Map(), pricingLog = [], pricingSettings = new Map(), pricingImports = new Map(), pricingReports = [], pricingPhotos = new Map(), opportunities = new Map(), opportunityLog = [], landParcels = new Map(), landOwners = new Map(), landLog = [], landSettings = new Map();
+  const requests = new Map(), attributeDefs = new Map(), grants = new Map(), tenants = new Map(), holidays = new Map(), outsiders = new Map(), projectTypes = new Map(), catalogue = new Map(), projects = new Map(), projectHistory = [], projectFiles = new Map(), fileContents = new Map(), plans = new Map(), planHistory = [], fieldPhotos = new Map(), competitors = new Map(), pricing = new Map(), pricingLog = [], pricingSettings = new Map(), pricingImports = new Map(), pricingReports = [], pricingPhotos = new Map(), opportunities = new Map(), opportunityLog = [], landParcels = new Map(), landOwners = new Map(), landLog = [], landSettings = new Map(), siteVisits = new Map();
   return {
     persistent: false,
     attributeDefs: () => [...attributeDefs.values()].map(copy),
@@ -57,6 +57,9 @@ export function memoryStore() {
     landSettings: tenant => copy(landSettings.get(tenant) ?? null),
     saveLandSettings: (tenant, s) => { landSettings.set(tenant, copy(s)); },
     opportunities: () => [...opportunities.values()].map(copy),
+    // Site visits of lands (server/siteVisits.js), each with its own history.
+    siteVisits: () => [...siteVisits.values()].map(copy),
+    saveSiteVisit: v => { siteVisits.set(v.id, copy(v)); },
     saveOpportunity: (o, entry) => { opportunities.set(o.id, copy(o)); if (entry) opportunityLog.push(copy(entry)); },
     opportunityLog: id => opportunityLog.filter(e => e.opportunityId === id).map(copy),
     pricingPhoto: id => pricingPhotos.get(id) ?? null,

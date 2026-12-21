@@ -244,3 +244,4 @@ main.main:focus { outline: none; }
 
 /* A table kept on screen while the next one loads. */
 .dimmed{opacity:.55;transition:opacity .15s}
+details.hint>summary{cursor:pointer}

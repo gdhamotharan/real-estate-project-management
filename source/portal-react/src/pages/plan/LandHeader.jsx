@@ -1,5 +1,5 @@
 // One header for one land, from the first enquiry to its project: the land's name and place, its particulars at a
-// glance, and one tab bar holding the land's sections and, once the land is acquired and its project made, the
+// glance, and one tab bar holding the land's sections and, once its acquisition project is started, the
 // project's (workflow and team, plan, status report). The land page and the project pages all show it, so a land and
 // its project read as one record. The pages behind the tabs keep their own addresses, so every link still works.
 import { Link } from "react-router-dom";
@@ -17,6 +17,7 @@ export const statusTone = s => (["Acquired", "Partially acquired", "Approved for
 export function LandHeader({ id, active, query = "", as = {} }) {
   const t = useT(), { version, changed, toast } = useUi();
   const { data } = useApi(id ? `/opportunities/${id}${query}` : "", version), { data: land } = useApi(id ? `/opportunities/${id}/land${query}` : "", version);
+  const { data: visits } = useApi(id ? `/opportunities/${id}/visits${query}` : "", version);
   if (!data) return null;
   const o = data.opportunity ?? data, project = data.project;
   if (project) landOfProject.set(project.id, o.id);
@@ -27,6 +28,7 @@ export function LandHeader({ id, active, query = "", as = {} }) {
   const cell = (label, value, foot) => <div key={label}><small>{t(label)}</small><b>{value === "" || value === null || value === undefined ? "—" : value}</b>{foot && <small>{foot}</small>}</div>;
   const tabs = [
     ["overview", "Overview", `/land/${o.id}`], ["land", "Parcels", `/land/${o.id}/land`], ["pricing", `${t("Pricing")} (${data.evaluations.length})`, `/land/${o.id}/pricing`],
+    ["visits", `${t("Site visits")}${visits ? ` (${visits.items.length})` : ""}${visits?.items.some(v => v.critical) ? " ⚠" : ""}`, `/land/${o.id}/visits`],
     ["brokers", `${t("Brokers")} (${data.brokers.length})`, `/land/${o.id}/brokers`], ["history", "History", `/land/${o.id}/history`],
     ...(project ? [["project", "Project workflow and team", `/projects/${project.id}`], ["plan", "Project plan", `/projects/${project.id}/plan`], ["status", "Status report", `/projects/${project.id}/status`]] : []),
   ];
@@ -45,7 +47,12 @@ export function LandHeader({ id, active, query = "", as = {} }) {
       {cell("Parcels", land ? land.parcels.length : "", land && `${surveys} ${t("survey numbers")} · ${land.summary.ownerCount} ${t("owners")}`)}
       {cell("Latest pricing", latest ? t(latest.outcome) : t("Not sent"), latest && [latest.id, latest.price ? `₹${Math.round(latest.price).toLocaleString("en-IN")}` : ""].filter(Boolean).join(" · "))}
     </div>
-    {data.duplicates.length > 0 && active === "overview" && <div className="hint mb" role="note"><b>{t("Possible duplicates")}</b> <small>{t("Shown for you to judge; nothing is merged.")}</small><ul>{data.duplicates.slice(0, 8).map(d => <li key={d.id}><Link to={`/land/${d.id}${query}`}>{d.id} {d.name}</Link> · {t(d.status)} · {d.reasons.join(", ")}</li>)}</ul></div>}
+    {/* Other land records that may be this same land (same name and village, or close by on the map). One closed
+        line on every tab, so the tab bar below never moves; the user opens it to check them. Nothing is merged. */}
+    {data.duplicates.length > 0 && <details className="hint mb" role="note">
+      <summary><b>⚠ {data.duplicates.length} {t(data.duplicates.length === 1 ? "other land record may be this same land" : "other land records may be this same land")}</b> <small>{t("Open to check. Nothing is merged: if one is the same land, drop the extra record.")}</small></summary>
+      <ul>{data.duplicates.slice(0, 8).map(d => <li key={d.id}><Link to={`/land/${d.id}${query}`}>{d.id} {d.name}</Link> · {t(d.status)} · {d.reasons.join(", ")}</li>)}</ul>
+    </details>}
     <nav className="property-tabs" aria-label={t("Land")}>{tabs.map(([k, label, to]) => <Link key={k} to={`${to}${query}`} state={{ keepScroll: true }} className={active === k ? "active" : ""} aria-current={active === k ? "page" : undefined}>{t(label)}</Link>)}</nav>
   </>;
 }

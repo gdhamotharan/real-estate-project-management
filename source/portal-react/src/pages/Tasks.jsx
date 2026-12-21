@@ -34,7 +34,7 @@ export function Tasks() {
       return own.length > 0 && <Card key={group} title={group} className="mb" aside={<Pill tone={group === "Overdue" ? "red" : group === "Today" ? "amber" : "blue"}>{`${own.length}`}</Pill>}>
         {own.map(r => <div className="listrow roomy" key={`${r.source ?? "step"}-${r.projectId}-${r.key}`}>
           <div><Link to={r.link ? `${r.link}${query && r.link.includes("?") ? `&${query.slice(1)}` : query}` : `/projects/${r.projectId}${query}#property-${r.propertyId || "project"}`}><b>{r.source === "plan" ? r.step : t(r.step)}</b></Link>
-            <small>{[r.source === "plan" ? t("Plan") : r.source === "pricing" ? `${t("Pricing")} ${r.key}` : t("Step"), r.project, r.property || (r.source ? "" : t("Whole project")), all && (r.assignee || t("Not assigned"))].filter(Boolean).join(" · ")}</small></div>
+            <small>{[r.source === "plan" ? t("Plan") : r.source === "pricing" ? `${t("Pricing")} ${r.key}` : r.source === "visit" ? `${t("Site visit")} ${r.key}` : t("Step"), r.project, r.property || (r.source ? "" : t("Whole project")), all && (r.assignee || t("Not assigned"))].filter(Boolean).join(" · ")}</small></div>
           <div className="rowend">{r.dueOn && <span className="statfoot">{longDay(r.dueOn)}</span>}<StatusPill value={r.status} />{r.todo ? <Pill tone={r.todo === "Approve" ? "green" : r.todo === "Do" ? "blue" : "grey"}>{r.todo}</Pill> : r.waiting && <Pill tone="grey">Waits for the earlier steps</Pill>}</div>
         </div>)}
       </Card>;

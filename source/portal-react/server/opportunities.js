@@ -10,8 +10,9 @@ export const priorities = ["High", "Medium", "Low"];
 export const sources = ["Land head", "Broker", "Owner direct", "Referral", "Other"];
 // A project can be made from an opportunity at these states.
 export const pursued = ["Approved for pursuit", "Negotiation", "Partially acquired", "Acquired"];
-// A project is named and defined only once the land is acquired; until then all work belongs to the land.
-export const projectReady = ["Acquired"];
+// A project is the acquisition project: the tasks of acquiring the land, managed with a manager and field workers.
+// It starts once the land is approved for pursuit (the development project built later is outside LandIntel).
+export const projectReady = pursued;
 
 const text = (v, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" ? String(v) : "");
 const num = v => (v === "" || v === null || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : NaN);
@@ -73,5 +74,6 @@ export function landPortfolio(opportunities) {
   const round = v => Math.round(v * 100) / 100, open = opportunities.filter(o => !["Acquired", "Rejected", "Dropped"].includes(o.status));
   const group = key => [...open.reduce((m, o) => { const k = key(o) || "Not recorded", r = m.get(k) ?? { name: k, lands: 0, acres: 0 }; r.lands++; r.acres = round(r.acres + (typeof o.extentAcres === "number" ? o.extentAcres : 0)); return m.set(k, r); }, new Map()).values()]
     .sort((a, b) => b.acres - a.acres || b.lands - a.lands);
-  return { ...landByStage(opportunities), open: open.length, byLandHead: group(o => o.landHead), byDealType: group(o => o.dealType), byTaluk: group(o => o.taluk || o.district) };
+  const withoutProject = Object.fromEntries(opportunityStates.map(s => [s, opportunities.filter(o => o.status === s && !o.projectId).length]));
+  return { ...landByStage(opportunities), open: open.length, projects: opportunities.filter(o => o.projectId).length, withoutProject, byLandHead: group(o => o.landHead), byDealType: group(o => o.dealType), byTaluk: group(o => o.taluk || o.district) };
 }

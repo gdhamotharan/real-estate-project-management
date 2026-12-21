@@ -65,6 +65,7 @@ public class AppDb(DbContextOptions<AppDb> options, CurrentTenant tenant) : Iden
     public DbSet<PricingImport> PricingImports => Set<PricingImport>();
     public DbSet<PricingPhoto> PricingPhotos => Set<PricingPhoto>();
     public DbSet<LandOpportunity> Opportunities => Set<LandOpportunity>();
+    public DbSet<SiteVisit> SiteVisits => Set<SiteVisit>();
     public DbSet<OpportunityBroker> OpportunityBrokers => Set<OpportunityBroker>();
     public DbSet<OpportunityLog> OpportunityLogs => Set<OpportunityLog>();
     public DbSet<LandParcel> LandParcels => Set<LandParcel>();
@@ -80,7 +81,7 @@ public class AppDb(DbContextOptions<AppDb> options, CurrentTenant tenant) : Iden
     public static readonly (string Name, long Start)[] Sequences =
     [
         ("property_number", 246), ("request_number", 87), ("service_number", 19),
-        ("report_number", 1), ("template_number", 1), ("title_number", 1), ("room_number", 1), ("file_number", 1), ("legal_number", 1), ("assessment_number", 1), ("project_number", 1), ("patta_number", 1), ("partner_number", 127), ("project_file_number", 1), ("competitor_number", 1), ("pricing_number", 1), ("pricing_import_number", 1), ("opportunity_number", 1), ("land_parcel_number", 1), ("land_owner_number", 1),
+        ("report_number", 1), ("template_number", 1), ("title_number", 1), ("room_number", 1), ("file_number", 1), ("legal_number", 1), ("assessment_number", 1), ("project_number", 1), ("patta_number", 1), ("partner_number", 127), ("project_file_number", 1), ("competitor_number", 1), ("pricing_number", 1), ("pricing_import_number", 1), ("opportunity_number", 1), ("land_parcel_number", 1), ("land_owner_number", 1), ("site_visit_number", 1),
     ];
 
     public async Task<long> Next(string sequence) =>
@@ -371,6 +372,13 @@ public class AppDb(DbContextOptions<AppDb> options, CurrentTenant tenant) : Iden
             e.HasOne<LandOpportunity>().WithMany().HasForeignKey(x => x.OpportunityId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<PricingSetting>(e => { e.ToTable("pricing_settings"); e.Property<string>("TenantId"); e.HasKey("TenantId", nameof(PricingSetting.Key)); e.Property(x => x.Data).HasColumnType("jsonb"); });
+        model.Entity<SiteVisit>(e =>
+        {
+            e.ToTable("site_visits");
+            e.Property(x => x.History).HasColumnType("jsonb");
+            e.HasIndex(x => x.OpportunityId);
+            e.HasOne<LandOpportunity>().WithMany().HasForeignKey(x => x.OpportunityId).OnDelete(DeleteBehavior.Restrict);
+        });
         model.Entity<LandOpportunity>(e =>
         {
             e.ToTable("land_opportunities");

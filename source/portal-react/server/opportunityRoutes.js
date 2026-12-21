@@ -32,7 +32,7 @@ export function opportunityRoutes(app, store, projects, { measure = r => r, regi
     for (const r of store.pricingRequests().filter(inTenant)) if (r.opportunityId) byLand.set(r.opportunityId, [...(byLand.get(r.opportunityId) ?? []), r]);
     // `status` may name several statuses, comma-separated: the stage views of the Lands menu.
     const statuses = text(q.status, 300).split(",").map(x => x.trim()).filter(Boolean);
-    const list = lands.filter(o => (!statuses.length || statuses.includes(o.status)) && (!q.landHead || o.landHead === q.landHead) && (!q.manager || o.manager === q.manager) && (!words || `${o.id} ${o.name} ${o.village} ${o.landHead} ${o.manager}`.toLowerCase().includes(words)));
+    const list = lands.filter(o => (!statuses.length || statuses.includes(o.status)) && (q.project !== "yes" || o.projectId) && (q.project !== "no" || !o.projectId) && (!q.landHead || o.landHead === q.landHead) && (!q.manager || o.manager === q.manager) && (!words || `${o.id} ${o.name} ${o.village} ${o.landHead} ${o.manager}`.toLowerCase().includes(words)));
     const counts = Object.fromEntries(opportunityStates.map(s => [s, lands.filter(o => o.status === s).length]));
     // Only the latest request of each land is measured: the list shows its outcome and price.
     const items = list.sort((a, b) => (a.id < b.id ? 1 : -1)).slice(0, 500).map(o => {
@@ -88,7 +88,7 @@ export function opportunityRoutes(app, store, projects, { measure = r => r, regi
     const o = all().find(x => x.id === req.params.id), v = viewer(req);
     if (!o) return fail(res, 404, "Opportunity not found");
     if (o.projectId) return fail(res, 409, "A project was already made from this opportunity");
-    if (!projectReady.includes(o.status)) return fail(res, 409, "A project is made once the land is acquired");
+    if (!projectReady.includes(o.status)) return fail(res, 409, "Approve the land for pursuit first");
     // The same checks as making any project: an administrator, a project manager of the organization.
     const out = projects.createProject({ as: req.body?.as, name: text(req.body?.name, 150) || o.name, manager: text(req.body?.manager, 100) || o.manager, propertyIds: [], description: `From land opportunity ${o.id}`, type: text(req.body?.type, 40) || undefined });
     if (out.error) return fail(res, out.code, out.error);

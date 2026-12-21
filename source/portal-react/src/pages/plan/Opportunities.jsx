@@ -9,6 +9,7 @@ import { useSession } from "../../session.jsx";
 import { ActingAs, useActor } from "../Projects.jsx";
 import { CsvButton, day, formValues } from "./kit.jsx";
 import { OpportunityLand } from "./OpportunityLand.jsx";
+import { SiteVisits } from "./SiteVisits.jsx";
 import "./plan.css";
 
 const statusTone = s => (["Acquired", "Partially acquired", "Approved for pursuit", "Negotiation"].includes(s) ? "green" : ["On hold"].includes(s) ? "amber" : ["Rejected", "Dropped"].includes(s) ? "grey" : "blue");
@@ -18,11 +19,13 @@ const psf = v => (v ? `₹${Math.round(v).toLocaleString("en-IN")}` : "");
 // `statuses` limits the list to a stage of the Lands menu; `tabs` are the stage views shown under the heading.
 // The list of lands. Inside the Lands page (`embedded`) the page draws the heading and the view tabs once; this draws
 // only the table, and keeps the last table on screen while the next view loads, so changing view does not redraw the page.
-export function OpportunityList({ statuses = null, title = "Land opportunities", sub = null, tabs = null, embedded = false, adding: addingAsked = false, onAdded = () => {} }) {
+export function OpportunityList({ statuses = null, project = null, title = "Land opportunities", sub = null, tabs = null, embedded = false, adding: addingAsked = false, onAdded = () => {} }) {
   const t = useT(), { version } = useUi(), { signedIn } = useSession(), { actor, query, act } = useActor(), navigate = useNavigate();
   const [f, setF] = useState({ q: "", status: "", landHead: "" }), [addingHere, setAdding] = useState(false), adding = addingHere || addingAsked;
-  const { data: fresh, error } = useApi(`/opportunities${query ? `${query}&` : "?"}${new URLSearchParams(Object.entries({ ...f, status: f.status || (statuses ?? []).join(",") }).filter(([, v]) => v))}`, version);
-  const last = useRef(null), viewKey = (statuses ?? []).join(","), [shown, setShown] = useState({ view: viewKey, rows: 100 });
+  const { data: fresh, error } = useApi(`/opportunities${query ? `${query}&` : "?"}${new URLSearchParams(Object.entries({ ...f, status: f.status || (statuses ?? []).join(","), project: project ?? "" }).filter(([, v]) => v))}`, version);
+  // On the Projects view each land shows its acquisition project's progress.
+  const progress = Object.fromEntries((useApi(project === "yes" ? `/projects${query}` : "", version).data?.items ?? []).map(p => [p.id, p]));
+  const last = useRef(null), viewKey = `${(statuses ?? []).join(",")}|${project ?? ""}`, [shown, setShown] = useState({ view: viewKey, rows: 100 });
   // The latest 100 are drawn first; more on request. Changing view starts again at 100.
   const rowsShown = shown.view === viewKey ? shown.rows : 100;
   if (fresh) last.current = fresh;
@@ -30,7 +33,7 @@ export function OpportunityList({ statuses = null, title = "Land opportunities",
   if (!data) return <Loading error={error} />;
   const c = data.counts, sum = list => list.reduce((n, s) => n + (c[s] ?? 0), 0);
   return <>
-    {!embedded && <><Heading title={title} sub={sub ?? "Every piece of land offered or found, from lead to acquisition. Each pricing request belongs to one; a project is made from it once the land is acquired."}>
+    {!embedded && <><Heading title={title} sub={sub ?? "Every piece of land offered or found, from lead to acquisition. Each pricing request belongs to one; its acquisition project starts once it is approved for pursuit."}>
       <button type="button" className="btn primary" onClick={() => setAdding(true)}>{t("＋ Land")}</button>
     </Heading>
     {tabs}
@@ -45,13 +48,17 @@ export function OpportunityList({ statuses = null, title = "Land opportunities",
         <select value={f.landHead} onChange={e => setF({ ...f, landHead: e.target.value })} aria-label={t("Land head")}><option value="">{t("All land heads")}</option>{data.landHeads.map(s => <option key={s}>{s}</option>)}</select>
       </div>
       <div className="tablewrap"><table className="compact">
-        <thead><tr>{["Land", "Extent", "Deal", "Land head", "Manager", "Status", "Pricing", "Project"].map(h => <th key={h} scope="col">{t(h)}</th>)}</tr></thead>
+        <thead><tr>{["Land", "Extent", "Deal", "Land head", "Manager", "Status", ...(project === "yes" ? ["Project", "Steps done", "Overdue", "Project status"] : ["Pricing", "Project"])].map(h => <th key={h} scope="col">{t(h)}</th>)}</tr></thead>
         <tbody>{data.items.slice(0, rowsShown).map(o => <tr key={o.id} className="clickable" onClick={() => navigate(`/land/${o.id}${query}`)}>
           <td><Link to={`/land/${o.id}${query}`} onClick={e => e.stopPropagation()}>{o.name}</Link><small className="block">{o.id}{o.village && ` · ${o.village}`}</small></td>
           <td>{o.extentAcres !== null ? `${o.extentAcres} ac` : ""}</td><td>{o.dealType}</td><td>{o.landHead}</td><td>{o.manager}</td>
           <td><Pill tone={statusTone(o.status)}>{t(o.status)}</Pill></td>
+          {project === "yes" ? (() => { const pr = progress[o.projectId]; return <>
+            <td><Link to={`/projects/${o.projectId}${query}`} onClick={e => e.stopPropagation()}>{o.projectId}</Link></td>
+            <td>{pr ? `${pr.approved} ${t("of")} ${pr.total}` : ""}</td><td>{pr?.overdue ? <Pill tone="red">{`${pr.overdue}`}</Pill> : pr ? "0" : ""}</td><td>{pr && <Pill>{t(pr.status)}</Pill>}</td>
+          </>; })() : <>
           <td>{o.evaluations > 0 && <><Pill tone={outcomeTone[o.latestOutcome]}>{t(o.latestOutcome)}</Pill> {psf(o.latestPrice)}{o.evaluations > 1 && <small className="block">{o.evaluations} {t("evaluations")}</small>}</>}</td>
-          <td>{o.projectId}</td>
+          <td>{o.projectId}</td></>}
         </tr>)}</tbody>
       </table></div>
       {data.items.length > rowsShown && <p><button type="button" className="btn" onClick={() => setShown({ view: viewKey, rows: rowsShown + 100 })}>{t("Show 100 more")}</button> <small className="statfoot">{rowsShown} {t("of")} {data.items.length} {t("shown")}</small></p>}
@@ -98,7 +105,7 @@ function OpportunityForm({ o = {}, t, statuses, priorities, sources, query, onSa
 export function OpportunityWorkspace() {
   // The section is part of the address (/land/OPP-00001/pricing), so a link or My Work can open it directly.
   const t = useT(), { id, section } = useParams(), { version, changed, toast } = useUi(), { signedIn } = useSession(), { actor, query, act } = useActor();
-  const tab = ["overview", "land", "pricing", "brokers", "history"].includes(section) ? section : "overview";
+  const tab = ["overview", "land", "pricing", "visits", "brokers", "history"].includes(section) ? section : "overview";
   const { data, error } = useApi(`/opportunities/${id}${query}`, version);
   if (!data) return <Loading error={error} />;
   const o = data.opportunity ?? data, as = signedIn ? {} : actor ? { as: actor } : {};
@@ -106,7 +113,8 @@ export function OpportunityWorkspace() {
   return <>
     {!signedIn && <ActingAs actor={actor} act={act} people={[]} />}
     {tab === "overview" && <Card><OpportunityForm o={o} t={t} statuses={data.statuses} priorities={data.priorities} sources={data.sources} query={query} />
-      {!data.project && !data.canMakeProject && <p className="statfoot mt">{t("A project is made once the land is acquired. Until then all work stays with the land.")}</p>}</Card>}
+      {!data.project && !data.canMakeProject && <p className="statfoot mt">{t("The acquisition project can be started once the land is approved for pursuit.")}</p>}</Card>}
+    {tab === "visits" && <SiteVisits id={o.id} t={t} query={query} as={as} />}
     {tab === "land" && <OpportunityLand id={o.id} t={t} query={query} as={as} version={version} />}
     {tab === "pricing" && <Card title="Pricing evaluations" aside={<Link className="btn" to={`/land/pricing${query}`}>{t("Pricing register")}</Link>}>
       <p className="statfoot">{t("Each time the land is sent to the pricing team. Open one on the pricing desk to change it or issue its land assessment report.")}</p>

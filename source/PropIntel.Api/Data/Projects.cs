@@ -552,3 +552,26 @@ public class LandSetting
     public string ChangedBy { get; set; } = "";
     public DateTime ChangedAt { get; set; }
 }
+
+/// <summary>A site visit of a land, as the tracker's visit sheets keep them (Services/SiteVisitRules.cs).</summary>
+public class SiteVisit
+{
+    public string Id { get; set; } = "";
+    public string OpportunityId { get; set; } = "";
+    public string PricingRequestId { get; set; } = "";
+    public string Assignee { get; set; } = "";
+    public string PlannedOn { get; set; } = "";
+    public string Note { get; set; } = "";
+    public string Status { get; set; } = "Planned";
+    public string VisitedOn { get; set; } = "";
+    public string Comments { get; set; } = "";
+    public string Reason { get; set; } = "";
+    public bool Critical { get; set; }
+    public string CriticalNote { get; set; } = "";
+    public string Source { get; set; } = "Entered";
+    public string ImportKey { get; set; } = "";
+    /// <summary>What happened to the visit, oldest first, JSON: [{at, by, text}].</summary>
+    public string History { get; set; } = "[]";
+    public string CreatedBy { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+}

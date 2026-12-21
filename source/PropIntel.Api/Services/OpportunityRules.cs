@@ -14,8 +14,9 @@ public static partial class OpportunityRules
     public static readonly string[] Sources = ["Land head", "Broker", "Owner direct", "Referral", "Other"];
     /// <summary>A project can be made from an opportunity at these states.</summary>
     public static readonly string[] Pursued = ["Approved for pursuit", "Negotiation", "Partially acquired", "Acquired"];
-    /// <summary>A project is named and defined only once the land is acquired; until then all work belongs to the land.</summary>
-    public static readonly string[] ProjectReady = ["Acquired"];
+    /// <summary>A project is the acquisition project: the tasks of acquiring the land, managed with a manager and field
+    /// workers. It starts once the land is approved for pursuit (the development project built later is outside LandIntel).</summary>
+    public static readonly string[] ProjectReady = Pursued;
 
     [GeneratedRegex(@"[^a-z0-9]+")] private static partial Regex NotWord();
     public static string NameKey(string? s) => NotWord().Replace((s ?? "").Trim().ToLowerInvariant(), " ").Trim();
@@ -111,6 +112,8 @@ public static partial class OpportunityRules
             .Select(g => new { name = g.Key, lands = g.Count(), acres = Round(g.Sum(o => o.ExtentAcres ?? 0)) }).OrderByDescending(x => x.acres).ThenByDescending(x => x.lands).ToList();
         var stages = System.Text.Json.JsonSerializer.SerializeToNode(LandByStage([.. lands.Select(o => (o.Status, o.ExtentAcres))]))!.AsObject();
         stages["open"] = open.Count;
+        stages["projects"] = lands.Count(o => o.ProjectId is not null);
+        stages["withoutProject"] = System.Text.Json.JsonSerializer.SerializeToNode(States.ToDictionary(s => s, s => lands.Count(o => o.Status == s && o.ProjectId is null)));
         stages["byLandHead"] = System.Text.Json.JsonSerializer.SerializeToNode(Group(o => o.LandHead));
         stages["byDealType"] = System.Text.Json.JsonSerializer.SerializeToNode(Group(o => o.DealType));
         stages["byTaluk"] = System.Text.Json.JsonSerializer.SerializeToNode(Group(o => o.Taluk.Length > 0 ? o.Taluk : o.District));

@@ -43,7 +43,7 @@ public class OpportunitiesController(AppDb db, FileStore files) : ApiControllerB
     public async Task<IActionResult> Portfolio() => Ok(OpportunityRules.LandPortfolio(await Db.Opportunities.AsNoTracking().ToListAsync()));
 
     [HttpGet("opportunities")]
-    public async Task<IActionResult> List(string? status, string? landHead, string? manager, string? q)
+    public async Task<IActionResult> List(string? status, string? landHead, string? manager, string? q, string? project = null)
     {
         // Plans with parcels made before the register get registered under an opportunity of their project.
         await new LandRegisterController(Db) { ControllerContext = ControllerContext }.RegisterPlans();
@@ -51,7 +51,8 @@ public class OpportunitiesController(AppDb db, FileStore files) : ApiControllerB
         var words = Clean(q, 100).ToLowerInvariant();
         // `status` may name several statuses, comma-separated: the stage views of the Lands menu.
         var statuses = Clean(status, 300).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        var list = all.Where(o => (statuses.Length == 0 || statuses.Contains(o.Status)) && (string.IsNullOrEmpty(landHead) || o.LandHead == landHead) && (string.IsNullOrEmpty(manager) || o.Manager == manager)
+        // `project=yes` lists lands whose acquisition project has started; `project=no` the others.
+        var list = all.Where(o => (statuses.Length == 0 || statuses.Contains(o.Status)) && (project != "yes" || o.ProjectId != null) && (project != "no" || o.ProjectId == null) && (string.IsNullOrEmpty(landHead) || o.LandHead == landHead) && (string.IsNullOrEmpty(manager) || o.Manager == manager)
             && (words.Length == 0 || $"{o.Id} {o.Name} {o.Village} {o.LandHead} {o.Manager}".ToLowerInvariant().Contains(words))).OrderByDescending(o => o.Id, StringComparer.Ordinal).ToList();
         var page = list.Take(500).Select(o => o.Id).ToHashSet();
         var map = await PricingMap();
@@ -140,7 +141,7 @@ public class OpportunitiesController(AppDb db, FileStore files) : ApiControllerB
         await Db.Lock($"opportunity:{id}");
         if (await Db.Opportunities.FirstOrDefaultAsync(o => o.Id == id) is not { } o) return Fail(404, "Opportunity not found");
         if (o.ProjectId is not null) return Fail(409, "A project was already made from this opportunity");
-        if (!ProjectReady.Contains(o.Status)) return Fail(409, "A project is made once the land is acquired");
+        if (!ProjectReady.Contains(o.Status)) return Fail(409, "Approve the land for pursuit first");
         string T(string k, int max) => body.ValueKind == JsonValueKind.Object && body.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? Clean(v.GetString(), max) : "";
         var projects = new ProjectsController(Db, files) { ControllerContext = ControllerContext };
         var made = await projects.Create(new NewProject(T("name", 150) is { Length: > 0 } n ? n : o.Name, null, $"From land opportunity {o.Id}", T("manager", 100) is { Length: > 0 } m ? m : o.Manager, [], null, T("type", 40) is { Length: > 0 } t ? t : null));

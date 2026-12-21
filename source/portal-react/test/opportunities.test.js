@@ -46,15 +46,11 @@ test("an opportunity is changed with history, gets brokers, and becomes a projec
   const [, dup] = await post("/opportunities", { name: "Sample 30 acre land", village: "Sample Village" });
   assert.ok(dup.duplicates.some(x => x.id === o.id), "a possible duplicate is shown, not refused");
   [code] = await post(`/opportunities/${o.id}/project`, {});
-  assert.equal(code, 409, "not yet acquired");
+  assert.equal(code, 409, "not yet approved for pursuit");
   [code] = await post("/opportunities", { id: o.id, status: "Approved for pursuit" });
   assert.equal(code, 200);
   [code] = await post(`/opportunities/${o.id}/brokers`, { name: "Sample Broker", firm: "Sample Realty", terms: "1% on registration" });
   assert.equal(code, 201);
-  [code] = await post(`/opportunities/${o.id}/project`, {});
-  assert.equal(code, 409, "approved for pursuit is not enough: a project is made once the land is acquired");
-  [code] = await post("/opportunities", { id: o.id, status: "Acquired" });
-  assert.equal(code, 200);
   [code] = await post(`/opportunities/${o.id}/project`, { as: "Opp Manager" });
   assert.equal(code, 403, "only an administrator makes a project");
   const [pc, made] = await post(`/opportunities/${o.id}/project`, {});
@@ -64,7 +60,7 @@ test("an opportunity is changed with history, gets brokers, and becomes a projec
   const [, full] = await get(`/opportunities/${o.id}`);
   assert.equal(full.project.id, made.projectId);
   assert.equal(full.brokers[0].name, "Sample Broker");
-  assert.deepEqual(full.history.map(h => h.action).slice(0, 3), ["Project made", "Status: Approved for pursuit → Acquired", "Broker added"]);
+  assert.deepEqual(full.history.map(h => h.action).slice(0, 3), ["Project made", "Broker added", "Status: Lead → Approved for pursuit"]);
   const [, p] = await get(`/projects/${made.projectId}`);
   assert.equal(p.name, "Sample 30-acre land");
 });

@@ -502,6 +502,7 @@ public partial class ProjectsController(AppDb db, FileStore store) : ApiControll
             [.. steps.Select(r => System.Text.Json.JsonSerializer.SerializeToNode(r, web)!.AsObject()).Concat(planned).OrderBy(Due, StringComparer.Ordinal)];
         // Pricing requests waiting for this person join the same list.
         planMine.AddRange(await new PricingController(Db, store) { ControllerContext = ControllerContext }.Work());
+        planMine.AddRange(await new SiteVisitsController(Db) { ControllerContext = ControllerContext }.Work());
         var mine = Merge(rows.Where(r => r.Own || r.Row.todo == "Approve").Select(r => (object)r.Row), planMine);
         var team = Merge(rows.Where(r => r.Managed).Select(r => (object)r.Row), planTeam);
         static object[] Stat(string label, int value, string foot, string icon) => [label, value, foot, icon];

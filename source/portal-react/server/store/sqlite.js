@@ -106,6 +106,8 @@ export function sqliteStore(file) {
     landSettings: tenant => { const row = db.prepare("SELECT data FROM land_settings WHERE tenant = ?").get(tenant); return row ? parse(row) : null; },
     saveLandSettings: (tenant, s) => { db.prepare("INSERT INTO land_settings (tenant, data) VALUES (?, ?) ON CONFLICT (tenant) DO UPDATE SET data = excluded.data").run(tenant, JSON.stringify(s)); },
     opportunities: () => db.prepare("SELECT data FROM opportunities ORDER BY id").all().map(parse),
+    siteVisits: () => db.prepare("SELECT data FROM site_visits ORDER BY id").all().map(parse),
+    saveSiteVisit: v => { db.prepare("INSERT INTO site_visits (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data").run(v.id, JSON.stringify(v)); },
     saveOpportunity: (o, entry) => {
       db.prepare("INSERT INTO opportunities (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data").run(o.id, JSON.stringify(o));
       if (entry) db.prepare("INSERT INTO opportunity_log (opportunity_id, data) VALUES (?, ?)").run(entry.opportunityId, JSON.stringify(entry));
