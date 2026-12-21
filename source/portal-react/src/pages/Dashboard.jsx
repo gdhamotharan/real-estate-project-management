@@ -46,7 +46,7 @@ export default function Dashboard() {
   return (
     <>
       <Heading title="Dashboard" sub="Land received for pricing, what was sent back and how fast, and how much land sits at each stage.">
-        <Link className="btn primary" to={`/opportunities${query}`}>{t("Land opportunities")}</Link>
+        <Link className="btn primary" to={`/lands${query}`}>{t("Lands")}</Link>
         <Link className="btn" to={`/pricing${query}`}>{t("Pricing desk")}</Link>
       </Heading>
       <div className="searchrow mb">
@@ -73,7 +73,7 @@ export default function Dashboard() {
           <Table headers={["Evaluator", "Received", "Shared", "≤ 7 days · average"]} rows={(allEvaluators ? evaluators : evaluators.slice(0, 8)).map(r => [r.name, r.received, r["Pricing shared"], `${r.withinSeven}% · ${r.averageTat} d`])} />
         </Card>
       </div>
-      <Card title="Land by stage" className="mt" aside={<Link to={`/opportunities${query}`}>{t("View all →")}</Link>}>
+      <Card title="Land by stage" className="mt" aside={<Link to={`/lands${query}`}>{t("View all →")}</Link>}>
         <Table headers={["Stage", "Lands", "Acres"]} rows={[...land.stages.filter(x => x.lands).map(x => [x.status, x.lands, acres(x.acres)]), ["Total", land.lands, acres(land.acres)]]} />
         {land.withoutExtent > 0 && <p className="statfoot">{land.withoutExtent} {t("lands have no extent recorded; their acres are not in the totals.")}</p>}
       </Card>

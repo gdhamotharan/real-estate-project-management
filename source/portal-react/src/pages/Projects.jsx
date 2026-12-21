@@ -14,7 +14,7 @@ import { PropertyList } from "./PropertyList.jsx";
 import ProjectCertificates from "./ProjectCertificates.jsx";
 import ProjectTimeline from "./ProjectTimeline.jsx";
 import { StepChecks } from "./Checklist.jsx";
-import { LandHeader } from "./plan/LandHeader.jsx";
+import { useLandFrame } from "./plan/LandLayout.jsx";
 
 const tones = { "Not started": "blue", "In progress": "blue", Submitted: "amber", "Waiting outside": "amber", Approved: "green", Returned: "red", "On hold": "amber", Active: "blue", Completed: "green" };
 const Status = ({ value }) => <Pill tone={tones[value]}>{value}</Pill>;
@@ -90,7 +90,8 @@ export function NewProject({ choices, people, projects, types, signedIn, start, 
   );
 }
 
-export function ProjectList() {
+// Under Lands it is the "Projects" view: `tabs` are the stage views shown under the heading.
+export function ProjectList({ title = "Projects", sub = "Acquired land and the work on it: team, workflow and history.", tabs = null }) {
   const t = useT(), navigate = useNavigate(), { toast } = useUi(), { isParticipant } = useSession();
   const { signedIn, actor, query, act } = useActor(), [adding, setAdding] = useState(() => new URLSearchParams(window.location.search).get("new") === "1");
   const { version: saved } = useUi();
@@ -107,9 +108,10 @@ export function ProjectList() {
   const count = n => n === 1 ? t("1 survey number") : `${n} ${t("survey numbers")}`;
   const go = (e, to) => { if (!e.target.closest("a, button, input, select")) navigate(to); };
   return <>
-    <Heading title="Projects" sub="Properties and the work on them: team, workflow and history.">
+    <Heading title={title} sub={sub}>
       {data.canCreate && <button type="button" className="btn primary" onClick={() => setAdding(true)}>{t("＋ New project")}</button>}
     </Heading>
+    {tabs}
     {!signedIn && <ActingAs actor={actor} act={act} people={data.people} />}
     {/* Someone on the projects only, without the Tasks page, finds their own work here. */}
     {(isParticipant || !signedIn) && (signedIn || actor) && <Card title="My work" className="mb">
@@ -457,7 +459,7 @@ function ProjectProperties({ p, isParticipant, canRegister, open, holds, propert
 
 export function ProjectPage() {
   const { projectId } = useParams(), t = useT(), { toast, open } = useUi(), { user, isParticipant } = useSession();
-  const { signedIn, actor, query, act } = useActor();
+  const { signedIn, actor, query, act } = useActor(), framed = useLandFrame();
   const [version, setVersion] = useState(0), [member, setMember] = useState({ name: "", role: "" }), [property, setProperty] = useState(""), [adding, setAdding] = useState(false);
   const [by, setBy] = useState(() => { try { return localStorage.getItem("propintel.workflow") === "property" ? "property" : "task"; } catch { return "task"; } });
   const { data: p, error } = useApi(`/projects/${projectId}${query}`, version);
@@ -505,7 +507,7 @@ export function ProjectPage() {
 
   return <>
     {/* A project made from a land is part of that land: the land's header and tab bar, with this page as its "Project" tab. */}
-    {p.opportunity ? <LandHeader id={p.opportunity.id} active="project" query={query} /> : <Heading title={p.name} sub={[p.id, p.requestId && `${t("Request")} ${p.requestId}`, p.client, p.description].filter(Boolean).join(" · ")}>
+    {framed ? null : <Heading title={p.name} sub={[p.id, p.requestId && `${t("Request")} ${p.requestId}`, p.client, p.description].filter(Boolean).join(" · ")}>
       <Link className="btn primary" to={`/projects/${projectId}/plan${query}`}>{t("Plan and land")}</Link>
       <Link className="btn" to={`/projects/${projectId}/status${query}`}>{t("Status report")}</Link>
       <Link className="btn" to={`/projects${query}`}>{t("All projects")}</Link>

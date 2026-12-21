@@ -14,7 +14,7 @@ import { Gantt, Milestones, Wbs } from "./Work.jsx";
 import { Budget, Changes, Deliverables, Governance, Handover, Issues, Resources, Risks } from "./Registers.jsx";
 import { PlanSettings } from "./Settings.jsx";
 import { Reports } from "./Reports.jsx";
-import { LandHeader } from "./LandHeader.jsx";
+import { useLandFrame } from "./LandLayout.jsx";
 import "./plan.css";
 
 export const sections = [
@@ -25,7 +25,7 @@ export const sections = [
 
 export default function PlanPage() {
   const { projectId, section = "overview" } = useParams(), t = useT(), navigate = useNavigate();
-  const { signedIn, user } = useSession(), { actor, query, act } = useActor();
+  const { signedIn, user } = useSession(), { actor, query, act } = useActor(), framed = useLandFrame();
   const { plan, error, send } = usePlan(projectId, query, signedIn ? "" : actor);
   if (!plan) return error ? <><Heading title="Plan not found" sub={`${projectId}: ${t(error)}`} /><p><Link className="btn primary" to="/projects">{t("Back to projects")}</Link></p></> : <Loading />;
   // Who is looking: the owner of an activity reports on it.
@@ -36,7 +36,7 @@ export default function PlanPage() {
   const View = { overview: Overview, charter: Charter, land: Land, wbs: Wbs, gantt: Gantt, milestones: Milestones, resources: Resources, budget: Budget, risks: Risks, issues: Issues, changes: Changes, deliverables: Deliverables, governance: Governance, handover: Handover, reports: Reports, settings: PlanSettings, history: History }[section] ?? Overview;
   return <>
     {/* A project made from a land is part of that land: the land's header and tab bar, with the plan as its "Project plan" tab. */}
-    {plan.project.opportunity ? <><LandHeader id={plan.project.opportunity.id} active="plan" query={query} /><p className="mb"><span className="healthbadge">{t("Health")}: <Health value={plan.health.overall} /></span></p></>
+    {framed ? <><p className="mb"><span className="healthbadge">{t("Health")}: <Health value={plan.health.overall} /></span></p></>
       : <Heading title={plan.project.name} sub={[plan.project.id, plan.charter.code, plan.charter.microMarket, plan.project.client].filter(Boolean).join(" · ")}>
       <span className="healthbadge">{t("Health")}: <Health value={plan.health.overall} /></span>
       <Link className="btn" to={`/projects/${projectId}${query}`}>{t("Workflow and team")}</Link>

@@ -238,3 +238,6 @@ main.main:focus { outline: none; }
 .timelegend{display:flex;flex-wrap:wrap;gap:18px;align-items:center;font-size:15px;font-weight:600;color:#1f2433}
 .timelegend i{display:inline-block;width:28px;height:14px;border-radius:4px;margin-right:6px;vertical-align:middle}
 .timelegend i.outline{background:#e3e6ee;border:2px dashed #6b7389}
+
+/* Hovering a menu item is quieter than the page you are on, so only one item looks selected. */
+.nav a:hover:not(.active){background:#f4f6f9;color:#333}

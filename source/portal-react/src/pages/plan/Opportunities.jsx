@@ -9,27 +9,28 @@ import { useSession } from "../../session.jsx";
 import { ActingAs, useActor } from "../Projects.jsx";
 import { CsvButton, day, formValues } from "./kit.jsx";
 import { OpportunityLand } from "./OpportunityLand.jsx";
-import { LandHeader } from "./LandHeader.jsx";
 import "./plan.css";
 
 const statusTone = s => (["Acquired", "Partially acquired", "Approved for pursuit", "Negotiation"].includes(s) ? "green" : ["On hold"].includes(s) ? "amber" : ["Rejected", "Dropped"].includes(s) ? "grey" : "blue");
 const outcomeTone = { "Pricing shared": "green", Query: "amber", "Hold/Delete": "grey", "In progress": "blue", Others: "blue" };
 const psf = v => (v ? `₹${Math.round(v).toLocaleString("en-IN")}` : "");
 
-export function OpportunityList() {
+// `statuses` limits the list to a stage of the Lands menu; `tabs` are the stage views shown under the heading.
+export function OpportunityList({ statuses = null, title = "Land opportunities", sub = null, tabs = null }) {
   const t = useT(), { version } = useUi(), { signedIn } = useSession(), { actor, query, act } = useActor(), navigate = useNavigate();
   const [f, setF] = useState({ q: "", status: "", landHead: "" }), [adding, setAdding] = useState(false);
-  const { data, error } = useApi(`/opportunities${query ? `${query}&` : "?"}${new URLSearchParams(Object.entries(f).filter(([, v]) => v))}`, version);
+  const { data, error } = useApi(`/opportunities${query ? `${query}&` : "?"}${new URLSearchParams(Object.entries({ ...f, status: f.status || (statuses ?? []).join(",") }).filter(([, v]) => v))}`, version);
   if (!data) return <Loading error={error} />;
   const c = data.counts, sum = list => list.reduce((n, s) => n + (c[s] ?? 0), 0);
   return <>
-    <Heading title="Land opportunities" sub="Every piece of land offered or found, from lead to acquisition. Each pricing request belongs to one; a project is made from it once it is approved for pursuit.">
-      <button type="button" className="btn primary" onClick={() => setAdding(true)}>{t("＋ Opportunity")}</button>
+    <Heading title={title} sub={sub ?? "Every piece of land offered or found, from lead to acquisition. Each pricing request belongs to one; a project is made from it once the land is acquired."}>
+      <button type="button" className="btn primary" onClick={() => setAdding(true)}>{t("＋ Land")}</button>
     </Heading>
+    {tabs}
     {!signedIn && <ActingAs actor={actor} act={act} people={[]} />}
     <Stats items={[["Being evaluated", sum(["Lead", "Screening", "Pricing", "Field investigation", "Evaluation"]), "Lead to evaluation", "◷"], ["Approved for pursuit", sum(["Approved for pursuit", "Negotiation"]), "Including in negotiation", "✓"], ["Acquired", sum(["Partially acquired", "Acquired"]), "Fully or partly", "■"], ["On hold or closed", sum(["On hold", "Rejected", "Dropped"]), "On hold, rejected, dropped", "▤"]]} />
     {adding && <Card title="New opportunity" className="mb"><OpportunityForm t={t} statuses={data.statuses} priorities={data.priorities} sources={data.sources} query={query} onSaved={o => navigate(`/land/${o.id}${query}`)} onCancel={() => setAdding(false)} /></Card>}
-    <Card title={`${data.total} ${t("opportunities")}`} aside={<CsvButton name="opportunities" headers={["ID", "Land", "Village", "Extent (acres)", "Deal type", "Land head", "Manager", "Status", "Priority", "Pricing evaluations", "Latest pricing", "Project"]}
+    <Card title={`${data.total} ${t(data.total === 1 ? "land" : "lands")}`} aside={<CsvButton name="opportunities" headers={["ID", "Land", "Village", "Extent (acres)", "Deal type", "Land head", "Manager", "Status", "Priority", "Pricing evaluations", "Latest pricing", "Project"]}
       rows={() => data.items.map(o => [o.id, o.name, o.village, o.extentAcres, o.dealType, o.landHead, o.manager, o.status, o.priority, o.evaluations, o.latestOutcome, o.projectId])} />}>
       <div className="searchrow filters wrap">
         <input value={f.q} onChange={e => setF({ ...f, q: e.target.value })} placeholder={t("Search land, village, land head or manager")} aria-label={t("Search")} />
@@ -95,7 +96,6 @@ export function OpportunityWorkspace() {
   const o = data.opportunity ?? data, as = signedIn ? {} : actor ? { as: actor } : {};
   const send = async (path, body, note) => { try { const r = await post(`${path}${query}`, { ...body, ...as }); changed(); toast(t(note)); return r; } catch (e) { toast(e.message); return null; } };
   return <>
-    <LandHeader id={o.id} active={tab} query={query} as={as} />
     {!signedIn && <ActingAs actor={actor} act={act} people={[]} />}
     {tab === "overview" && <Card><OpportunityForm o={o} t={t} statuses={data.statuses} priorities={data.priorities} sources={data.sources} query={query} />
       {!data.project && !data.canMakeProject && <p className="statfoot mt">{t("A project is made once the land is acquired. Until then all work stays with the land.")}</p>}</Card>}

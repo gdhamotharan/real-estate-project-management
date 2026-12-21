@@ -45,7 +45,9 @@ public class OpportunitiesController(AppDb db, FileStore files) : ApiControllerB
         await new LandRegisterController(Db) { ControllerContext = ControllerContext }.RegisterPlans();
         var all = await Db.Opportunities.AsNoTracking().ToListAsync();
         var words = Clean(q, 100).ToLowerInvariant();
-        var list = all.Where(o => (string.IsNullOrEmpty(status) || o.Status == status) && (string.IsNullOrEmpty(landHead) || o.LandHead == landHead) && (string.IsNullOrEmpty(manager) || o.Manager == manager)
+        // `status` may name several statuses, comma-separated: the stage views of the Lands menu.
+        var statuses = Clean(status, 300).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var list = all.Where(o => (statuses.Length == 0 || statuses.Contains(o.Status)) && (string.IsNullOrEmpty(landHead) || o.LandHead == landHead) && (string.IsNullOrEmpty(manager) || o.Manager == manager)
             && (words.Length == 0 || $"{o.Id} {o.Name} {o.Village} {o.LandHead} {o.Manager}".ToLowerInvariant().Contains(words))).OrderByDescending(o => o.Id, StringComparer.Ordinal).ToList();
         var page = list.Take(500).Select(o => o.Id).ToHashSet();
         var map = await PricingMap();

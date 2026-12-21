@@ -27,7 +27,9 @@ export function opportunityRoutes(app, store, projects, { measure = r => r, regi
 
   app.get("/api/opportunities", (req, res) => {
     const q = req.query, words = text(q.q, 100).toLowerCase(), requests = store.pricingRequests().filter(inTenant);
-    const list = all().filter(o => (!q.status || o.status === q.status) && (!q.landHead || o.landHead === q.landHead) && (!q.manager || o.manager === q.manager) && (!words || `${o.id} ${o.name} ${o.village} ${o.landHead} ${o.manager}`.toLowerCase().includes(words)));
+    // `status` may name several statuses, comma-separated: the stage views of the Lands menu.
+    const statuses = text(q.status, 300).split(",").map(x => x.trim()).filter(Boolean);
+    const list = all().filter(o => (!statuses.length || statuses.includes(o.status)) && (!q.landHead || o.landHead === q.landHead) && (!q.manager || o.manager === q.manager) && (!words || `${o.id} ${o.name} ${o.village} ${o.landHead} ${o.manager}`.toLowerCase().includes(words)));
     const counts = Object.fromEntries(opportunityStates.map(s => [s, all().filter(o => o.status === s).length]));
     const items = list.sort((a, b) => (a.id < b.id ? 1 : -1)).slice(0, 500).map(o => {
       const rs = requests.filter(r => r.opportunityId === o.id).map(measure), latest = rs.sort((a, b) => ((b.receivedOn || "") < (a.receivedOn || "") ? -1 : 1))[0];
