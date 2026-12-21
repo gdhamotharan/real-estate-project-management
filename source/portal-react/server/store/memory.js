@@ -5,7 +5,7 @@ export function memoryStore() {
   const properties = [], reports = new Map(), history = [], templates = new Map(), drafts = new Map();
   const titles = new Map(), titleLog = [];
   const rooms = new Map(), roomHistory = [];
-  const requests = new Map(), attributeDefs = new Map(), grants = new Map(), tenants = new Map(), holidays = new Map(), outsiders = new Map(), projectTypes = new Map(), catalogue = new Map(), projects = new Map(), projectHistory = [], projectFiles = new Map(), fileContents = new Map(), plans = new Map(), planHistory = [], fieldPhotos = new Map(), competitors = new Map();
+  const requests = new Map(), attributeDefs = new Map(), grants = new Map(), tenants = new Map(), holidays = new Map(), outsiders = new Map(), projectTypes = new Map(), catalogue = new Map(), projects = new Map(), projectHistory = [], projectFiles = new Map(), fileContents = new Map(), plans = new Map(), planHistory = [], fieldPhotos = new Map(), competitors = new Map(), pricing = new Map(), pricingLog = [], pricingSettings = new Map(), pricingImports = new Map();
   return {
     persistent: false,
     attributeDefs: () => [...attributeDefs.values()].map(copy),
@@ -40,6 +40,13 @@ export function memoryStore() {
     // Competing projects, each with its surveys.
     competitors: () => [...competitors.values()].map(copy),
     saveCompetitor: c => { competitors.set(c.id, copy(c)); },
+    pricingRequests: () => [...pricing.values()].map(copy),
+    savePricingRequest: (r, entry) => { pricing.set(r.id, copy(r)); if (entry) pricingLog.push(copy(entry)); },
+    pricingLog: id => pricingLog.filter(e => e.requestId === id).map(copy),
+    pricingSettings: tenant => copy(pricingSettings.get(tenant) ?? null),
+    savePricingSettings: (tenant, s) => { pricingSettings.set(tenant, copy(s)); },
+    pricingImports: () => [...pricingImports.values()].map(copy),
+    savePricingImport: b => { pricingImports.set(b.id, copy(b)); },
     // Photos from site visits: the file once, never replaced.
     photo: id => fieldPhotos.get(id) ?? null,
     savePhoto: (meta, content) => { if (!fieldPhotos.has(meta.id)) fieldPhotos.set(meta.id, { meta: copy(meta), content: Buffer.from(content) }); },

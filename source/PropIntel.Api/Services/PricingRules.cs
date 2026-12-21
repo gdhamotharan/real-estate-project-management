@@ -1,0 +1,59 @@
+using System.Globalization;
+
+namespace PropIntel.Api.Services;
+
+/// <summary>
+/// The pricing desk's rules, as in the team's Bangalore Pricing Tracker (sheet Calc). The mock API has the same in
+/// server/pricing.js; both were checked against the workbook's own cached results (35 of 35 parcels match).
+///   start   = the query reply date when a query was answered after the request and not after the revert, else the request date
+///   TAT     = working days from start to revert, minus one, without Sundays and the organization's holidays
+///   bucket  = Up to 4 days / 5 to 7 days / More than 7 days, "No request date", "Check dates"
+///   outcome = "PRIC…" Pricing shared, QUERY Query, HOLD|DELETE Hold/Delete, nothing yet In progress, else Others
+/// </summary>
+public static class PricingRules
+{
+    public static readonly string[] Outcomes = ["Pricing shared", "Query", "Hold/Delete", "In progress", "Others"];
+    public static readonly string[] Recommendations = ["PRICING SHARED", "PRICING VERBALLY SHARED", "OPINION SHARED", "QUERY", "HOLD/DELETE", "CRITICAL"];
+    public static readonly string[] VisitStates = ["Visited", "Not visited", "Not specified"];
+    public static readonly string[] Buckets = ["Up to 4 days", "5 to 7 days", "More than 7 days"];
+
+    public static bool RealDay(string? d) => d is { Length: 10 } && DateOnly.TryParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+    private static DateOnly D(string d) => DateOnly.ParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    public static int? TatDays(string from, string to, ISet<string> holidays)
+    {
+        if (!RealDay(from) || !RealDay(to)) return null;
+        if (string.CompareOrdinal(to, from) < 0) return -1;
+        var n = 0;
+        for (var d = D(from); d <= D(to); d = d.AddDays(1))
+            if (d.DayOfWeek != DayOfWeek.Sunday && !holidays.Contains(d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))) n++;
+        return Math.Max(0, n - 1);
+    }
+
+    /// <summary>Wording compared trimmed, single-spaced and in capitals.</summary>
+    public static string Key(string? t) => System.Text.RegularExpressions.Regex.Replace((t ?? "").Trim(), @"\s+", " ").ToUpperInvariant();
+
+    /// <summary>The organization's mapping decides; wording nobody has mapped falls back to the workbook's rule.</summary>
+    public static string OutcomeOf(string? recommendation, IReadOnlyDictionary<string, string> map) =>
+        map.TryGetValue(Key(recommendation), out var s) && Outcomes.Contains(s) ? s : RuleOutcome(recommendation);
+
+    /// <summary>The mapping an organization starts with: the tracker's wording, mapped by the workbook's rule.</summary>
+    public static Dictionary<string, string> DefaultMap() => Recommendations.Append("PRICFING SHARED").Append("NOT SPECIFIED").Distinct().ToDictionary(Key, RuleOutcome);
+
+    /// <summary>The workbook's own rule.</summary>
+    public static string RuleOutcome(string? recommendation)
+    {
+        var r = (recommendation ?? "").Trim().ToUpperInvariant();
+        if (r.Length == 0 || r == "NOT SPECIFIED") return "In progress";
+        if (r.Contains("PRIC")) return "Pricing shared";
+        if (r == "QUERY") return "Query";
+        if (r.Contains("HOLD") || r.Contains("DELETE")) return "Hold/Delete";
+        return "Others";
+    }
+
+    public static string StartOf(string received, string queryReply, string revert) =>
+        !RealDay(received) ? "" : RealDay(queryReply) && string.CompareOrdinal(queryReply, received) > 0 && (!RealDay(revert) || string.CompareOrdinal(queryReply, revert) <= 0) ? queryReply : received;
+
+    public static string BucketOf(string received, string revert, int? tat) =>
+        !RealDay(revert) ? "" : !RealDay(received) ? "No request date" : tat is null or < 0 ? "Check dates" : tat <= 4 ? "Up to 4 days" : tat <= 7 ? "5 to 7 days" : "More than 7 days";
+}

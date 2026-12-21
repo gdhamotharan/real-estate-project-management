@@ -12,6 +12,8 @@ const dist = fileURLToPath(new URL("../dist", import.meta.url));
 
 export function createApp({ store = memoryStore() } = {}) {
   const app = express();
+  // Workbook imports carry many rows (as the .NET API allows for these two routes); everything else stays small.
+  app.use(["/api/pricing-desk/import", "/api/competitors/import"], express.json({ limit: "16mb" }));
   app.use(express.json({ limit: "256kb" }));
   const fail = (res, code, error) => res.status(code).json({ error });
 

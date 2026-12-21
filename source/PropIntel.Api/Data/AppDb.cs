@@ -59,12 +59,16 @@ public class AppDb(DbContextOptions<AppDb> options, CurrentTenant tenant) : Iden
     public DbSet<PlanLog> PlanLogs => Set<PlanLog>();
     public DbSet<FieldPhoto> FieldPhotos => Set<FieldPhoto>();
     public DbSet<CompetitorRecord> Competitors => Set<CompetitorRecord>();
+    public DbSet<PricingRequest> PricingRequests => Set<PricingRequest>();
+    public DbSet<PricingLog> PricingLogs => Set<PricingLog>();
+    public DbSet<PricingSetting> PricingSettings => Set<PricingSetting>();
+    public DbSet<PricingImport> PricingImports => Set<PricingImport>();
 
     /// <summary>Numbers for readable ids. Sample records occupy the values below each start.</summary>
     public static readonly (string Name, long Start)[] Sequences =
     [
         ("property_number", 246), ("request_number", 87), ("service_number", 19),
-        ("report_number", 1), ("template_number", 1), ("title_number", 1), ("room_number", 1), ("file_number", 1), ("legal_number", 1), ("assessment_number", 1), ("project_number", 1), ("patta_number", 1), ("partner_number", 127), ("project_file_number", 1), ("competitor_number", 1),
+        ("report_number", 1), ("template_number", 1), ("title_number", 1), ("room_number", 1), ("file_number", 1), ("legal_number", 1), ("assessment_number", 1), ("project_number", 1), ("patta_number", 1), ("partner_number", 127), ("project_file_number", 1), ("competitor_number", 1), ("pricing_number", 1), ("pricing_import_number", 1),
     ];
 
     public async Task<long> Next(string sequence) =>
@@ -336,6 +340,27 @@ public class AppDb(DbContextOptions<AppDb> options, CurrentTenant tenant) : Iden
             e.Property(x => x.Data).HasColumnType("jsonb");
             e.Property<string>("TenantId");
             e.HasIndex("TenantId", nameof(CompetitorRecord.NameKey)).IsUnique();
+        });
+
+        model.Entity<PricingRequest>(e =>
+        {
+            e.ToTable("pricing_requests");
+            e.Property(x => x.Raw).HasColumnType("jsonb");
+            e.Property(x => x.Version).IsRowVersion();
+            e.Property<string>("TenantId");
+            e.HasIndex("TenantId", nameof(PricingRequest.ReceivedOn));
+            e.HasIndex("TenantId", nameof(PricingRequest.LandHead));
+            e.HasIndex("TenantId", nameof(PricingRequest.Evaluator));
+            e.HasIndex("TenantId", nameof(PricingRequest.ImportKey)).IsUnique().HasFilter("\"ImportKey\" <> ''");
+        });
+        model.Entity<PricingSetting>(e => { e.ToTable("pricing_settings"); e.Property<string>("TenantId"); e.HasKey("TenantId", nameof(PricingSetting.Key)); e.Property(x => x.Data).HasColumnType("jsonb"); });
+        model.Entity<PricingImport>(e => { e.ToTable("pricing_imports"); e.Property(x => x.Summary).HasColumnType("jsonb"); });
+        model.Entity<PricingLog>(e =>
+        {
+            e.ToTable("pricing_log");
+            e.HasKey(x => x.Seq);
+            e.HasIndex(x => new { x.RequestId, x.Seq });
+            e.HasOne<PricingRequest>().WithMany().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Restrict);
         });
 
         model.Entity<DataRoom>(e =>

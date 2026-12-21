@@ -84,6 +84,16 @@ export function sqliteStore(file) {
     // Competing projects, each with its surveys, kept whole.
     competitors: () => db.prepare("SELECT data FROM competitors ORDER BY id").all().map(parse),
     saveCompetitor: c => { db.prepare("INSERT INTO competitors (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data").run(c.id, JSON.stringify(c)); },
+    pricingRequests: () => db.prepare("SELECT data FROM pricing_requests ORDER BY id").all().map(parse),
+    savePricingRequest: (r, entry) => {
+      db.prepare("INSERT INTO pricing_requests (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data").run(r.id, JSON.stringify(r));
+      if (entry) db.prepare("INSERT INTO pricing_log (request_id, data) VALUES (?, ?)").run(entry.requestId, JSON.stringify(entry));
+    },
+    pricingLog: id => db.prepare("SELECT data FROM pricing_log WHERE request_id = ? ORDER BY seq").all(id).map(parse),
+    pricingSettings: tenant => { const row = db.prepare("SELECT data FROM pricing_settings WHERE tenant = ?").get(tenant); return row ? parse(row) : null; },
+    savePricingSettings: (tenant, s) => { db.prepare("INSERT INTO pricing_settings (tenant, data) VALUES (?, ?) ON CONFLICT (tenant) DO UPDATE SET data = excluded.data").run(tenant, JSON.stringify(s)); },
+    pricingImports: () => db.prepare("SELECT data FROM pricing_imports ORDER BY id").all().map(parse),
+    savePricingImport: b => { db.prepare("INSERT INTO pricing_imports (id, data) VALUES (?, ?)").run(b.id, JSON.stringify(b)); },
     // Photos from site visits: the file once, never replaced.
     photo: id => { const r = db.prepare("SELECT data, content FROM field_photos WHERE id = ?").get(id); return r ? { meta: JSON.parse(r.data), content: Buffer.from(r.content) } : null; },
     savePhoto: (meta, content) => { db.prepare("INSERT INTO field_photos (id, project_id, visit_id, data, content) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING").run(meta.id, meta.projectId, meta.visitId, JSON.stringify(meta), content); },

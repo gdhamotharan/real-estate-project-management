@@ -291,3 +291,75 @@ public class CompetitorRecord
     public string Data { get; set; } = "{}";
     public DateTime UpdatedAt { get; set; }
 }
+
+/// <summary>
+/// A land parcel sent by a land head to the pricing team, and what came back: evaluator, visit, recommendation, price,
+/// dates. Its turnaround and outcome are worked out (Services/PricingRules.cs), never typed. Never deleted.
+/// A row brought in from the team's workbook keeps its key, the cells it came from and the problems found in it.
+/// </summary>
+public class PricingRequest
+{
+    public string Id { get; set; } = "";
+    public string Land { get; set; } = "";
+    public string Location { get; set; } = "";
+    /// <summary>"latitude,longitude", or empty.</summary>
+    public string Coordinates { get; set; } = "";
+    public double? ExtentAcres { get; set; }
+    public string ExtentText { get; set; } = "";
+    public string RoadWidth { get; set; } = "";
+    public string DealType { get; set; } = "";
+    public string Product { get; set; } = "";
+    /// <summary>The recommended first-year base price, rupees a square foot.</summary>
+    public double? Price { get; set; }
+    /// <summary>A price the workbook held as words or several figures, for a person to read.</summary>
+    public string PriceText { get; set; } = "";
+    public string LandHead { get; set; } = "";
+    public string Evaluator { get; set; } = "";
+    public string VisitStatus { get; set; } = "Not specified";
+    public string Recommendation { get; set; } = "";
+    public string ReceivedOn { get; set; } = "";
+    public string RevertOn { get; set; } = "";
+    public string QueryReplyOn { get; set; } = "";
+    public string Comments { get; set; } = "";
+    public string Source { get; set; } = "";
+    public List<string> Problems { get; set; } = [];
+    public string ImportKey { get; set; } = "";
+    public string ImportSig { get; set; } = "";
+    public string Raw { get; set; } = "{}";
+    public DateTime? ImportedAt { get; set; }
+    public DateTime? EditedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public string CreatedBy { get; set; } = "";
+    public uint Version { get; set; }
+}
+
+/// <summary>What happened to a pricing request, newest last. Added to and never changed.</summary>
+public class PricingLog
+{
+    public long Seq { get; set; }
+    public string RequestId { get; set; } = "";
+    public DateTime At { get; set; }
+    public string Actor { get; set; } = "";
+    public string Action { get; set; } = "";
+    public string Detail { get; set; } = "";
+}
+
+/// <summary>A setting of the pricing desk for an organization, as JSON (key "statusMap": recommendation wording → status).</summary>
+public class PricingSetting
+{
+    public string Key { get; set; } = "";
+    public string Data { get; set; } = "{}";
+    public string ChangedBy { get; set; } = "";
+    public DateTime ChangedAt { get; set; }
+}
+
+/// <summary>One import of the team's workbook: when, by whom, from which file, and what happened to its rows. Kept.</summary>
+public class PricingImport
+{
+    public string Id { get; set; } = "";
+    public DateTime At { get; set; }
+    public string By { get; set; } = "";
+    public string Source { get; set; } = "";
+    public int Rows { get; set; }
+    public string Summary { get; set; } = "{}";
+}

@@ -130,6 +130,12 @@ Also: approval routes with delegation, people limited to chosen parcels, parcel 
 
 Code: `server/plan/` (mock API) and `Services/Plan/`, `Controllers/PlanController*.cs` in the .NET API, which keep the same rules and send the same JSON. The .NET API stores a plan in `project_plans` (JSON) with its history in `plan_log` (migration `ProjectPlans`; the history cannot be changed). Screens: `src/pages/plan/`. Tests: `test/plan.test.js`.
 
+## Pricing desk (`/pricing`)
+
+The register of the market intelligence and pricing team, as in their Bangalore Pricing Tracker: land parcels sent by land heads for pricing (land, extent, road width, deal type, coordinates, proposed product), the evaluator, site visit, recommendation (kept as written) and its status, the recommended first-year base price, and the request, revert and query-reply dates, with every change kept. Turnaround is worked out as the tracker does: working days from the request (or the query reply) to the revert, minus one, without Sundays and the organization's holidays; buckets up to 4, 5–7 and more than 7 days. The dashboard has the tracker's figures, a month-wise trend and tables by evaluator and land head. An administrator maps each recommendation wording to one of five statuses.
+
+Import: `python tools/import-pricing-tracker.py "<tracker>.xlsx" --post http://127.0.0.1:5080/api --email <admin e-mail>` brings in the DATA sheet and the non-working days of the Holidays sheet. Each row's problems are listed on it, nothing is dropped, a second import changes only rows not edited in the app, and every import is recorded. Rules: `server/pricing.js`, `Services/PricingRules.cs`; routes: `server/pricingDesk.js`, `Controllers/PricingController.cs`; tests: `test/pricing.test.js`, `PricingRulesTests.cs`.
+
 ## Market (`/market`)
 
 Competing projects, held once for the organization, each with dated surveys: units launched and sold, price quoted and after bargaining, charges, car park, GST and stage. Sold share, sales a month, density and the all-in price a square foot are worked out from what was entered. The page shows medians by product, a list with filters and CSV, each project's survey history and price trend, and forms to add a project or survey. Each parcel has a **Pricing** tab: the first-year base price recommended for each product, every revision kept with its basis and the comparable projects used, beside the projects within 15 km and of the project's micro-market.

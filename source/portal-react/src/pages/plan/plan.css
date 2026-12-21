@@ -136,3 +136,10 @@ table.heat td.leave{outline:2px dashed #6b46c1;outline-offset:-3px}
 tr.grouprow th{background:#eef2fb;text-align:left;font-size:14px;text-transform:none;letter-spacing:0}
 .routes>div{border-top:1px solid var(--line);padding-top:4px}.routes h3{margin:10px 0 6px}
 .visitthumbs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.visitthumbs a,.visitthumbs .pending{display:grid;gap:2px;width:96px;font-size:12px;text-align:center}.visitthumbs img{width:96px;height:72px;object-fit:cover;border-radius:6px}.visitthumbs .pending{height:72px;place-content:center;border:1px dashed #b9c3dc;border-radius:6px;color:#4a5165}
+
+/* Pricing desk */
+.tat-buckets{display:grid;gap:6px;margin-top:12px}.tat-buckets>div{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 3em;gap:10px;align-items:center}
+.tat-buckets i{height:12px;background:#eef2f7;border-radius:6px;overflow:hidden}.tat-buckets i b{display:block;height:100%}
+.tat-buckets b.green{background:#1d8a5a}.tat-buckets b.amber{background:#d98a00}.tat-buckets b.red{background:#c0392b}.tat-buckets em{font-style:normal;font-weight:700;text-align:right}
+.warn-text{color:#a65f00;font-weight:600}tr.clickable{cursor:pointer}label.inline{display:inline-flex;gap:6px;align-items:center}
+.searchrow.filters.wrap{flex-wrap:wrap}.searchrow.filters.wrap>*{flex:1 1 180px;min-width:0}.searchrow.filters.wrap label.inline{flex:1 1 230px}.searchrow.filters.wrap label.inline input{min-width:0;flex:1}
