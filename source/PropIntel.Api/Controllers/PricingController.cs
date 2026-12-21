@@ -47,6 +47,25 @@ public partial class PricingController(AppDb db, FileStore files) : ApiControlle
         };
     }
 
+    /// <summary>Survey numbers on record, per parcel and per land (opportunity); a dropped parcel does not count.</summary>
+    internal static async Task<(Dictionary<string, int> ByParcel, Dictionary<string, int> ByLand)> SurveyCounts(AppDb db)
+    {
+        var parcels = await db.LandParcels.AsNoTracking().Where(p => p.Status != "Dropped").Select(p => new { p.Id, p.OpportunityId }).ToListAsync();
+        var numbers = await db.SurveyNumbers.AsNoTracking().GroupBy(s => s.ParcelId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count);
+        var byParcel = parcels.ToDictionary(p => p.Id, p => numbers.GetValueOrDefault(p.Id));
+        var byLand = parcels.Where(p => p.OpportunityId.Length > 0).GroupBy(p => p.OpportunityId).ToDictionary(g => g.Key, g => g.Sum(p => byParcel[p.Id]));
+        return (byParcel, byLand);
+    }
+
+    /// <summary>A request with the survey numbers behind it: of the parcels it names, else of its land. With none, its price
+    /// is indicative (early pricing on a name, a place and a rough extent). As withSurveys in server/landRegister.js.</summary>
+    internal static Dictionary<string, object?> WithSurveys(Dictionary<string, object?> o, PricingRequest r, (Dictionary<string, int> ByParcel, Dictionary<string, int> ByLand) c)
+    {
+        var n = r.ParcelIds.Count > 0 ? r.ParcelIds.Sum(id => c.ByParcel.GetValueOrDefault(id)) : c.ByLand.GetValueOrDefault(r.OpportunityId ?? "");
+        o["surveys"] = n; o["indicative"] = n == 0;
+        return o;
+    }
+
     /// <summary>Requests waiting for the signed-in person, as items of My Work (same shape as the mock's pricingWork).</summary>
     internal async Task<List<System.Text.Json.Nodes.JsonObject>> Work()
     {
@@ -86,10 +105,10 @@ public partial class PricingController(AppDb db, FileStore files) : ApiControlle
 
     /// <summary>The register and its dashboard; the period is by request date, as in the workbook's DASHBOARD sheet.</summary>
     [HttpGet("pricing-desk")]
-    public async Task<IActionResult> List(string? from, string? to, string? landHead, string? evaluator, string? deal, string? visit, string? outcome, string? q)
+    public async Task<IActionResult> List(string? from, string? to, string? landHead, string? evaluator, string? deal, string? visit, string? outcome, string? q, string? surveys = null)
     {
-        var (off, map) = (await Holidays(), await Map());
-        var rows = (await Db.PricingRequests.AsNoTracking().ToListAsync()).Select(r => Out(r, off, map)).ToList();
+        var (off, map, counts) = (await Holidays(), await Map(), await SurveyCounts(Db));
+        var rows = (await Db.PricingRequests.AsNoTracking().ToListAsync()).Select(r => WithSurveys(Out(r, off, map), r, counts)).ToList();
         string S(Dictionary<string, object?> r, string k) => r[k] as string ?? "";
         (from, to) = (Clean(from, 10), Clean(to, 10));
         var words = Clean(q, 100).ToLowerInvariant();
@@ -97,13 +116,17 @@ public partial class PricingController(AppDb db, FileStore files) : ApiControlle
             && (string.IsNullOrEmpty(deal) || S(r, "dealType") == deal) && (string.IsNullOrEmpty(visit) || S(r, "visitStatus") == visit);
         bool InPeriod(Dictionary<string, object?> r) => (from.Length == 0 || (S(r, "receivedOn").Length > 0 && string.CompareOrdinal(S(r, "receivedOn"), from) >= 0)) && (to.Length == 0 || (S(r, "receivedOn").Length > 0 && string.CompareOrdinal(S(r, "receivedOn"), to) <= 0));
         var period = rows.Where(r => Fits(r) && InPeriod(r)).ToList();
-        var items = period.Where(r => (string.IsNullOrEmpty(outcome) || S(r, "outcome") == outcome) && (words.Length == 0 || $"{S(r, "id")} {S(r, "land")} {S(r, "location")} {S(r, "landHead")} {S(r, "evaluator")}".ToLowerInvariant().Contains(words)))
+        var items = period.Where(r => (string.IsNullOrEmpty(outcome) || S(r, "outcome") == outcome) && (surveys != "none" || (bool)r["indicative"]!) && (words.Length == 0 || $"{S(r, "id")} {S(r, "land")} {S(r, "location")} {S(r, "landHead")} {S(r, "evaluator")}".ToLowerInvariant().Contains(words)))
             .OrderByDescending(r => S(r, "receivedOn"), StringComparer.Ordinal).ThenByDescending(r => S(r, "id"), StringComparer.Ordinal).ToList();
         List<string> Values(string k) => [.. rows.Select(r => S(r, k)).Where(v => v.Length > 0).Distinct().Order(StringComparer.Ordinal)];
         var forSummary = period.Select(r => new Dictionary<string, object?>(r) { ["evaluator"] = S(r, "evaluator") is { Length: > 0 } e ? e : "Unassigned" }).ToList();
+        // Early pricing with no survey numbers on record is indicative: counted, so land heads know which lands to complete.
+        var summary = Summary(forSummary);
+        summary["withoutSurveys"] = period.Count(r => (bool)r["indicative"]!);
+        summary["sharedWithoutSurveys"] = period.Count(r => (bool)r["indicative"]! && S(r, "outcome") == "Pricing shared");
         return Ok(new
         {
-            items, summary = Summary(forSummary), landHeads = Values("landHead"), evaluators = Values("evaluator").Append("Unassigned").Distinct(), dealTypes = Values("dealType"),
+            items, summary, landHeads = Values("landHead"), evaluators = Values("evaluator").Append("Unassigned").Distinct(), dealTypes = Values("dealType"),
             outcomes = Outcomes, recommendations = Recommendations, visitStates = VisitStates, problems = rows.Count(r => ((List<string>)r["problems"]!).Count > 0), canAdmin = User.IsInRole(Roles.Administrator),
         });
     }
@@ -112,7 +135,7 @@ public partial class PricingController(AppDb db, FileStore files) : ApiControlle
     public async Task<IActionResult> One(string id)
     {
         if (await Db.PricingRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id) is not { } r) return Fail(404, "Request not found");
-        var o = Out(r, await Holidays(), await Map());
+        var o = WithSurveys(Out(r, await Holidays(), await Map()), r, await SurveyCounts(Db));
         // The parcels it covered, and those of its opportunity it could name; its queries, oldest first.
         var opp = r.OpportunityId ?? "";
         var near = await Db.LandParcels.AsNoTracking().Where(p => r.ParcelIds.Contains(p.Id) || (opp != "" && p.OpportunityId == opp)).OrderBy(p => p.Id).ToListAsync();

@@ -72,7 +72,10 @@ test("a survey-number record names the parcel of the land it belongs to", async 
 
 test("a project and its land are one record: the project names its land in the list, on its page and in its plan", async () => {
   await post("/people", { name: "Unify Manager", account: true });
-  const [, o] = await post("/opportunities", { name: "Unified land", manager: "Unify Manager", status: "Acquired" });
+  const [, o] = await post("/opportunities", { name: "Unified land", manager: "Unify Manager" });
+  const [, up] = await post(`/opportunities/${o.id}/parcels`, { name: "Unified block", claimed: 43560 });
+  await post(`/land-parcels/${up.id}/surveys`, { number: "77", extent: 43560 });
+  await post("/opportunities", { id: o.id, status: "Acquired" });
   const [pc, made] = await post(`/opportunities/${o.id}/project`, {});
   assert.equal(pc, 201, made.error);
   const mine = { id: o.id, name: "Unified land" };

@@ -40,6 +40,14 @@ public partial class PricingController
     private async Task<List<PricingPhoto>> PhotosOf(string id) => await Db.PricingPhotos.AsNoTracking().Where(p => p.RequestId == id).OrderBy(p => p.At).ToListAsync();
 
     /// <summary>What the report shows: the same fields, names and order as the mock's reportData.</summary>
+    /// <summary>The report says whether its price is indicative (no survey numbers on record), kept with an issued version.</summary>
+    private async Task<JsonObject> Noted(JsonObject data, PricingRequest r)
+    {
+        var n = (int)WithSurveys([], r, await SurveyCounts(Db))["surveys"]!;
+        data["surveys"] = n; data["indicative"] = n == 0;
+        return data;
+    }
+
     private static JsonObject ReportData(PricingRequest r, List<(Market.Competitor C, double? Km)> comps, List<PricingPhoto> photos)
     {
         var cfg = Config(r);
@@ -94,7 +102,7 @@ public partial class PricingController
         foreach (var (k, v) in cfg) config[k] = v?.DeepClone();
         return Ok(new
         {
-            preview = ReportData(r, comps, photos), config, photoLabels = PhotoLabels, photos = photos.Select(PhotoOut), candidates,
+            preview = await Noted(ReportData(r, comps, photos), r), config, photoLabels = PhotoLabels, photos = photos.Select(PhotoOut), candidates,
             withoutLocation = comps.Count(x => x.Km is null), siteHasLocation = Pin(r) is not null,
             versions = await Db.PricingReports.AsNoTracking().Where(v => v.RequestId == id).OrderBy(v => v.Version).Select(v => new { version = v.Version, at = v.At, by = v.By }).ToListAsync(),
         });
@@ -139,7 +147,7 @@ public partial class PricingController
         await using var tx = await Db.Database.BeginTransactionAsync();
         await Db.Lock($"pricing-report:{id}");
         if (await Db.PricingRequests.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id) is not { } r) return Fail(404, "Request not found");
-        var data = ReportData(r, await CompetitorsFrom(r), await PhotosOf(id));
+        var data = await Noted(ReportData(r, await CompetitorsFrom(r), await PhotosOf(id)), r);
         if (data["competitors"]!.AsArray().Count == 0) return Fail(400, "Choose the competing projects first");
         var version = await Db.PricingReports.CountAsync(v => v.RequestId == id) + 1;
         Db.PricingReports.Add(new PricingReport { RequestId = id, Version = version, At = DateTime.UtcNow, By = Actor, Data = data.ToJsonString() });

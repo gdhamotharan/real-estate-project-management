@@ -28,7 +28,8 @@ export default function PricingReport() {
   return <div className="rp">
     <div className="rp-bar"><b>{d.title}</b><span>{stamp}</span><button type="button" onClick={() => window.print()}>Print or save as PDF</button></div>
 
-    <section className="rp-slide rp-cover"><div><h1>{d.title.toUpperCase()}</h1><h2>{(acres(d) || "").toUpperCase()}</h2>{d.mapLink && <a href={d.mapLink}>{d.mapLink}</a>}</div>
+    <section className="rp-slide rp-cover"><div><h1>{d.title.toUpperCase()}</h1><h2>{(acres(d) || "").toUpperCase()}</h2>{d.mapLink && <a href={d.mapLink}>{d.mapLink}</a>}
+        {d.indicative && <p className="rp-indicative">INDICATIVE PRICING: no survey numbers were on record for this land when this assessment was made.</p>}</div>
       <div className="rp-band"><b>{d.team.toUpperCase()}</b></div><Foot n={++page} /></section>
 
     <section className="rp-slide"><div className="rp-site">

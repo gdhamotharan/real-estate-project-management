@@ -245,3 +245,50 @@ main.main:focus { outline: none; }
 /* A table kept on screen while the next one loads. */
 .dimmed{opacity:.55;transition:opacity .15s}
 details.hint>summary{cursor:pointer}
+
+/* Dashboard charts (pages/DashCharts.jsx): the validated categorical order for outcomes, one blue ramp for order. */
+:root{--viz-1:#257de0;--viz-2:#f47230;--viz-3:#00b894;--viz-4:#f2a600;--viz-5:#ee7fac;--viz-track:#eef1f6;--viz-grid:#e7e7e7;--viz-ink:#191919;--viz-muted:#666}
+.viz{position:relative}
+.viz-mark,.viz [tabindex]{cursor:default;outline:none}
+.viz [tabindex]:focus-visible{outline:2px solid var(--viz-1);outline-offset:2px}
+.viz-tip{position:absolute;z-index:5;pointer-events:none;background:#fff;border:1px solid rgba(11,11,11,.12);box-shadow:0 6px 18px rgba(20,30,60,.14);border-radius:8px;padding:7px 10px;font-size:12.5px;color:var(--viz-ink);display:flex;flex-direction:column;gap:2px;white-space:nowrap}
+.viz-tip b{font-size:13px}
+.viz-legend{list-style:none;display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0 0;padding:0;font-size:12.5px;color:var(--viz-muted)}
+.viz-legend li{display:flex;align-items:center;gap:6px}
+.viz-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.viz-legend b{color:var(--viz-ink);font-variant-numeric:tabular-nums}
+.viz-donut{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.viz-donut svg{width:190px;height:190px;flex:none}
+.viz-donut .viz-legend{flex-direction:column;margin:0;gap:9px;font-size:13.5px}
+.viz-donut .viz-legend b{margin-left:auto;padding-left:14px}
+.viz-donut .viz-legend li{min-width:190px}
+.viz-hero{font-size:30px;font-weight:700;fill:var(--viz-ink)}
+.viz-sub{font-size:12px;fill:var(--viz-muted)}
+.viz-cols{position:relative;display:flex;align-items:flex-end;gap:6px;margin:8px 0 34px 30px}
+.viz-grid{position:absolute;inset:0;pointer-events:none}
+.viz-grid span{position:absolute;left:0;right:0;border-top:1px solid var(--viz-grid)}
+.viz-grid span:first-child{border-top-color:#c2c2c2}
+.viz-grid em{position:absolute;left:-30px;top:-8px;font-style:normal;font-size:11px;color:var(--viz-muted);width:24px;text-align:right;font-variant-numeric:tabular-nums}
+.viz-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;min-width:0}
+.viz-col small{position:absolute;top:100%;margin-top:5px;font-size:11px;color:var(--viz-muted);text-align:center;line-height:1.15}
+.viz-col:hover .viz-stack,.viz-col:focus .viz-stack{filter:brightness(1.07);box-shadow:0 0 0 2px #fff,0 0 0 3px #c9d6ea}
+.viz-stack{display:flex;flex-direction:column-reverse;gap:2px;width:min(36px,80%);border-radius:4px 4px 0 0;overflow:hidden}
+.viz-stack i{display:block;min-height:2px}
+.viz-stack.h{flex-direction:row;height:16px;width:auto;border-radius:0 4px 4px 0;min-width:3px}
+.viz-stack.h i{min-height:0;min-width:2px}
+.viz-rows{display:flex;flex-direction:column;gap:10px}
+.viz-row{display:grid;grid-template-columns:minmax(90px,150px) 1fr 44px;align-items:center;gap:10px;font-size:13.5px}
+.viz-row:has(.viz-extra){grid-template-columns:minmax(90px,150px) 1fr 44px 112px}
+.viz-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--viz-ink)}
+.viz-track{display:flex}
+.viz-num{text-align:right;font-variant-numeric:tabular-nums}
+.viz-extra{color:var(--viz-muted);font-size:12px;white-space:nowrap}
+.viz-buckets{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:end;padding-top:6px}
+.viz-bucket{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.viz-bucket b{font-size:18px;font-variant-numeric:tabular-nums}
+.viz-bucket b small{font-size:12px;font-weight:400;color:var(--viz-muted)}
+.viz-bucket>small{font-size:12.5px;color:var(--viz-muted)}
+.viz-bar-v{height:120px;width:56px;display:flex;align-items:flex-end;border-bottom:1px solid #c2c2c2}
+.viz-bar-v i{width:100%;border-radius:4px 4px 0 0;display:block}
+.viz-bucket:hover .viz-bar-v i,.viz-bucket:focus .viz-bar-v i{filter:brightness(1.1)}
+.viz-row .viz-stack.h:hover,.viz-row .viz-stack.h:focus{filter:brightness(1.07)}

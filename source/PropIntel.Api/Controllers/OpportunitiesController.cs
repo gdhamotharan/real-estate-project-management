@@ -102,6 +102,10 @@ public class OpportunitiesController(AppDb db, FileStore files) : ApiControllerB
         var isNew = o is null; o ??= new LandOpportunity();
         var before = Snap(o);
         if (Read(body, o) is { Length: > 0 } error) return Fail(400, error);
+        // A land is approved for pursuit (or taken further) only with its survey numbers on record: the acquisition project
+        // has to know exactly what it is buying. Early pricing needs none; this step does.
+        if (Pursued.Contains(o.Status) && (isNew || !Pursued.Contains(before["Status"])) && (isNew || !await HasSurveys(o.Id)))
+            return Fail(400, "Record the land's survey numbers first: a land is approved for pursuit only with its survey numbers on record");
         if (isNew)
         {
             (o.Id, o.CreatedAt, o.CreatedBy) = ($"OPP-{await Db.Next("opportunity_number"):00000}", DateTime.UtcNow, Actor);
@@ -120,6 +124,9 @@ public class OpportunitiesController(AppDb db, FileStore files) : ApiControllerB
         var outBody = new Dictionary<string, object?>(JsonSerializer.SerializeToElement(Out(o)).EnumerateObject().ToDictionary(p => p.Name, p => (object?)p.Value)) { ["duplicates"] = dups };
         return isNew ? Created201(outBody) : Ok(outBody);
     }
+
+    private Task<bool> HasSurveys(string id) =>
+        Db.SurveyNumbers.AsNoTracking().AnyAsync(s => Db.LandParcels.Any(p => p.Id == s.ParcelId && p.OpportunityId == id && p.Status != "Dropped"));
 
     [HttpPost("opportunities/{id}/brokers")]
     public async Task<IActionResult> AddBroker(string id, [FromBody] JsonElement body)

@@ -2,7 +2,8 @@
 // a project is made from an opportunity once it is approved for pursuit. Opportunities and their history are never deleted.
 // The .NET API has the same routes in Controllers/OpportunitiesController.cs. This file also runs in the browser.
 import { inTenant, owned } from "./tenants.js";
-import { duplicatesOf, landPortfolio, opportunityFromRequest, opportunityStates, priorities, projectReady, readOpportunity, sources } from "./opportunities.js";
+import { duplicatesOf, landPortfolio, opportunityFromRequest, opportunityStates, priorities, projectReady, pursued, readOpportunity, sources } from "./opportunities.js";
+import { surveyCounts, withSurveys } from "./landRegister.js";
 
 const text = (v, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
@@ -23,7 +24,8 @@ export function opportunityRoutes(app, store, projects, { measure = r => r, regi
   const actor = v => v.name || "Administrator";
   const nextId = () => `OPP-${String(Math.max(0, ...store.opportunities().map(o => Number(o.id.slice(4)) || 0)) + 1).padStart(5, "0")}`;
   const entry = (o, who, action, detail = "") => ({ opportunityId: o.id, at: new Date().toISOString(), actor: who, action, detail: String(detail).slice(0, 500) });
-  const evaluations = id => store.pricingRequests().filter(inTenant).filter(r => r.opportunityId === id).map(measure);
+  const counts = () => surveyCounts(store.landParcels().filter(inTenant));
+  const evaluations = id => { const c = counts(); return store.pricingRequests().filter(inTenant).filter(r => r.opportunityId === id).map(r => withSurveys(measure(r), c)); };
 
   app.get("/api/opportunities", (req, res) => {
     const q = req.query, words = text(q.q, 100).toLowerCase(), lands = all();
@@ -58,6 +60,10 @@ export function opportunityRoutes(app, store, projects, { measure = r => r, regi
     if (body.id && !existing) return fail(res, 404, "Opportunity not found");
     const { opportunity, error } = readOpportunity(body, existing);
     if (error) return fail(res, 400, error);
+    // A land is approved for pursuit (or taken further) only with its survey numbers on record: the acquisition project
+    // has to know exactly what it is buying. Early pricing needs none; this step does.
+    if (pursued.includes(opportunity.status) && !pursued.includes(existing?.status) && !(existing && counts().byLand.get(existing.id)))
+      return fail(res, 400, "Record the land's survey numbers first: a land is approved for pursuit only with its survey numbers on record");
     const now = new Date().toISOString();
     let action = "Opportunity recorded", detail = opportunity.name;
     if (existing) {

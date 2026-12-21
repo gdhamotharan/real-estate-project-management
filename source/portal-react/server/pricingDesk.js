@@ -6,6 +6,7 @@ import { today } from "./clock.js";
 import { answerQuery, defaultMap, deskSummary, key, measureRequest, pricingWork, raiseQuery, outcomes, photoLabels, readRequest, recommendations, reportData, visitStates } from "./pricing.js";
 import { competitorOut } from "./market.js";
 import { linkRequests } from "./opportunityRoutes.js";
+import { surveyCounts, withSurveys } from "./landRegister.js";
 
 const text = (v, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const realDay = d => /^\d{4}-\d\d-\d\d$/.test(d);
@@ -26,14 +27,16 @@ export function pricingRoutes(app, store, projects, files = null) {
   // evaluator, deal type, visit status; plus outcome and words for the list.
   app.get("/api/pricing-desk", (req, res) => {
     const q = req.query, off = holidays(), m = map(), from = text(q.from, 10), to = text(q.to, 10), words = text(q.q, 100).toLowerCase();
-    const rows = all().map(r => measureRequest(r, off, m));
+    const counts = surveyCounts(store.landParcels().filter(inTenant)), rows = all().map(r => withSurveys(measureRequest(r, off, m), counts));
     const fits = r => (!q.landHead || r.landHead === q.landHead) && (!q.evaluator || (r.evaluator || "Unassigned") === q.evaluator) && (!q.deal || r.dealType === q.deal) && (!q.visit || r.visitStatus === q.visit);
     const inPeriod = r => (!from || (r.receivedOn && r.receivedOn >= from)) && (!to || (r.receivedOn && r.receivedOn <= to));
     const period = rows.filter(r => fits(r) && inPeriod(r));
-    const items = period.filter(r => (!q.outcome || r.outcome === q.outcome) && (!words || `${r.id} ${r.land} ${r.location} ${r.landHead} ${r.evaluator}`.toLowerCase().includes(words)))
+    const items = period.filter(r => (!q.outcome || r.outcome === q.outcome) && (q.surveys !== "none" || r.indicative) && (!words || `${r.id} ${r.land} ${r.location} ${r.landHead} ${r.evaluator}`.toLowerCase().includes(words)))
       .sort((a, b) => ((b.receivedOn || "") < (a.receivedOn || "") ? -1 : (b.receivedOn || "") > (a.receivedOn || "") ? 1 : a.id < b.id ? 1 : -1));
     const values = k => [...new Set(rows.map(r => r[k]).filter(Boolean))].sort();
-    res.json({ items, summary: deskSummary(period.map(r => ({ ...r, evaluator: r.evaluator || "Unassigned" }))), landHeads: values("landHead"), evaluators: [...new Set([...values("evaluator"), "Unassigned"])], dealTypes: values("dealType"), outcomes, recommendations, visitStates, problems: rows.filter(r => r.problems?.length).length, canAdmin: viewer(req).admin });
+    // Early pricing with no survey numbers on record is indicative: counted, so land heads know which lands to complete.
+    const summary = { ...deskSummary(period.map(r => ({ ...r, evaluator: r.evaluator || "Unassigned" }))), withoutSurveys: period.filter(r => r.indicative).length, sharedWithoutSurveys: period.filter(r => r.indicative && r.outcome === "Pricing shared").length };
+    res.json({ items, summary, landHeads: values("landHead"), evaluators: [...new Set([...values("evaluator"), "Unassigned"])], dealTypes: values("dealType"), outcomes, recommendations, visitStates, problems: rows.filter(r => r.problems?.length).length, canAdmin: viewer(req).admin });
   });
 
   app.get("/api/pricing-desk/:id", (req, res, next) => {
@@ -42,7 +45,7 @@ export function pricingRoutes(app, store, projects, files = null) {
     if (!r) return fail(res, 404, "Request not found");
     // The parcels it covered, and those of its opportunity it could name; its queries, oldest first.
     const parcels = store.landParcels().filter(inTenant), named = r.parcelIds ?? [];
-    res.json({ ...measureRequest(r, holidays(), map()), queries: r.queries ?? [], parcelIds: named, parcels: parcels.filter(x => named.includes(x.id)).map(x => ({ id: x.id, name: x.name, opportunityId: x.opportunityId })),
+    res.json({ ...withSurveys(measureRequest(r, holidays(), map()), surveyCounts(parcels)), queries: r.queries ?? [], parcelIds: named, parcels: parcels.filter(x => named.includes(x.id)).map(x => ({ id: x.id, name: x.name, opportunityId: x.opportunityId })),
       parcelChoices: r.opportunityId ? parcels.filter(x => x.opportunityId === r.opportunityId).map(x => ({ id: x.id, name: x.name })) : [], history: store.pricingLog(r.id).reverse() });
   });
 
@@ -146,7 +149,7 @@ export function pricingRoutes(app, store, projects, files = null) {
     const near = comps.filter(c => c.distanceKm !== null && c.distanceKm <= radius).sort((a, b) => a.distanceKm - b.distanceKm);
     const chosen = new Set(r.report?.competitorIds ?? []);
     res.json({
-      preview: reportData(r, comps, photosOf(r)), config: { competitorIds: [], resale: [], radius: 15, ...(r.report ?? {}) }, photoLabels, photos: photosOf(r),
+      preview: noted(reportData(r, comps, photosOf(r)), r), config: { competitorIds: [], resale: [], radius: 15, ...(r.report ?? {}) }, photoLabels, photos: photosOf(r),
       candidates: [...near, ...comps.filter(c => chosen.has(c.id) && !near.includes(c))].map(c => ({ id: c.id, name: c.name, developer: c.developer, type: c.type, microMarket: c.microMarket, distanceKm: c.distanceKm, surveyOn: c.latest?.on ?? "", allInPerSqft: c.latest?.allInPerSqft ?? null })),
       withoutLocation: comps.filter(c => c.distanceKm === null).length, siteHasLocation: !!pin(r),
       versions: store.pricingReports(r.id).map(v => ({ version: v.version, at: v.at, by: v.by })),
@@ -170,7 +173,7 @@ export function pricingRoutes(app, store, projects, files = null) {
   // Issuing freezes the report: its data is kept as version n, so it prints the same later whatever changes.
   app.post("/api/pricing-desk/:id/report/issue", (req, res) => {
     const r = findRequest(req, res); if (!r) return;
-    const v = viewer(req), data = reportData(r, competitorsFrom(r), photosOf(r));
+    const v = viewer(req), data = noted(reportData(r, competitorsFrom(r), photosOf(r)), r);
     if (!data.competitors.length) return fail(res, 400, "Choose the competing projects first");
     const version = store.pricingReports(r.id).length + 1, at = new Date().toISOString();
     store.savePricingReport(owned({ requestId: r.id, version, at, by: actor(v), data }));
@@ -207,6 +210,9 @@ export function pricingRoutes(app, store, projects, files = null) {
       res.setHeader("Content-Type", kept.meta.type); res.setHeader("Cache-Control", "private, max-age=86400"); res.send(kept.content);
     });
   }
+
+  // The report says whether its price is indicative (no survey numbers on record), kept with an issued version.
+  function noted(data, r) { const { surveys, indicative } = withSurveys(r, surveyCounts(store.landParcels().filter(inTenant))); return { ...data, surveys, indicative }; }
 
   // The opportunity routes show each request as an evaluation, with what is worked out from it.
   const measure = r => measureRequest(r, holidays(), map());

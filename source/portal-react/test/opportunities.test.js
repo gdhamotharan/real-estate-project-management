@@ -47,6 +47,12 @@ test("an opportunity is changed with history, gets brokers, and becomes a projec
   assert.ok(dup.duplicates.some(x => x.id === o.id), "a possible duplicate is shown, not refused");
   [code] = await post(`/opportunities/${o.id}/project`, {});
   assert.equal(code, 409, "not yet approved for pursuit");
+  let refused;
+  [code, refused] = await post("/opportunities", { id: o.id, status: "Approved for pursuit" });
+  assert.equal(code, 400, "no survey numbers on record yet");
+  assert.match(refused.error, /survey numbers/);
+  const [, parcel] = await post(`/opportunities/${o.id}/parcels`, { name: "Main block", claimed: 30 * 43560 });
+  await post(`/land-parcels/${parcel.id}/surveys`, { number: "12", extent: 30 * 43560 });
   [code] = await post("/opportunities", { id: o.id, status: "Approved for pursuit" });
   assert.equal(code, 200);
   [code] = await post(`/opportunities/${o.id}/brokers`, { name: "Sample Broker", firm: "Sample Realty", terms: "1% on registration" });
@@ -74,4 +80,21 @@ test("the dashboard counts each land once at its stage, in acres, and says how m
   const [code, board] = await get("/dashboard");
   assert.equal(code, 200);
   assert.equal(board.land.lands, board.land.stages.reduce((n, x) => n + x.lands, 0), "every land is in exactly one stage");
+});
+
+test("a price for land with no survey numbers on record is indicative, and counted on the dashboard", async () => {
+  const [, r] = await post("/pricing-desk", { land: "Indicative sample land", receivedOn: "2026-11-03", landHead: "Head I" });
+  let [, one] = await get(`/pricing-desk/${r.id}`);
+  assert.equal(one.indicative, true); assert.equal(one.surveys, 0);
+  let [, desk] = await get("/pricing-desk?surveys=none");
+  assert.ok(desk.items.some(x => x.id === r.id), "listed among those without survey numbers");
+  assert.ok(desk.summary.withoutSurveys >= 1);
+  const [, parcel] = await post(`/opportunities/${one.opportunityId}/parcels`, { name: "Block I", claimed: 43560 });
+  await post(`/land-parcels/${parcel.id}/surveys`, { number: "9", extent: 43560 });
+  [, one] = await get(`/pricing-desk/${r.id}`);
+  assert.equal(one.indicative, false); assert.equal(one.surveys, 1);
+  [, desk] = await get("/pricing-desk?surveys=none");
+  assert.ok(!desk.items.some(x => x.id === r.id));
+  const [, land] = await get(`/opportunities/${one.opportunityId}`);
+  assert.equal(land.evaluations[0].indicative, false);
 });

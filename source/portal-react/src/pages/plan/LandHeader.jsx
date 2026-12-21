@@ -45,7 +45,7 @@ export function LandHeader({ id, active, query = "", as = {} }) {
       {cell("Acquisition manager", o.manager)}
       {cell("Source", t(o.source), o.identifiedOn && `${t("Identified")} ${day(o.identifiedOn)}`)}
       {cell("Parcels", land ? land.parcels.length : "", land && `${surveys} ${t("survey numbers")} · ${land.summary.ownerCount} ${t("owners")}`)}
-      {cell("Latest pricing", latest ? t(latest.outcome) : t("Not sent"), latest && [latest.id, latest.price ? `₹${Math.round(latest.price).toLocaleString("en-IN")}` : ""].filter(Boolean).join(" · "))}
+      {cell("Latest pricing", latest ? t(latest.outcome) : t("Not sent"), latest && [latest.id, latest.price ? `₹${Math.round(latest.price).toLocaleString("en-IN")}` : "", latest.indicative ? t("Indicative: no survey numbers") : ""].filter(Boolean).join(" · "))}
     </div>
     {/* Other land records that may be this same land (same name and village, or close by on the map). One closed
         line on every tab, so the tab bar below never moves; the user opens it to check them. Nothing is merged. */}

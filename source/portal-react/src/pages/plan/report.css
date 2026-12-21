@@ -32,3 +32,4 @@
   .rp-slide{margin:0;box-shadow:none;page-break-after:always;break-after:page}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+.rp-indicative{margin:5mm 9mm 0;padding:3mm 5mm;border:1.5pt solid #b45f00;color:#8a4b00;font-weight:700;font-size:11pt;background:#fff7ea}

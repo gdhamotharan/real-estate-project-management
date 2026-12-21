@@ -104,3 +104,23 @@ export function assembly(parcels) {
     overlaps: overlaps(live.filter(p => p.boundary?.length >= 3).map(p => ({ id: p.id, name: p.name, boundary: p.boundary }))),
   };
 }
+
+// Survey numbers on record, per parcel and per land (opportunity); a dropped parcel does not count.
+export function surveyCounts(parcels) {
+  const byParcel = new Map(), byLand = new Map();
+  for (const p of parcels) {
+    if (p.status === "Dropped") continue;
+    const n = (p.surveys ?? []).length;
+    byParcel.set(p.id, n);
+    if (p.opportunityId) byLand.set(p.opportunityId, (byLand.get(p.opportunityId) ?? 0) + n);
+  }
+  return { byParcel, byLand };
+}
+
+/** A pricing request with the survey numbers behind it: of the parcels it names, else of its land. With none, its price
+ * is indicative (early pricing on a name, a place and a rough extent, as land heads bring land in). */
+export function withSurveys(r, counts) {
+  const named = r.parcelIds ?? [];
+  const surveys = named.length ? named.reduce((n, id) => n + (counts.byParcel.get(id) ?? 0), 0) : counts.byLand.get(r.opportunityId) ?? 0;
+  return { ...r, surveys, indicative: surveys === 0 };
+}

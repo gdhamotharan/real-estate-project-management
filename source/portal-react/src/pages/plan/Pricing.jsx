@@ -17,7 +17,7 @@ const monthName = m => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-GB",
 
 export function PricingDesk() {
   const t = useT(), { version, changed, toast } = useUi(), { signedIn } = useSession(), { actor, query, act } = useActor();
-  const [f, setF] = useState({ from: "", to: "", landHead: "", evaluator: "", deal: "", visit: "", outcome: "", q: "" }), [asked] = useSearchParams(), [open, setOpen] = useState(() => asked.get("request")), [view, setView] = useState("register");
+  const [asked] = useSearchParams(), [f, setF] = useState({ from: "", to: "", landHead: "", evaluator: "", deal: "", visit: "", outcome: "", q: "", surveys: asked.get("surveys") === "none" ? "none" : "" }), [open, setOpen] = useState(() => asked.get("request")), [view, setView] = useState("register");
   const path = `/pricing-desk${query ? `${query}&` : "?"}${new URLSearchParams(Object.entries(f).filter(([, v]) => v))}`;
   const { data, error } = useApi(path, version);
   if (!data) return <Loading error={error} />;
@@ -37,7 +37,9 @@ export function PricingDesk() {
         {select("evaluator", "Evaluator", data.evaluators, "All evaluators")}
         {select("deal", "Deal type", data.dealTypes, "All deal types")}
         {select("visit", "Visit", data.visitStates, "Visited or not")}
+        <select value={f.surveys} onChange={e => set("surveys", e.target.value)} aria-label={t("Survey numbers")}><option value="">{t("With or without survey numbers")}</option><option value="none">{t("No survey numbers (indicative)")}</option></select>
       </div>
+      {s.withoutSurveys > 0 && <p className="hint" role="note">{s.withoutSurveys} {t("lands in this period have no survey numbers on record, so their pricing is indicative")}{s.sharedWithoutSurveys ? ` (${s.sharedWithoutSurveys} ${t("with pricing shared")})` : ""}. {f.surveys !== "none" && <button type="button" className="linklike" onClick={() => set("surveys", "none")}>{t("Show them")}</button>}</p>}
       <Stats items={[["Parcels received", s.received, "In the period, by request date", "▤"], ["Pricing shared", s["Pricing shared"], `${s.withinSeven}% within 7 working days`, "✓"], ["Query", s.Query, "Waiting for the land team", "?"], ["Hold/Delete", s["Hold/Delete"], "Not taken further", "■"], ["In progress", s["In progress"], "Nothing sent back yet", "◷"], ["Average turnaround", s.averageTat, "Working days, pricing shared", "⌛"]]} />
       <div className="tat-buckets">{["Up to 4 days", "5 to 7 days", "More than 7 days"].map(b => {
         const n = s.buckets[b], all = Object.values(s.buckets).reduce((a, c) => a + c, 0);
@@ -60,7 +62,7 @@ export function PricingDesk() {
       <div className="tablewrap"><table className="compact">
         <thead><tr>{["Land", "Extent", "Deal", "Land head", "Evaluator", "Received", "Revert", "Turnaround", "Status", "Price"].map(h => <th key={h} scope="col">{t(h)}</th>)}</tr></thead>
         <tbody>{data.items.slice(0, 400).map(r => <tr key={r.id} className="clickable" onClick={() => setOpen(r.id)}>
-          <td><button type="button" className="linklike" onClick={e => { e.stopPropagation(); setOpen(r.id); }}>{r.land}</button><small className="block">{r.id}{r.problems?.length > 0 && <> · <span className="warn-text">{r.problems.length} {t("to check")}</span></>}</small></td>
+          <td><button type="button" className="linklike" onClick={e => { e.stopPropagation(); setOpen(r.id); }}>{r.land}</button><small className="block">{r.id}{r.indicative && <> · <span className="warn-text" title={t("Indicative: survey numbers not yet recorded")}>{t("Indicative")}</span></>}{r.problems?.length > 0 && <> · <span className="warn-text">{r.problems.length} {t("to check")}</span></>}</small></td>
           <td>{r.extentAcres !== null ? `${r.extentAcres} ac` : r.extentText}</td><td>{r.dealType}</td><td>{r.landHead}</td><td>{r.evaluator || <span className="statfoot">{t("Unassigned")}</span>}</td>
           <td className="nowrap">{day(r.receivedOn)}</td><td className="nowrap">{day(r.revertOn)}</td>
           <td>{r.tat !== null && r.tat >= 0 ? `${r.tat} ${t("days")}` : ""}{r.bucket && <> <Pill tone={bucketTone[r.bucket]}>{t(r.bucket)}</Pill></>}</td>

@@ -113,13 +113,13 @@ export function OpportunityWorkspace() {
   return <>
     {!signedIn && <ActingAs actor={actor} act={act} people={[]} />}
     {tab === "overview" && <Card><OpportunityForm o={o} t={t} statuses={data.statuses} priorities={data.priorities} sources={data.sources} query={query} />
-      {!data.project && !data.canMakeProject && <p className="statfoot mt">{t("The acquisition project can be started once the land is approved for pursuit.")}</p>}</Card>}
+      {!data.project && !data.canMakeProject && <p className="statfoot mt">{t("To approve the land for pursuit, first record its survey numbers on the Parcels tab. The acquisition project can then be started.")}</p>}</Card>}
     {tab === "visits" && <SiteVisits id={o.id} t={t} query={query} as={as} />}
     {tab === "land" && <OpportunityLand id={o.id} t={t} query={query} as={as} version={version} />}
     {tab === "pricing" && <Card title="Pricing evaluations" aside={<Link className="btn" to={`/land/pricing${query}`}>{t("Pricing register")}</Link>}>
       <p className="statfoot">{t("Each time the land is sent to the pricing team. Open one on the pricing desk to change it or issue its land assessment report.")}</p>
       {data.evaluations.map(r => <div className="listrow" key={r.id}><div><b>{r.id} · {r.land}</b><small>{t("Received")} {day(r.receivedOn)}{r.revertOn && ` · ${t("revert")} ${day(r.revertOn)}`}{r.tat !== null && r.tat >= 0 && ` · ${r.tat} ${t("working days")}`}{r.evaluator && ` · ${r.evaluator}`}</small>{r.outcome === "Query" && <small className="warn-text">{t("Query waiting for the land head's answer")}</small>}{r.parcelIds?.length > 0 && <small>{t("Parcels")}: {r.parcelIds.join(", ")}</small>}</div>
-        <div className="rowend"><Pill tone={outcomeTone[r.outcome]}>{t(r.outcome)}</Pill>{psf(r.price)}<a className="btn" href={`${import.meta.env.BASE_URL}pricing-report/${r.id}${query}`} target="_blank" rel="noopener noreferrer">{t("Report")}</a></div></div>)}
+        <div className="rowend"><Pill tone={outcomeTone[r.outcome]}>{t(r.outcome)}</Pill>{r.indicative && <Pill tone="amber">{t("Indicative: survey numbers not yet recorded")}</Pill>}{psf(r.price)}<a className="btn" href={`${import.meta.env.BASE_URL}pricing-report/${r.id}${query}`} target="_blank" rel="noopener noreferrer">{t("Report")}</a></div></div>)}
       <form className="form mt" onSubmit={async e => { e.preventDefault(); if (await send("/pricing-desk", { land: o.name, opportunityId: o.id, coordinates: o.coordinates, extentAcres: o.extentAcres ?? "", roadWidth: o.roadWidth, dealType: o.dealType, landHead: o.landHead, ...formValues(e.target) }, "Sent for pricing")) e.target.reset(); }}>
         <label>{t("Request received on")}<input type="date" name="receivedOn" required /></label>
         <label>{t("Proposed product")}<input name="product" placeholder={t("Apartment, villa, plot")} /></label>
