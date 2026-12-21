@@ -19,12 +19,12 @@ export function Tasks() {
   const rows = (all ? data.team : data.mine).filter(r => !all || !who || (who === "-" ? !r.assignee : r.assignee === who));
   const people = [...new Set(data.team.map(r => r.assignee).filter(Boolean))].sort();
   return <>
-    <Heading title="My Work" sub="Everything waiting for you, by due date: the steps of your projects, the work you own in their plans, decisions, and pricing requests.">
+    <Heading title="Tasks & Approvals" sub="Everything waiting for you, by due date: the steps of your projects, the work you own in their plans, decisions, and pricing requests.">
       <Link className="btn primary" to={`/projects${query}`}>{t("Open projects")}</Link>
     </Heading>
     {!signedIn && <ActingAs actor={actor} act={act} people={projects?.people ?? (actor ? [actor] : [])} />}
     <Stats items={data.stats} />
-    {data.team.length > 0 && <nav className="property-tabs" aria-label={t("My Work")}>
+    {data.team.length > 0 && <nav className="property-tabs" aria-label={t("Tasks & Approvals")}>
       <button type="button" className={all ? "" : "active"} aria-pressed={!all} onClick={() => setTeam(false)}>{t("My work")} ({data.mine.length})</button>
       <button type="button" className={all ? "active" : ""} aria-pressed={all} onClick={() => setTeam(true)}>{t("Everyone in my projects")} ({data.team.length})</button>
     </nav>}

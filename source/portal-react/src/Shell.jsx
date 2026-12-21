@@ -1,7 +1,7 @@
 // The signed-in application: menu, top bar and pages.
 import { year } from "../server/clock.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { chooseTenant, post, tenantCode, useApi } from "./api.js";
 import { Heading, UiContext } from "./components.jsx";
 import { useSession } from "./session.jsx";
@@ -32,36 +32,12 @@ import { PricingDesk } from "./pages/plan/Pricing.jsx";
 import { OpportunityList, OpportunityWorkspace } from "./pages/plan/Opportunities.jsx";
 
 const platformMenu = [["Platform", [["/organizations", "Organizations", "▦"]]]];
-// Seven destinations, the same for everyone (docs/NAVIGATION-ARCHITECTURE.md §2). The pages that used to be separate
-// menu items are sections of a destination, shown as tabs above the page. Administration is for administrators only.
-const destinations = [
-  ["/dashboard", "Home", "⌂"], ["/my-work", "My Work", "✓"], ["/land", "Land", "◇"], ["/portfolio", "Portfolio", "◩"],
-  ["/market", "Market", "◈"], ["/reports", "Reports", "▥"], ["/admin", "Administration", "⚙"],
+const groups = [
+  ["Workspace", [["/dashboard", "Dashboard", "▦"], ["/portfolio", "Portfolio", "◩"], ["/projects", "Projects", "◫"], ["/opportunities", "Opportunities", "◇"], ["/pricing", "Pricing desk", "₹"], ["/market", "Market", "◈"], ["/people-load", "People's load", "♙"], ["/requests", "Verification Requests", "▤"], ["/tasks", "Tasks & Approvals", "✓"]]],
+  ["Relationship & Insights", [["/partners", "Customers & Partners", "♙"], ["/reports", "Reports & Analytics", "▥"], ["/report-center", "Reports & Documentation", "▤"], ["/apps", "Apps", "▣"]]],
+  // Setting up how the organization works. Only administrators see it.
+  ["Administration", [["/people", "People, roles and skills", "♟"], ["/project-types", "Project types", "◫"], ["/admin", "Accounts and settings", "⚙"]]],
 ];
-const groups = [["", destinations]];
-const sections = {
-  "/land": [["/land", "Opportunities"], ["/land/pricing", "Pricing register"]],
-  "/portfolio": [["/portfolio", "Overview"], ["/projects", "Projects and properties"], ["/people-load", "People's load"], ["/requests", "Verification requests"], ["/partners", "Customers & partners"]],
-  "/reports": [["/reports", "Analytics"], ["/report-center", "Documentation"], ["/report-builder", "Report builder"]],
-  "/admin": [["/admin", "Accounts and settings"], ["/people", "People, roles and skills"], ["/project-types", "Project types"]],
-};
-// The destination a page belongs to, and its section if it has one. Pages opened from a project or a property
-// (workspace, deeds, plan) belong to Portfolio, where projects are listed.
-function placeOf(pathname) {
-  for (const [home, tabs] of Object.entries(sections)) {
-    const tab = tabs.find(([to]) => pathname === to);
-    if (tab) return { home, tab: tab[1], tabs };
-  }
-  if (pathname.startsWith("/land/")) return { home: "/land", tab: "" };
-  if (/^\/(projects|properties)\/./.test(pathname) || pathname === "/agreements") return { home: "/portfolio", tab: /^\/properties\//.test(pathname) ? "Property Workspace" : pathname === "/agreements" ? "Deeds & Documents" : "Project" };
-  const d = destinations.find(([to]) => pathname === to || pathname.startsWith(`${to}/`));
-  return d ? { home: d[0], tab: "" } : { home: "", tab: pathname === "/help" ? "Help" : pathname === "/search" ? "Search" : pathname === "/apps" ? "Field app (wireframe)" : pathname === "/organizations" ? "Organizations" : "" };
-}
-// Old addresses lead to the new place, keeping what was asked (?q=, ?as=).
-function Moved({ to }) {
-  const { search } = useLocation(), { id } = useParams();
-  return <Navigate to={`${to.replace(":id", id ?? "")}${search}`} replace />;
-}
 const dialogs = { register: RegisterProperty, request: NewRequest, service: ServiceRequest };
 
 // Choose the organization to work in. Each has its own projects and project types.
@@ -112,8 +88,14 @@ export default function Shell() {
     changed: () => setVersion(v => v + 1),
   }), [toast, version]);
 
-  const place = placeOf(pathname), home = destinations.find(([to]) => to === place.home)?.[1] ?? "";
-  const title = place.tab || home || "Not found";
+  const workspace = /^\/properties\/./.test(pathname);
+  // The project types page belongs to Projects.
+  const section = pathname.startsWith("/land/pricing") ? "/pricing" : pathname.startsWith("/land") ? "/opportunities" : pathname === "/my-work" ? "/tasks" : pathname;
+  // Pages opened from a property belong to Projects: the menu keeps Projects marked, and the top line says where you are.
+  const underProjects = workspace || pathname === "/report-builder" || pathname === "/agreements";
+  const title = workspace ? "Property Workspace" : pathname === "/report-builder" ? "Report Builder" : pathname === "/agreements" ? "Deeds & Documents" : pathname === "/help" ? "Help" : pathname === "/search" ? "Search"
+    : [...groups, ...platformMenu].flatMap(g => g[1]).find(([to]) => section.startsWith(to))?.[1] || "Not found";
+
   useEffect(() => {
     setMenu(false);
     window.scrollTo(0, 0);
@@ -131,13 +113,12 @@ export default function Shell() {
 
   const search = event => {
     event.preventDefault();
-    // One search over everything this person may see (server/search.js); demo mode keeps the chosen person.
     const as = new URLSearchParams(asked).get("as");
     navigate(`/search?q=${encodeURIComponent(new FormData(event.target).get("q"))}${as ? `&as=${encodeURIComponent(as)}` : ""}`);
   };
   const Dialog = dialog && dialogs[dialog.type];
   // The menu offers only what this person can open. The API refuses the rest in any case.
-  const allowed = to => to !== "/admin" || !signedIn || isAdmin;
+  const allowed = to => (isParticipant ? to === "/projects" : isOwner ? to === "/projects" : !["/admin", "/people", "/project-types"].includes(to) || !signedIn || isAdmin);
   // Properties are handled on the Projects page; old links and searches are sent there.
   const projects = [
     <Route key="properties" path="/properties" element={<Navigate to={`/projects${asked}`} replace />} />,
@@ -150,10 +131,7 @@ export default function Shell() {
     <Route key="plan" path="/projects/:projectId/plan/:section?" element={<PlanPage />} />,
     <Route key="report" path="/projects/:projectId/valuation/:key" element={<ValuationReport />} />,
   ];
-  // A project participant or a property owner works only in their projects.
-  const menus = isPlatform ? platformMenu : isParticipant || isOwner ? [["", [["/projects", "Projects", "◫"]]]]
-    : groups.map(([label, links]) => [label, links.filter(([to]) => allowed(to))]).filter(([, links]) => links.length);
-  const tabs = place.tabs?.filter(([to]) => !sections["/admin"].some(([a]) => a === to) || allowed("/admin"));
+  const menus = isPlatform ? platformMenu : groups.map(([label, links]) => [label, links.filter(([to]) => allowed(to))]).filter(([, links]) => links.length);
   const initials = user ? user.name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase() : "LI";
 
   return (
@@ -166,9 +144,9 @@ export default function Shell() {
           <nav className="nav">
             {menus.map(([label, links]) => (
               <div key={label}>
-                {label && <div className="navlabel">{t(label)}</div>}
+                <div className="navlabel">{t(label)}</div>
                 {links.map(([to, text, icon]) => (
-                  <NavLink key={to} to={to} onClick={() => setMenu(false)} className={() => (to === place.home || (to === "/projects" && /^\/(projects|properties)/.test(pathname)) ? "active" : "")}><span className="ico" aria-hidden="true">{icon}</span>{t(text)}</NavLink>
+                  <NavLink key={to} to={to} onClick={() => setMenu(false)} className={({ isActive }) => (isActive || (to !== "/projects" && (section === to || section.startsWith(`${to}/`))) || (to === "/projects" && (section === "/projects" || underProjects)) ? "active" : "")}><span className="ico" aria-hidden="true">{icon}</span>{t(text)}</NavLink>
                 ))}
               </div>
             ))}
@@ -179,7 +157,7 @@ export default function Shell() {
           <header className="topbar">
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <button type="button" className="hamb" aria-label={t("Menu")} aria-expanded={menu} onClick={() => setMenu(!menu)}>☰</button>
-              <div className="crumb">{home && place.tab ? <><Link className="crumbroot" to={place.home}>{t(home)}</Link> / </> : null}<b>{t(title)}</b></div>
+              <div className="crumb"><span className="crumbroot">{t("Workspace")} / </span>{underProjects && <><Link to="/projects">{t("Projects")}</Link> / </>}<b>{t(title)}</b></div>
             </div>
             <div className="topright">
               {!isParticipant && !isPlatform && <form onSubmit={search}><input className="global-search" name="q" aria-label={t("Search")} placeholder={t("⌕ Search land, survey no., owner…")} /></form>}
@@ -197,7 +175,6 @@ export default function Shell() {
             </div>
           </header>
           <section className="content">
-            {tabs && tabs.length > 1 && !isParticipant && !isOwner && <nav className="property-tabs section-tabs" aria-label={t(home)}>{tabs.map(([to, text]) => <Link key={to} to={to} className={to === pathname ? "active" : ""} aria-current={to === pathname ? "page" : undefined}>{t(text)}</Link>)}</nav>}
             {isPlatform ? (
               <Routes>
                 <Route path="/organizations" element={<Organizations />} />
@@ -221,16 +198,16 @@ export default function Shell() {
               <Route path="/portfolio" element={<Portfolio />} />
               <Route path="/people-load" element={<ResourcesPage />} />
               <Route path="/market" element={<Market />} />
+              <Route path="/pricing" element={<PricingDesk />} />
+              <Route path="/opportunities" element={<OpportunityList />} />
+              <Route path="/opportunities/:id" element={<OpportunityWorkspace />} />
+              <Route path="/requests" element={<Requests />} />
+              <Route path="/tasks" element={<Tasks />} />
+              <Route path="/my-work" element={<Tasks />} />
               <Route path="/land" element={<OpportunityList />} />
               <Route path="/land/pricing" element={<PricingDesk />} />
               <Route path="/land/:id/:section?" element={<OpportunityWorkspace />} />
-              <Route path="/my-work" element={<Tasks />} />
-              <Route path="/requests" element={<Requests />} />
-              {/* Addresses of the old menu. */}
-              <Route path="/opportunities" element={<Moved to="/land" />} />
-              <Route path="/opportunities/:id" element={<Moved to="/land/:id" />} />
-              <Route path="/pricing" element={<Moved to="/land/pricing" />} />
-              <Route path="/tasks" element={<Moved to="/my-work" />} />
+              <Route path="/search" element={<SearchPage />} />
               <Route path="/partners" element={<Partners />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="/report-center" element={<ReportCenter />} />
@@ -239,7 +216,6 @@ export default function Shell() {
               <Route path="/report-builder" element={<ReportBuilder />} />
               <Route path="/apps" element={<Apps />} />
               <Route path="/help" element={<Help />} />
-              <Route path="/search" element={<SearchPage />} />
               <Route path="*" element={<><Heading title="Page not found" sub="This address does not lead to a page. It may have been typed wrongly, or the page has moved." /><p><Link className="btn primary" to="/dashboard">{t("Go to the dashboard")}</Link> <Link className="btn" to="/projects">{t("Projects")}</Link></p></>} />
             </Routes>}
           </section>
