@@ -62,7 +62,7 @@ test("an opportunity is changed with history, gets brokers, and becomes a projec
   assert.equal(full.brokers[0].name, "Sample Broker");
   assert.deepEqual(full.history.map(h => h.action).slice(0, 3), ["Project made", "Broker added", "Status: Lead → Approved for pursuit"]);
   const [, p] = await get(`/projects/${made.projectId}`);
-  assert.equal(p.name, "Sample 30-acre land");
+  assert.equal(p.name, "Acquisition of Sample 30-acre land");
 });
 
 test("the dashboard counts each land once at its stage, in acres, and says how many have no extent", async () => {

@@ -90,7 +90,7 @@ export function opportunityRoutes(app, store, projects, { measure = r => r, regi
     if (o.projectId) return fail(res, 409, "A project was already made from this opportunity");
     if (!projectReady.includes(o.status)) return fail(res, 409, "Approve the land for pursuit first");
     // The same checks as making any project: an administrator, a project manager of the organization.
-    const out = projects.createProject({ as: req.body?.as, name: text(req.body?.name, 150) || o.name, manager: text(req.body?.manager, 100) || o.manager, propertyIds: [], description: `From land opportunity ${o.id}`, type: text(req.body?.type, 40) || undefined });
+    const out = projects.createProject({ as: req.body?.as, name: text(req.body?.name, 150) || `Acquisition of ${o.name}`, manager: text(req.body?.manager, 100) || o.manager, propertyIds: [], description: `From land opportunity ${o.id}`, type: text(req.body?.type, 40) || undefined });
     if (out.error) return fail(res, out.code, out.error);
     o.projectId = out.project.id;
     store.saveOpportunity(o, entry(o, actor(v), "Project made", out.project.id));

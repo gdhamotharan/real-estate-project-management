@@ -515,8 +515,9 @@ export function ProjectPage() {
       <Link className="btn" to={`/projects${query}`}>{t("All projects")}</Link>
     </Heading>}
     {!signedIn && <ActingAs actor={actor} act={act} people={names} />}
+    {/* A land's project leaves out the old property records (their tab and their loans): the land's own Parcels tab holds its parcels. */}
     <nav className="property-tabs" aria-label={p.name}>
-      {[["workflow", "Workflow"], ["properties", `${t("Parcels")} (${p.properties.length})`], ...(isParticipant ? [] : [["certificates", "Certificates"]]), ["team", `${t("Team")} (${new Set(p.members.map(m => m.name)).size})`], ["board", "Where it stands"], ["timeline", "Timeline"], ["history", "History"]].map(([key, label]) =>
+      {[["workflow", "Workflow"], ...(framed ? [] : [["properties", `${t("Parcels")} (${p.properties.length})`]]), ...(isParticipant ? [] : [["certificates", "Certificates"]]), ["team", `${t("Team")} (${new Set(p.members.map(m => m.name)).size})`], ["board", "Where it stands"], ["timeline", "Timeline"], ["history", "History"]].map(([key, label]) =>
         <button key={key} type="button" className={view === key ? "active" : ""} aria-pressed={view === key} onClick={() => tab(key)}>{t(label)}</button>)}
     </nav>
     {view === "board" && <ProjectBoard project={p} query={query} onOpen={id => tab("workflow", id)} />}
@@ -530,7 +531,7 @@ export function ProjectPage() {
         <span>{g.propertyId ? g.name : t("Whole project")}</span><span className="statfoot">{g.approved} / {g.total} {t("steps approved")}</span>
       </div>)}
     </Card>
-    <div className={p.seesLoans ? "grid project" : ""}>
+    <div className={p.seesLoans && !framed ? "grid project" : ""}>
       <Card title="Workflow" aside={many && <span className="property-tabs inline" role="group" aria-label={t("Show the workflow")}>
         <button type="button" className={by === "task" ? "active" : ""} aria-pressed={by === "task"} onClick={() => arrange("task")}>{t("By task")}</button>
         <button type="button" className={by === "property" ? "active" : ""} aria-pressed={by === "property"} onClick={() => arrange("property")}>{t("By property")}</button>
@@ -560,7 +561,7 @@ export function ProjectPage() {
           ? <EditPanel title="New step"><StepForm roles={p.roles} skills={p.skills} skillsPage={p.appoints} tasks={p.tasks} roleNeeds={p.roleNeeds} steps={p.steps} properties={p.properties} onCancel={() => setAdding(false)} onSave={async values => { if (await shape({ action: "add", ...values })) setAdding(false); }} /></EditPanel>
           : <button type="button" className="btn mt" onClick={() => setAdding(true)}>{t("＋ Add step")}</button>)}
       </Card>
-      {p.seesLoans && <div><Loans project={p} save={body => run(() => post(`/projects/${projectId}/loans`, { ...body, ...as }))} /></div>}
+      {p.seesLoans && !framed && <div><Loans project={p} save={body => run(() => post(`/projects/${projectId}/loans`, { ...body, ...as }))} /></div>}
     </div></>}
     {view === "team" && <div id="team"><Card title="Team" className="mb">
           {p.members.map(m => (

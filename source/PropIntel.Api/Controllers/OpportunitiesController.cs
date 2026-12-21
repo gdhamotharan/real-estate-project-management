@@ -144,7 +144,7 @@ public class OpportunitiesController(AppDb db, FileStore files) : ApiControllerB
         if (!ProjectReady.Contains(o.Status)) return Fail(409, "Approve the land for pursuit first");
         string T(string k, int max) => body.ValueKind == JsonValueKind.Object && body.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? Clean(v.GetString(), max) : "";
         var projects = new ProjectsController(Db, files) { ControllerContext = ControllerContext };
-        var made = await projects.Create(new NewProject(T("name", 150) is { Length: > 0 } n ? n : o.Name, null, $"From land opportunity {o.Id}", T("manager", 100) is { Length: > 0 } m ? m : o.Manager, [], null, T("type", 40) is { Length: > 0 } t ? t : null));
+        var made = await projects.Create(new NewProject(T("name", 150) is { Length: > 0 } n ? n : $"Acquisition of {o.Name}", null, $"From land opportunity {o.Id}", T("manager", 100) is { Length: > 0 } m ? m : o.Manager, [], null, T("type", 40) is { Length: > 0 } t ? t : null));
         if (made is not ObjectResult { StatusCode: 201, Value: { } value }) return made;
         var projectId = JsonSerializer.SerializeToElement(value).GetProperty("id").GetString()!;
         o.ProjectId = projectId; Log(id, "Project made", projectId);
