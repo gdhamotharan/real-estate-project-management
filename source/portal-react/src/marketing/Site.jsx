@@ -9,22 +9,21 @@ import { Icon } from "./ui.jsx";
 import "./site.css";
 
 export const sectionPaths = ["platform", "solutions", "capabilities", "services", "resources"];
-const nav = [["/platform", "Platform"], ["/solutions", "Solutions"], ["/capabilities", "Capabilities"], ["/services", "Professional Services"], ["/resources", "Resources"]];
+const nav = [["/platform", "Platform"], ["/capabilities", "How It Works"], ["/services", "Field Work"], ["/solutions", "Solutions"], ["/resources", "Resources"]];
 
 // Set these when building to show real contact details and the public address. Nothing is invented when unset.
 const { VITE_CONTACT_EMAIL: email, VITE_CONTACT_PHONE: phone, VITE_SITE_URL: siteUrl } = import.meta.env;
 
 const footer = [
-  ["Platform", [["/platform", "Property Intelligence"], ["/capabilities", "Digital Property Passport"], ["/platform?at=documents", "Document Management"], ["/platform?at=legal", "Legal Due Diligence"], ["/platform?at=valuation", "Valuation"], ["/platform?at=platform", "GIS & Survey"], ["/platform?at=platform", "Reports"]]],
-  ["Services", [["/services", "Patta Services"], ["/services", "Deed Writing"], ["/platform?at=documents", "Document Verification"], ["/services", "Professional Services"]]],
-  ["Solutions", [["/solutions", "Property Owners"], ["/solutions", "Developers"], ["/solutions", "Legal Professionals"], ["/solutions", "Valuers"], ["/solutions", "Financial Institutions"]]],
+  ["Platform", [["/platform", "Overview"], ["/?at=land", "Land Aggregation"], ["/?at=plan", "Project Planning"], ["/services", "Field Work"], ["/?at=market", "Market Intelligence"], ["/?at=legal", "Title and Legal"]]],
+  ["Solutions", [["/solutions", "Land Aggregation Teams"], ["/solutions", "Developers"], ["/solutions", "Project Managers"], ["/solutions", "Surveyors"], ["/solutions", "Advocates"]]],
   ["Company", [["/?at=value", "About PropIntel"], ["/contact", "Contact"], ["/request-demo", "Request a Demo"]]],
   ["Legal", [["/legal/privacy", "Privacy Notice"], ["/legal/data-protection", "Data Protection"], ["/legal/disclaimer", "Disclaimer"]]],
 ];
 
 const Brand = () => (
   <Link className="mk-brand" to="/" aria-label="PropIntel home">
-    <span aria-hidden="true">P</span><div><b>PropIntel</b><small>Property intelligence</small></div>
+    <span aria-hidden="true">P</span><div><b>PropIntel</b><small>Land and projects</small></div>
   </Link>
 );
 
@@ -32,7 +31,7 @@ function Head() {
   const { pathname } = useLocation();
   useEffect(() => {
     const title = pathname === "/request-demo" ? "Request a Demo" : pathname === "/contact" ? "Contact" : pathname.startsWith("/legal/") ? "Legal" : "";
-    document.title = title ? `${title} | PropIntel` : "PropIntel | Property Due Diligence & Intelligence Platform";
+    document.title = title ? `${title} | PropIntel` : "PropIntel | Land Aggregation & Real Estate Project Platform";
     if (!siteUrl) return;
     let link = document.querySelector('link[rel="canonical"]');
     if (!link) document.head.append(link = Object.assign(document.createElement("link"), { rel: "canonical" }));
@@ -105,7 +104,7 @@ export default function Site() {
           <div className="mk-footer-top">
             <div className="mk-footer-brand">
               <Brand />
-              <p>Intelligent property due diligence. Every property has a story; understand every detail.</p>
+              <p>Land aggregation and real estate project management: from scattered parcels to development-ready land.</p>
               {email && <p><a href={`mailto:${email}`}>{email}</a></p>}
               {phone && <p><a href={`tel:${phone}`}>{phone}</a></p>}
             </div>

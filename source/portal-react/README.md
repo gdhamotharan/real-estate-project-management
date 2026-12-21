@@ -124,6 +124,8 @@ Each project has a plan at `/projects/:id/plan/:section`, opened with **Plan and
 - **Restricted figures.** Prices, payments, budgets and owners' contact details are sent only to the project manager, administrators and the roles in `moneyRoles` (Finance, Project sponsor, Programme manager, PMO, Management).
 - **Example data.** On an empty plan, the manager can fill a 100-acre example marked EXAMPLE DATA.
 
+- **One workflow.** The project's steps (per property and for the whole project, done and approved on the project page) appear in the plan under "Property verification steps", as activities that follow them: owner, dates, started, approved. The plan cannot change them. Tasks & Approvals lists the steps, the plan activities a person owns, and decisions waiting for them. Rules: `server/plan/steps.js` and `Services/Plan/PlanSteps.cs`.
+
 Also: approval routes with delegation, people limited to chosen parcels, parcel boundaries with a map and overlap check, links to registered properties, leave in people's load, suggested assignees, daily trends, plan reminders in the bell, a field-task feed (`/api/field-tasks`), 20 printable reports with CSV, Gantt drag, and a portfolio with saved views, programmes and a map. Full description, rules, API, tests and the requirement traceability matrix: [docs/PLAN-MODULE.md](docs/PLAN-MODULE.md).
 
 Code: `server/plan/` (mock API) and `Services/Plan/`, `Controllers/PlanController*.cs` in the .NET API, which keep the same rules and send the same JSON. The .NET API stores a plan in `project_plans` (JSON) with its history in `plan_log` (migration `ProjectPlans`; the history cannot be changed). Screens: `src/pages/plan/`. Tests: `test/plan.test.js`.

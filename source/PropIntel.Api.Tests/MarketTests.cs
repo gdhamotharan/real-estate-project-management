@@ -49,4 +49,21 @@ public class MarketTests
         var shown = Market.View(c, [13.08, 77.80]);
         Assert.InRange(shown.DistanceKm!.Value, 0.5, 2);
     }
+
+    [Fact]
+    public void CompetitionReportIsAnExcelFileInTheWorkbookLayout()
+    {
+        var c = new Market.Competitor { Name = "Lake & View <Villas>", Developer = "Acme", MicroMarket = "Hoskote", Type = "Villa", TotalUnits = 120, LandAcres = 15, StartOn = "2025-06-01" };
+        c.Surveys.Add(new Market.Survey { On = "2026-12-01", LaunchedUnits = 60, SoldUnits = 30, EnquiredSize = 2400, QuotedPrice = 9000, NegotiatedPrice = 8600, GstPercent = 5, VariableCharges = 100000, FixedCharges = 50000, Parking = 300000, Source = "Site visit", By = "Ravi" });
+        var bytes = Xlsx.Workbook(Market.CompetitionReport([(c, 1.6)]));
+        using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(bytes));
+        string Read(string name) { using var r = new StreamReader(zip.GetEntry(name)!.Open()); return r.ReadToEnd(); }
+        Assert.Contains("name=\"HOSKOTE\"", Read("xl/workbook.xml"));
+        var sheet = Read("xl/worksheets/sheet1.xml");
+        System.Xml.Linq.XDocument.Parse(sheet);
+        Assert.Contains("Lake &amp; View &lt;Villas&gt;", sheet);
+        Assert.Contains("All inclusive price - (A + B)", sheet);
+        Assert.Contains("<v>22142000</v>", sheet);
+        Assert.Contains("<v>0.5</v>", sheet);
+    }
 }

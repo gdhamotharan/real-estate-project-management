@@ -47,6 +47,22 @@ public class MarketController(AppDb db) : ApiControllerBase(db)
         return Ok(new { items, markets = all.Select(c => c.MicroMarket).Where(m => m.Length > 0).Distinct().Order(StringComparer.Ordinal), productTypes = ProductTypes, stages = Stages, sources = Sources });
     }
 
+    /// <summary>The competition report as an Excel file, in the team's workbook layout: one micro-market, or the projects around a site.</summary>
+    [HttpGet("competitors/report.xlsx")]
+    public async Task<IActionResult> Report(string? market, string? near, double? radius)
+    {
+        var place = string.IsNullOrWhiteSpace(near) ? null : Place(near);
+        var from = place is null ? null : PinOf(place);
+        var within = radius is > 0 ? radius.Value : 15;
+        market = Clean(market, 100);
+        var items = (await All()).Select(x => x.C).Select(c => (C: c, Km: View(c, from).DistanceKm))
+            .Where(x => (market.Length == 0 || x.C.MicroMarket == market) && (from is null || x.Km <= within))
+            .OrderBy(x => from is null ? 0 : x.Km).ThenBy(x => from is null ? x.C.Name : "", StringComparer.Ordinal).ToList();
+        if (items.Count == 0) return Fail(404, "No competing project to report");
+        var name = $"competition-{System.Text.RegularExpressions.Regex.Replace((market.Length > 0 ? market : from is null ? "all" : "near-site").ToLowerInvariant(), "[^a-z0-9]+", "-")}.xlsx";
+        return File(Xlsx.Workbook(CompetitionReport(items)), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name);
+    }
+
     [HttpGet("competitors/{id}")]
     public async Task<IActionResult> One(string id) =>
         await Db.Competitors.FindAsync(id) is { } r ? Ok(View(Read(r), null).Json) : Fail(404, "Competitor not found");

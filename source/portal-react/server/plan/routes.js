@@ -13,6 +13,7 @@ import { bandOf, budget, commercialStates, contiguity, dealTypes, duplicates, ea
 import { readItem, registers, workstreams } from "./registers.js";
 import { parcelWork, programme, surveyWork, templates } from "./templates.js";
 import { readExtent, stateOf, states, unitSystems } from "./units.js";
+import { fromStep, syncSteps } from "./steps.js";
 import { accessTypes, completeness, hazards, pinOf, readVisit, SITE_RADIUS } from "./field.js";
 import { boundaryArea, dealWork, decider, defaultPhotos, overlaps, readBoundary, readExtraWork, readRoute, routeKinds, snapshot as daySnapshot, suggest, waitingOn } from "./extra.js";
 
@@ -113,7 +114,14 @@ function applyChange(plan, c) {
 
 export function planRoutes(app, { store, projects, find = () => null, files = null }) {
   const fail = (res, code, error) => res.status(code).json({ error });
-  const load = projectId => { const kept = store.plan(projectId), b = blank(projectId); return kept ? { ...b, ...kept, charter: { ...b.charter, ...kept.charter }, rules: { ...b.rules, ...kept.rules }, calendar: { ...b.calendar, ...kept.calendar }, routes: { ...b.routes, ...kept.routes } } : b; };
+  // The plan as stored, and then brought in line with the project's steps (server/plan/steps.js), saved when that changed it.
+  const load = projectId => {
+    const plan = stored(projectId), project = projects.all().find(p => p.id === projectId);
+    if (project && syncSteps(plan, project, store.projectLog(projectId), id => find(id)?.name, prefix => nextId(plan, prefix)))
+      store.savePlan(plan, { projectId, at: new Date().toISOString(), actor: "PropIntel", area: "Steps", action: "Plan updated from the project's steps", detail: "" });
+    return plan;
+  };
+  const stored = projectId => { const kept = store.plan(projectId), b = blank(projectId); return kept ? { ...b, ...kept, charter: { ...b.charter, ...kept.charter }, rules: { ...b.rules, ...kept.rules }, calendar: { ...b.calendar, ...kept.calendar }, routes: { ...b.routes, ...kept.routes } } : b; };
   // Who holds which role on the project, for approval steps given to a role.
   const withRoles = (plan, access) => ({ ...plan, membersRoles: Object.fromEntries([...new Set(access.project.members.map(m => m.name))].map(n => [n, access.project.members.filter(m => m.name === n).map(m => m.role)])) });
   const rights = access => ({ manage: access.manages, member: access.manages || access.roles.length > 0, money: access.manages || access.roles.some(r => moneyRoles.includes(r)) });
@@ -256,7 +264,7 @@ export function planRoutes(app, { store, projects, find = () => null, files = nu
       project: { id: access.project.id, name: access.project.name, client: access.project.client, properties: access.properties }, rev: whole.rev, today: now, can,
       scope: scope ? { parcels: scope.parcelIds } : null,
       routes: plan.routes, delegations: plan.delegations, scopes: can.manage ? plan.scopes : [], extraWork: plan.extraWork, photos: plan.photos, snapshots: plan.snapshots ?? [], leave: plan.leave ?? [],
-      empty: !plan.activities.length && !plan.parcels.length && !plan.charter.targetExtent,
+      empty: !plan.activities.some(a => !fromStep(a)) && !plan.parcels.length && !plan.charter.targetExtent,
       charter: can.money ? plan.charter : { ...plan.charter, maxBudget: null, targetCostPerAcre: null }, businessCase: can.money ? plan.businessCase : { ...plan.businessCase, revenue: "", landCost: "", developmentCost: "", restricted: true },
       governance: plan.governance, calendar: plan.calendar, rules: plan.rules, thresholds: plan.thresholds, handoverRules: plan.handoverRules,
       activities, links: plan.links,
@@ -329,6 +337,31 @@ export function planRoutes(app, { store, projects, find = () => null, files = nu
 
   // What wants this person now, over every plan they may open: their activities due or overdue, decisions waiting on
   // them, their queries and risks past their dates, and payments due. Shown with the reminders in the top bar.
+  // The plan's part of Tasks & Approvals, in the same rows as the steps: activities a person owns, and decisions
+  // waiting for them; for a manager also the open activities of everyone on their projects. Step activities are left
+  // out: the steps are listed as they are.
+  function worklist(viewer) {
+    const me = viewer.name, now = today(), mine = [], team = [];
+    for (const project of projects.seen(viewer)) {
+      const access = projects.access(project.id, viewer), plan = load(project.id);
+      if (!plan.activities.length) continue;
+      const v = view(plan, access, viewer), base = { projectId: project.id, project: project.name, propertyId: "", source: "plan" };
+      for (const a of v.activities.filter(x => !x.hasChildren && !x.milestone && x.status !== "Completed" && !fromStep(x))) {
+        const own = !!me && a.owner === me, waiting = ["Waiting", "Blocked"].includes(a.status);
+        const row = { ...base, key: a.id, step: `${a.code} ${a.name}`, property: a.parcels.join(", "), status: a.status, assignee: a.owner, dueOn: a.finish, overdue: !!a.finish && a.finish < now, waiting,
+          todo: own ? (waiting ? "" : "Do") : "", link: `/projects/${project.id}/plan/wbs` };
+        if (own) mine.push(row);
+        if (access.manages) team.push(row);
+      }
+      const decides = (kind, item, author) => decider({ plan: withRoles(plan, access), kind, item, actor: me || "Administrator", actorRoles: access.roles, admin: viewer.admin, manages: access.manages, author, day: now }).ok;
+      const decision = (key, step, tab, author) => mine.push({ ...base, key, step, property: "", status: "Submitted", assignee: author, dueOn: "", overdue: false, waiting: false, todo: "Approve", link: `/projects/${project.id}/plan/${tab}` });
+      for (const c of v.changes.filter(x => x.status === "Submitted" && decides("changes", x, x.requestedBy))) decision(c.id, `Change request ${c.id}: ${c.title}`, "changes", c.requestedBy);
+      for (const d of v.deliverables.filter(x => x.status === "Submitted" && x.submittedBy !== (me || "Administrator") && (plan.routes.deliverables?.length ? decides("deliverables", x, x.submittedBy) : access.manages || x.reviewer === me))) decision(d.id, `Review: ${d.name}`, "deliverables", d.submittedBy);
+      if (plan.businessCase.status === "Submitted" && decides("businessCase", plan.businessCase, plan.businessCase.submittedBy)) decision("business-case", "Business case", "charter", plan.businessCase.submittedBy);
+    }
+    return { mine, team };
+  }
+
   app.get("/api/plan-notices", (req, res) => {
     const viewer = projects.viewerOf(req.query.as), me = viewer.name, now = today(), items = [];
     const soon = d => d && d >= now && Date.parse(d) - Date.parse(now) <= 3 * 864e5;
@@ -337,7 +370,8 @@ export function planRoutes(app, { store, projects, find = () => null, files = nu
       if (!plan.activities.length && !plan.parcels.length) continue;
       const v = view(plan, access, viewer), add = (kind, tab, id, text, dueOn = "") => items.push({ kind, projectId: project.id, project: project.name, tab, id, text, dueOn });
       const mineOrManaged = a => (me ? a.owner === me : false);
-      for (const a of v.activities.filter(x => !x.hasChildren && x.status !== "Completed" && mineOrManaged(x))) {
+      // Steps have their own reminders (/api/notices): not repeated here.
+      for (const a of v.activities.filter(x => !x.hasChildren && x.status !== "Completed" && !fromStep(x) && mineOrManaged(x))) {
         if (a.finish && a.finish < now) add("Overdue", "wbs", a.id, `${a.code} ${a.name}`, a.finish);
         else if (a.status === "Blocked") add("Blocked", "wbs", a.id, `${a.code} ${a.name}: ${a.blockedBy.at(-1)}`, a.finish);
         else if (soon(a.finish)) add("Due soon", "wbs", a.id, `${a.code} ${a.name}`, a.finish);
@@ -389,6 +423,12 @@ export function planRoutes(app, { store, projects, find = () => null, files = nu
     if (key && plan.keys.includes(key)) return res.json(view(plan, access, viewer));
     if (body.rev !== undefined && Number(body.rev) !== plan.rev) return fail(res, 409, "Someone else changed the plan. Reload the page and try again.");
     if (plan.handover && path !== "/handover/reopen") return fail(res, 409, "This project has been handed over. Reopen it to change the plan.");
+    // The step activities follow the project's steps: they are changed on the project page.
+    if (path.startsWith("/activities")) {
+      const named = [req.params.activityId, body.id, body.parent, ...(Array.isArray(body.ids) ? body.ids : [])].filter(Boolean);
+      if (named.some(id => fromStep(plan.activities.find(a => a.id === id)))) return fail(res, 409, "This comes from the project's steps: change it on the project page, where the step is done and approved");
+    }
+    if (path === "/links/:linkId/remove" && plan.links.find(l => l.id === req.params.linkId)?.fromSteps) return fail(res, 409, "This order comes from the stages of the project's steps: change the stages on the project page");
     const known = { people: access.people, parcels: plan.parcels.map(x => x.id), activities: plan.activities.map(a => a.id), lines: plan.budget.map(b => b.id), today: today() };
     const out = work({ body, params: req.params, plan, access, can, viewer, actor: viewer.name || "Administrator", today: today(), known });
     if (out?.error) return fail(res, out.code ?? 400, out.error);
@@ -485,7 +525,7 @@ export function planRoutes(app, { store, projects, find = () => null, files = nu
   route("/template", "manage", ({ body, plan }) => {
     const template = templates.find(t => t.code === body.template);
     if (!template) return { error: "Choose a template" };
-    if (plan.activities.some(a => a.tkey && !a.parcelIds.length && a.tkey !== "parcels-root")) return { code: 409, error: "This plan was already started from a template" };
+    if (plan.activities.some(a => a.tkey && !a.parcelIds.length && a.tkey !== "parcels-root" && !fromStep(a))) return { code: 409, error: "This plan was already started from a template" };
     const entries = [], headings = new Map();
     for (const [name, list] of template.groups) { const heading = addActivity(plan, { name }); for (const e of list) { entries.push(e); headings.set(e[0], heading.id); } }
     const ids = new Map();
@@ -1058,7 +1098,7 @@ export function planRoutes(app, { store, projects, find = () => null, files = nu
 
   // A filled-in plan to look at: 100 acres from three parcels. Made only in an empty plan, and said to be an example.
   route("/example", "manage", ({ plan, known, access, today: now }) => {
-    if (plan.activities.length || plan.parcels.length) return { code: 409, error: "The example is made only in an empty plan" };
+    if (plan.activities.some(a => !fromStep(a)) || plan.parcels.length) return { code: 409, error: "The example is made only in an empty plan" };
     const ago = n => new Date(Date.parse(now) - n * 864e5).toISOString().slice(0, 10), ahead = n => ago(-n);
     const who = i => known.people[i % Math.max(1, known.people.length)] ?? "", ac = n => Math.round(n * 43560);
     Object.assign(plan.charter, { code: "EXAMPLE-100", sponsor: who(0), manager: access.project.members.find(m => m.role === "Project manager")?.name ?? who(1), businessUnit: "Example data", region: "North Bengaluru", state: "Karnataka", city: "Bengaluru", microMarket: "Devanahalli", location: "13.2786,77.7117", developmentType: "Plotted and villa development", productType: "Villas", unit: "acre-gunta", targetExtent: ac(100), minContiguous: ac(60), maxBudget: 4200000000, targetCostPerAcre: 35000000, startOn: ago(40), finishOn: ahead(300), objectives: "EXAMPLE DATA, not a real project. Put together 100 acres of contiguous land for a villa development.", successCriteria: "100 acres registered and legally cleared within budget." });
@@ -1140,4 +1180,5 @@ export function planRoutes(app, { store, projects, find = () => null, files = nu
     plan[name] = plan[name].filter(x => x.id !== item.id);
     return { area: spec.money ? "Budget" : spec.label, action: `${spec.label} removed`, detail: item.id };
   }
+  return { worklist };
 }

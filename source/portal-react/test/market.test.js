@@ -90,3 +90,15 @@ test("a parcel's recommended price keeps every revision and its basis", async ()
   assert.equal(pricing[1].revises, pricing[0].id);
   assert.deepEqual(pricing[0].competitors, ["CMP-0001"]);
 });
+
+test("the competition report comes as an Excel file in the team's workbook layout", async () => {
+  const r = await fetch(`${base()}/competitors/report.xlsx?market=Hoskote`);
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("content-type"), /spreadsheetml/);
+  const bytes = Buffer.from(await r.arrayBuffer());
+  assert.equal(bytes.subarray(0, 2).toString(), "PK");
+  const none = await fetch(`${base()}/competitors/report.xlsx?market=Nowhere`);
+  assert.equal(none.status, 404);
+  const [, one] = await get("/competitors/report.xlsx".replace("report.xlsx", "CMP-0001"));
+  assert.ok(one.id, "a competitor by id still answers");
+});

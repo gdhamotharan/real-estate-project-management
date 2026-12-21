@@ -274,6 +274,7 @@ function Pricing({ p, plan, send, t, query }) {
       <button className="btn primary">{t("Record the price")}</button>
     </form>
     <h3>{t("Comparable projects")}{pin && ` · ${t("within 15 km")}`}{market && ` · ${market}`}</h3>
+    {(pin || market) && comps.length > 0 && <p><a className="btn" download href={`${import.meta.env.BASE_URL}api/competitors/report.xlsx${query ? `${query}&` : "?"}${new URLSearchParams(pin ? { near: pin, radius: "15" } : { market })}`}>{t("Competition report (Excel)")}</a> <small className="statfoot">{pin ? t("Projects within 15 km, with their distance from this parcel.") : t("Projects of the micro-market.")}</small></p>}
     {!pin && !market && <p className="statfoot">{t("Set the parcel's location, or the micro-market in the charter, to see comparable projects.")}</p>}
     {comps.length > 0 && <div className="tablewrap"><table className="compact">
       <thead><tr>{["", "Project", "Product", "Distance", "Latest survey", "Sold", "Negotiated", "All-in ₹/sq ft"].map(h => <th key={h} scope="col">{t(h)}</th>)}</tr></thead>

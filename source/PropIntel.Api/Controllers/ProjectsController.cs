@@ -492,16 +492,24 @@ public partial class ProjectsController(AppDb db, FileStore store) : ApiControll
                     assignee = s.Assignee, dueOn = s.DueOn, overdue = Overdue(s), waiting = Waiting(p, s), todo,
                 });
             })).OrderBy(r => r.Row.dueOn.Length > 0 ? r.Row.dueOn : "9999", StringComparer.Ordinal).ToList();
-        var mine = rows.Where(r => r.Own || r.Row.todo == "Approve").Select(r => r.Row).ToList();
+        // One list: the steps of the projects and the work and decisions of their plans.
+        var plans = new PlanController(Db, store) { ControllerContext = ControllerContext };
+        var (planMine, planTeam) = await plans.Worklist();
+        var web = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        static string Due(System.Text.Json.Nodes.JsonObject r) => r["dueOn"]?.GetValue<string>() is { Length: > 0 } d ? d : "9999";
+        List<System.Text.Json.Nodes.JsonObject> Merge(IEnumerable<object> steps, List<System.Text.Json.Nodes.JsonObject> planned) =>
+            [.. steps.Select(r => System.Text.Json.JsonSerializer.SerializeToNode(r, web)!.AsObject()).Concat(planned).OrderBy(Due, StringComparer.Ordinal)];
+        var mine = Merge(rows.Where(r => r.Own || r.Row.todo == "Approve").Select(r => (object)r.Row), planMine);
+        var team = Merge(rows.Where(r => r.Managed).Select(r => (object)r.Row), planTeam);
         static object[] Stat(string label, int value, string foot, string icon) => [label, value, foot, icon];
         return Ok(new
         {
             stats = new[]
             {
-                Stat("My open work", mine.Count, "To do or to approve", "▤"), Stat("Overdue", mine.Count(r => r.overdue), "Due date has passed", "⚠"),
-                Stat("Due within a week", mine.Count(r => StatusRules.DueSoon(r.dueOn)), "Including today", "◷"), Stat("To approve", mine.Count(r => r.todo == "Approve"), "Submitted by others", "✓"),
+                Stat("My open work", mine.Count, "To do or to approve", "▤"), Stat("Overdue", mine.Count(r => r["overdue"]!.GetValue<bool>()), "Due date has passed", "⚠"),
+                Stat("Due within a week", mine.Count(r => StatusRules.DueSoon(r["dueOn"]!.GetValue<string>())), "Including today", "◷"), Stat("To approve", mine.Count(r => r["todo"]!.GetValue<string>() == "Approve"), "Submitted by others", "✓"),
             },
-            mine, team = rows.Where(r => r.Managed).Select(r => r.Row),
+            mine, team,
         });
     }
 

@@ -1,56 +1,64 @@
-// The public landing page. "Available" and "Planned" tags say what exists today.
+// The public landing page: land aggregation and real-estate project management. "Available" and "Planned" tags say
+// what exists today; every preview shows made-up sample data.
 import { Link } from "react-router-dom";
 import { Icon, Section, Tag, useReveal } from "./ui.jsx";
-import {
-  DocumentIntelligencePreview, HeroPreview, LegalReviewPreview, PropertyPassportPreview, TitleChainPreview,
-  TransactionDataRoomPreview, TransactionReadinessPreview, ValuationPreview,
-} from "./previews.jsx";
+import { LegalReviewPreview, TitleChainPreview } from "./previews.jsx";
+import { FieldPreview, LadderPreview, MarketPreview, PlanPreview } from "./previewsLand.jsx";
 
 const values = [
-  ["records", "Unified property records", "One record per property for its ownership, documents, reviews and reports."],
-  ["scale", "Evidence-based verification", "Each transfer names its supporting document and is checked by a second person."],
-  ["scan", "Controlled document handling", "Files are versioned, fingerprinted and never silently replaced."],
-  ["insight", "Actionable property insights", "Gaps, mismatches and pending steps are listed where the work happens."],
+  ["layers", "Land measured on its own facts", "Identified, agreed, signed, registered, title-cleared, feasible and ready land are each counted from records, never from ticked tasks."],
+  ["clock", "One plan for every parcel", "A ready-made programme, work for each parcel and survey number, and dates worked out from the critical path."],
+  ["pin", "Proof from the field", "Site visits with position, photos, walked boundaries and competitor surveys, captured on the phone even without signal."],
+  ["check", "Decisions with a trail", "Approval routes, change requests and handover conditions, each tied to a named person."],
 ];
 
 const platform = [
-  ["pin", "Property Intelligence", [["Property identification and registration", true], ["Digital Property Passport", true], ["Consolidated property record", true]]],
-  ["share", "Ownership & Title", [["Title chain and ownership history", true], ["Parent documents", true], ["Name and extent observations", true]]],
-  ["scan", "Document Intelligence", [["Document repository with versions", true], ["Verification by a second person", true], ["OCR, extraction and comparison", false]]],
-  ["scale", "Legal Due Diligence", [["Legal review reports with approval", true], ["Encumbrance register", true], ["Court case and approval registers", true]]],
-  ["insight", "Property Valuation", [["Valuation reports with approval", true], ["Site visit records", true], ["Valuation and comparable sale records", true]]],
-  ["layers", "GIS & Survey", [["Survey number and extent records", true], ["Survey results checked against title extent", true], ["Parcel boundaries on maps", false]]],
-  ["shield", "Risk & Transaction Readiness", [["Title observations and missing items", true], ["Transaction data room for staff", true], ["Readiness checklist", true]]],
-  ["records", "Reports & Certificates", [["Comprehensive property reports", true], ["Legal and valuation reports", true], ["Print and save as PDF", true]]],
+  ["clock", "Project planning", [["Charter and business case with an approval route", true], ["Sixteen-stage land aggregation programme", true], ["Critical path schedule and Gantt", true]]],
+  ["layers", "Land aggregation", [["Parcels, survey numbers, subdivisions and owners", true], ["Land ladder from identified to ready", true], ["Contiguity, overlap and duplicate checks", true]]],
+  ["scale", "Title and legal", [["Title opinion for each survey number", true], ["Agreements held until the title is clear", true], ["Title chain, encumbrance and court registers", true]]],
+  ["pin", "Field work", [["Phone app that works without signal", true], ["Photos with position, direction and fingerprint", true], ["Survey-grade (RTK) boundaries", false]]],
+  ["insight", "Market intelligence", [["Competitor projects and dated surveys", true], ["Recommended price for each parcel", true], ["Reading price sheets from photos", false]]],
+  ["shield", "Money and control", [["Owner payments, budget and earned value", true], ["Change requests and baselines", true], ["Risks closed only with evidence", true]]],
+  ["users", "People and workflow", [["Property steps by role, skill and certificate", true], ["One list of tasks and approvals", true], ["Leave and people's load", true]]],
+  ["records", "Reports and alerts", [["Twenty reports, print and CSV", true], ["Reminders inside the app", true], ["Email and WhatsApp alerts", false]]],
 ];
 
-const patta = ["New Patta assistance", "Patta transfer", "Joint Patta to individual Patta", "Subdivision", "Patta correction", "Patta retrieval", "Application tracking"];
-const deeds = ["Sale deed", "Agreement of sale", "Settlement deed", "Gift deed", "Partition deed", "Release deed", "Mortgage deed", "Lease deed", "Power of attorney", "Rectification deed"];
+const stages = [
+  ["Create the project", "Team, roles and the registered properties it covers."],
+  ["Charter and business case", "Target extent, budget and dates, approved through a route."],
+  ["Record the land", "Parcels, survey numbers, owners and deal type: outright, joint development or redevelopment."],
+  ["Plan the work", "The programme and each parcel's own work, with owners and a baseline."],
+  ["Field and legal work", "Site visits from the phone; records, encumbrance and title opinion for every survey number."],
+  ["Negotiate, sign, register", "Owner terms, advances and payments; agreements wait for a clear title."],
+  ["Watch and correct", "Health with its reasons, reminders, risks and change requests."],
+  ["Hand over", "Development-ready land, with its full record."],
+];
 
 const audiences = [
-  ["pin", "Property Owners", "See your property's passport and finalized reports in one place, without chasing paper."],
-  ["layers", "Real Estate Developers", "Keep land documents and acquisition checks together for every parcel under review."],
-  ["scale", "Legal Professionals", "Organise title verification, record observations and issue reports with an approval trail."],
-  ["insight", "Valuers and Surveyors", "Record site visits and measurements against the same property record."],
-  ["shield", "Banks and Financial Institutions", "Review due diligence reports prepared for an authorised transaction."],
-  ["users", "Property Consultants", "Coordinate document collection, verification and professional services."],
+  ["layers", "Land aggregation teams", "Put a large holding together from many small parcels and owners, and know exactly how much is truly secured."],
+  ["clock", "Real estate developers", "Run each acquisition as a project with a schedule, a budget, approvals and a clear finish line."],
+  ["users", "Project managers and PMO", "See every project's health, the critical path and who is overloaded, across the portfolio."],
+  ["pin", "Surveyors and field staff", "Get the day's site work on the phone and send proof from the land, even without signal."],
+  ["scale", "Advocates", "Record the title opinion for each survey number; the agreement waits until the title is clear."],
+  ["shield", "Management and finance", "Approve the business case and changes, and follow payments and forecast land cost."],
 ];
 
 const security = [
-  ["users", "Role-based access", "What a person can change depends on their role.", true],
-  ["pin", "Property-level access", "Owner accounts see only the properties assigned to them.", true],
-  ["lock", "Access-controlled storage", "Documents are reachable only by signed-in staff.", true],
-  ["clock", "Audit trails", "Sign-ins, uploads, downloads and decisions are logged.", true],
-  ["layers", "Version history", "A new file becomes a new version; the old one is kept.", true],
-  ["check", "Approval tracking", "Reports need a reviewer other than the author.", true],
-  ["share", "Controlled sharing", "Data rooms set what each participant may see. Participant sign-in is not yet available.", false],
-  ["key", "Organisation-level permissions", "Separation between organisations on one installation.", false],
+  ["users", "Role-based access", "What a person can change depends on their role in the project.", true],
+  ["pin", "Parcel-level access", "A person can be limited to some parcels and sees only their work.", true],
+  ["lock", "Restricted figures", "Prices, payments and budgets are sent only to the manager and money roles; each viewing is logged.", true],
+  ["clock", "Audit trails", "Every change to a plan, and every step and decision, is kept with who and when.", true],
+  ["check", "No self-approval", "The author of a request never decides it; delegates stand in only for set dates.", true],
+  ["layers", "Kept, not overwritten", "Baselines, price revisions, site photos and surveys are added to, never silently replaced.", true],
+  ["key", "Organisation separation", "Each organisation's records are separated in the database itself.", true],
+  ["share", "Outside participants", "Sign-in for owners, buyers and banks in a data room.", false],
 ];
 
 const questions = [
-  ["Is PropIntel a property listing or brokerage service?", "No. It is a platform for checking and keeping property information. It does not advertise or sell property."],
-  ["Does a Property Passport replace government records?", "No. It gathers the information recorded on the platform. Official records are held by the competent authorities."],
-  ["Does the platform give a legal opinion on title?", "No. It can point out gaps and differences. Opinions are written and approved by qualified professionals."],
+  ["Is PropIntel a property listing or brokerage service?", "No. It is a platform for planning land projects and keeping their records. It does not advertise or sell property."],
+  ["Why is land counted apart from tasks?", "Because a parcel can have every task done and still not be yours: an owner may not have signed, or a title may not be clear. PropIntel counts each state of the land from its own record."],
+  ["Does the phone app need signal on site?", "No. Visits and photos are kept on the phone and sent when signal returns. The phone needs a secure (https) address to use the camera and location."],
+  ["Does the platform give a legal opinion on title?", "No. Advocates record their opinions; the platform holds back agreements until they say the title is clear."],
   ["What do the Planned tags mean?", "The capability is not available yet. We show it so you can tell us whether it matters to you."],
 ];
 
@@ -79,18 +87,18 @@ export default function Landing() {
       <section className="mk-hero" id="top" aria-labelledby="hero-title">
         <div className="mk-wrap mk-hero-layout">
           <div>
-            <p className="mk-eyebrow">Property Intelligence Platform</p>
-            <h1 id="hero-title">See Beyond Property Documents.</h1>
-            <p className="mk-sub">Understand ownership. Verify legal records. Evaluate risks. Make confident property decisions.</p>
-            <p className="mk-lead">PropIntel connects property documents, title history, legal due diligence, valuation and transaction work in one integrated platform.</p>
-            <Actions second="Explore the Platform" to="/platform" />
+            <p className="mk-eyebrow">Land aggregation and project platform</p>
+            <h1 id="hero-title">From Scattered Parcels to Development-Ready Land.</h1>
+            <p className="mk-sub">Plan the project. Put the land together parcel by parcel. Clear every title. Hand over land ready to build.</p>
+            <p className="mk-lead">PropIntel joins project management, land acquisition, title checks, field work and market pricing in one platform, so you always know how much land is truly secured.</p>
+            <Actions second="See How It Works" to="/capabilities" />
             <p className="mk-trust"><Icon name="shield" size={17} /> Every approval is tied to a named person, and history is kept.</p>
           </div>
-          <HeroPreview />
+          <LadderPreview hero />
         </div>
       </section>
 
-      <Section id="value" title="Property Intelligence, Connected.">
+      <Section id="value" title="Project Management and Land, Connected.">
         <div className="mk-four">
           {values.map(([icon, title, text]) => (
             <div key={title} className="mk-value mk-reveal"><span className="mk-icon"><Icon name={icon} /></span><h3>{title}</h3><p>{text}</p></div>
@@ -98,7 +106,7 @@ export default function Landing() {
         </div>
       </Section>
 
-      <Section id="platform" tone="soft" eyebrow="The PropIntel Platform" title="One Platform. Every Critical Property Detail.">
+      <Section id="platform" tone="soft" eyebrow="The PropIntel Platform" title="Everything a Land Project Needs, in One Place.">
         <div className="mk-platform">
           {platform.map(([icon, title, items]) => (
             <article key={title} className="mk-capability mk-reveal">
@@ -109,59 +117,55 @@ export default function Landing() {
         </div>
       </Section>
 
-      <Section id="capabilities" eyebrow="Digital Property Passport" title="Every Property. One Intelligent Identity."
-        text="The passport gathers what has been recorded about a property: identification, ownership, documents, reviews and their history. It does not replace official government records.">
-        <Feature points={<><Points items={["One identifier for each property", "Parent documents and ownership in sequence", "Each section says whether it is verified, pending or not available", "Printable, with verification history"]} /><TitleChainPreview /></>}>
-          <PropertyPassportPreview />
+      <Section id="capabilities" eyebrow="How It Works" title="Eight Stages, From Project Start to Handover."
+        text="The same route for every project. Field, legal and negotiation work repeat for each parcel; watching and correcting run throughout.">
+        <ol className="mk-stages">
+          {stages.map(([title, text], i) => <li key={title} className="mk-reveal"><b>{i + 1}</b><div><h3>{title}</h3><p>{text}</p></div></li>)}
+        </ol>
+      </Section>
+
+      <Section id="land" tone="soft" eyebrow="Land Aggregation" title="Know How Much Land Is Truly Secured."
+        text="Finishing tasks does not make land yours. Each rung is counted from its own record: an evaluation date, an owner's agreement, a signed agreement, a registration, a clear title, a feasibility finding.">
+        <Feature points={<Points items={["Parcels with survey numbers, subdivisions and owners", "Outright purchase, joint development or redevelopment, each with its own work", "Adjoining parcels checked for one contiguous holding", "Boundaries compared on a map; overlaps and duplicate survey numbers flagged", "Linked to the property's title chain, legal records and documents"]} />}>
+          <LadderPreview />
         </Feature>
       </Section>
 
-      <Section id="documents" tone="soft" eyebrow="AI Document Intelligence" badge={<Tag />} title="Turn Complex Property Documents Into Structured Intelligence."
-        text="Planned: read a deed, pull out names, survey numbers and extent, and compare them with other records. AI will assist professionals; it will not certify legal validity. Uploading, versioning and manual verification are available today.">
-        <div className="mk-reveal mk-wide"><DocumentIntelligencePreview /></div>
+      <Section id="plan" eyebrow="Project Planning" title="A Schedule That Knows the Land."
+        text="Dates are worked out, not typed: durations, links and the working calendar give the critical path. A legal gate holds each agreement until every survey number of its parcel has a clear title.">
+        <Feature flip points={<Points items={["Ready-made sixteen-stage programme", "Work added for every parcel and survey number", "Approval routes with delegates; nobody decides their own request", "Change requests show their effect on the finish before the decision", "Budget, owner payments and earned value for those allowed to see money"]} />}>
+          <PlanPreview />
+        </Feature>
       </Section>
 
-      <Section id="legal" eyebrow="Legal Due Diligence" title="Make Property Verification More Transparent."
-        text="Every item has a plain status, and automated observations are kept apart from professional opinion.">
-        <Feature flip points={<Points items={["Ownership and title chain verification", "Parent document and revenue record review", "Missing documents listed, not assumed", "Reports approved by someone other than the author", "Encumbrance and court searches are recorded by your team; no automatic search is connected"]} />}>
+      <Section id="services" tone="soft" eyebrow="Field Work" title="Proof From the Land, Even Without Signal."
+        text="Surveyors install the field app from the browser on Android or iPhone. Each visit records where and when, photos with their position and direction, the boundary walked corner by corner, and what was seen.">
+        <Feature points={<Points items={["The day's site inspections and boundary surveys", "Check-in more than 500 m away needs a reason", "Photos fingerprinted, so a changed file is refused", "Checking out sends the visit report for review", "Competitor surveys from the same app"]} />}>
+          <FieldPreview />
+        </Feature>
+      </Section>
+
+      <Section id="market" eyebrow="Market Intelligence" title="Price the Project Against the Market."
+        text="Competing projects and their dated surveys, by micro-market. Share sold, sales a month and the all-in price are worked out from what was surveyed, and each parcel keeps its recommended price with the comparables behind it.">
+        <Feature flip points={<Points items={["Competitor list for the whole organisation", "Surveys from site visits, calls, brokers and listings", "Prices compared within 15 km of each parcel", "Existing competition workbooks imported", "Every price revision kept with its basis"]} />}>
+          <MarketPreview />
+        </Feature>
+      </Section>
+
+      <Section id="legal" tone="soft" eyebrow="Title and Legal" title="Every Survey Number Checked Before Anything Is Signed."
+        text="The title chain, encumbrance and court registers and the documents of each property stay at the heart of the platform. Automated observations are kept apart from professional opinion.">
+        <Feature points={<><Points items={["Ownership and title chain in sequence", "Revenue records and encumbrance for each survey number", "Missing documents listed, not assumed", "Reports approved by someone other than the author"]} /><TitleChainPreview /></>}>
           <LegalReviewPreview />
         </Feature>
       </Section>
 
-      <Section id="valuation" tone="soft" eyebrow="Valuation and Risk" title="Understand More Than the Market Value."
-        text="Measurements, inspection notes, assumptions and risk observations sit beside the valuation. The figure itself is set by a qualified valuer, not by the software.">
-        <Feature points={<><Points items={["Extent differences between recorded transfers are flagged", "Site condition recorded from field visits", "Assumptions and limitations written into the report"]} /><TransactionReadinessPreview /></>}>
-          <ValuationPreview />
-        </Feature>
-      </Section>
-
-      <Section id="services" eyebrow="Professional Property Services" title="From Verification to Professional Execution."
-        text="PropIntel helps coordinate professional assistance and document workflows. Government decisions remain with the competent authorities.">
-        <div className="mk-two">
-          {[["Patta Services", "records", patta, "patta"], ["Deed Writing Services", "scale", deeds, "deeds"]].map(([title, icon, list, interest]) => (
-            <article key={title} className="mk-service mk-reveal">
-              <h3><span className="mk-icon"><Icon name={icon} /></span>{title}</h3>
-              <Points items={list} />
-              <Link className="mk-more" to={`/request-demo?interest=${interest}`}>Ask about {title.toLowerCase()} <Icon name="arrow" size={16} /></Link>
-            </article>
-          ))}
-        </div>
-      </Section>
-
-      <Section id="workspace" tone="soft" eyebrow="Property Transaction Workspace" title="Bring Every Stakeholder Into One Secure Workspace."
-        text="Today your team prepares the data room and previews exactly what each owner, buyer, seller, advocate, valuer or bank would see. Sign-in for outside participants is planned.">
-        <Feature flip points={<Points items={["Permissions for each participant and document", "Document requests and answers", "Reviewer assignment and approval history", "Access history for the transaction", "Finalized reports printed or saved as PDF"]} />}>
-          <TransactionDataRoomPreview />
-        </Feature>
-      </Section>
-
-      <Section id="solutions" eyebrow="Who We Serve" title="Built around the people who rely on a property record.">
+      <Section id="solutions" eyebrow="Who We Serve" title="Built for the People Who Put Land Together.">
         <div className="mk-three">
           {audiences.map(([icon, title, text]) => <article key={title} className="mk-audience mk-reveal"><span className="mk-icon"><Icon name={icon} /></span><h3>{title}</h3><p>{text}</p></article>)}
         </div>
       </Section>
 
-      <Section id="security" tone="dark" eyebrow="Security and Trust" title="Built for Sensitive Property Information."
+      <Section id="security" tone="dark" eyebrow="Security and Trust" title="Built for Sensitive Land and Money Information."
         text="These describe how the platform behaves. No third-party security certification is claimed.">
         <div className="mk-four">
           {security.map(([icon, title, text, live]) => (
@@ -170,14 +174,27 @@ export default function Landing() {
         </div>
       </Section>
 
-      <Section id="resources" eyebrow="Resources" title="Questions people ask first.">
+      <Section id="resources" eyebrow="Resources" title="Learn PropIntel, Then Ask Us Anything.">
+        <div className="mk-two mk-guides">
+          <a className="mk-service mk-reveal" href={`${import.meta.env.BASE_URL}guide/propintel-tour.webm`} target="_blank" rel="noopener noreferrer">
+            <h3><span className="mk-icon"><Icon name="clock" /></span>Video tour, start to finish</h3>
+            <p>About seven minutes with captions: create a project, record the land, plan the work, a site visit on the phone, review, approvals and handover. Demo data.</p>
+            <span className="mk-more">Watch the video <Icon name="arrow" size={16} /></span>
+          </a>
+          <a className="mk-service mk-reveal" href={`${import.meta.env.BASE_URL}guide/project-workflow.html`} target="_blank" rel="noopener noreferrer">
+            <h3><span className="mk-icon"><Icon name="layers" /></span>Project workflow guide</h3>
+            <p>The route from project creation to development-ready land in diagrams: each stage, who does it, and where in the app.</p>
+            <span className="mk-more">Read the guide <Icon name="arrow" size={16} /></span>
+          </a>
+        </div>
+        <h3 className="mk-faq-title">Questions people ask first</h3>
         <div className="mk-faq">{questions.map(([q, a]) => <details key={q} className="mk-reveal"><summary>{q}</summary><p>{a}</p></details>)}</div>
       </Section>
 
       <section className="mk-closing" aria-labelledby="closing-title">
         <div className="mk-wrap mk-reveal">
-          <h2 id="closing-title">Bring Clarity to Every Property Decision.</h2>
-          <p>Connect property records, legal due diligence, valuation and professional services in one intelligent workspace.</p>
+          <h2 id="closing-title">Bring Every Parcel to the Finish Line.</h2>
+          <p>Plan, acquire, verify and hand over development-ready land in one workspace.</p>
           <Actions second="Contact Us" to="/contact" />
         </div>
       </section>

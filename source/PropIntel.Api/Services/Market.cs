@@ -133,6 +133,36 @@ public static partial class Market
         return new(o, c.Name, c.MicroMarket, c.Type, $"{c.Id} {c.Name} {c.Developer} {c.MicroMarket}".ToLowerInvariant(), km);
     }
 
+    /// <summary>
+    /// The competition report in the layout of the team's own workbook: a sheet for each micro-market, a column for each
+    /// project (from its latest survey), and the same rows. The mock API builds the same in server/market.js.
+    /// </summary>
+    public static List<Xlsx.Sheet> CompetitionReport(List<(Competitor C, double? Km)> items)
+    {
+        static string Month(string d) => d.Length == 10 && DateOnly.TryParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var x) ? x.ToString("MMM-yyyy", CultureInfo.InvariantCulture) : "";
+        static Xlsx.Cell? N(double? v, Xlsx.Style s = Xlsx.Style.Number) => v is { } d ? new(d, s) : null;
+        static Xlsx.Cell T(string v) => new(v);
+        var rows = new List<(string Label, Func<Competitor, double?, SurveyView?, Xlsx.Cell?> Get)>
+        {
+            ("PROJECT", (c, k, s) => new(c.Name, Xlsx.Style.Head)), ("DEVELOPER", (c, k, s) => T(c.Developer)), ("Start Date", (c, k, s) => T(Month(c.StartOn))), ("Possession", (c, k, s) => T(Month(c.PossessionOn))),
+            ("Distance from Site (kms)", (c, k, s) => N(k, Xlsx.Style.Decimal)), ("Land Extent (Acre)", (c, k, s) => N(c.LandAcres, Xlsx.Style.Decimal)), ("Total Supply (units)", (c, k, s) => N(c.TotalUnits)),
+            ("Launched Units", (c, k, s) => N(s?.LaunchedUnits)), ("Sold till date", (c, k, s) => N(s?.SoldUnits)), ("Sold (%)", (c, k, s) => N(s?.SoldPercent / 100, Xlsx.Style.Percent)),
+            ("Avg Monthly sales", (c, k, s) => N(s?.MonthlySales, Xlsx.Style.Decimal)), ("DENSITY (Units / Acre)", (c, k, s) => N(s?.Density, Xlsx.Style.Decimal)), ("Product Typology", (c, k, s) => T(c.Type)),
+            ("Configuration", (c, k, s) => T(c.Configuration)), ("Unit Size (sft)", (c, k, s) => T(c.UnitSizes)), ("Total Floors", (c, k, s) => T(c.Floors)), ("Stage of construction", (c, k, s) => T(s?.Stage ?? "")),
+            ("Survey Month", (c, k, s) => T(Month(s?.On ?? ""))), ("GST", (c, k, s) => N(s?.GstPercent / 100, Xlsx.Style.Percent)), ("Enquired Size (Sft)", (c, k, s) => N(s?.EnquiredSize)), ("Launch Price (₹)", (c, k, s) => N(s?.LaunchPrice)),
+            ("Quoted Base Price (₹/sft)", (c, k, s) => N(s?.QuotedPrice)), ("RBP (Base price) (₹/sft)", (c, k, s) => N(s?.NegotiatedPrice)), ("Base cost (₹) - (A)", (c, k, s) => N(s?.BaseCost)),
+            ("Variable Charges (₹)", (c, k, s) => N(s?.VariableCharges)), ("Fixed Charges (₹)", (c, k, s) => N(s?.FixedCharges)), ("Car parking (₹)", (c, k, s) => N(s?.Parking)), ("Variable GST (₹)", (c, k, s) => N(s?.Gst)),
+            ("Total Other Costs - (B)", (c, k, s) => N(s?.AllIn is { } a ? a - (s.BaseCost ?? 0) : null)), ("All inclusive price - (A + B)", (c, k, s) => s?.AllIn is { } a ? new(a, Xlsx.Style.Bold) : null),
+            ("", (c, k, s) => null), ("All inclusive (₹/sft)", (c, k, s) => N(s?.AllInPerSqft)), ("Surveyed", (c, k, s) => T(s is null ? "" : string.Join(" · ", new[] { s.Source, s.By }.Where(x => x.Length > 0)))),
+        };
+        return [.. items.GroupBy(x => x.C.MicroMarket.Length > 0 ? x.C.MicroMarket : "No micro-market").OrderBy(g => g.Key, StringComparer.Ordinal).Select(g =>
+        {
+            var list = g.Select(x => (x.C, x.Km, Latest: x.C.Surveys.OrderByDescending(s => s.On, StringComparer.Ordinal).Select(s => Measure(x.C, s)).FirstOrDefault())).ToList();
+            var sheetRows = rows.Select((r, i) => (List<Xlsx.Cell?>)[r.Label.Length > 0 ? new(r.Label, i == 0 ? Xlsx.Style.Head : Xlsx.Style.Bold) : null, .. list.Select(x => r.Get(x.C, x.Km, x.Latest))]).ToList();
+            return new Xlsx.Sheet(g.Key.ToUpperInvariant(), sheetRows, [30, .. list.Select(_ => 22.0)]);
+        })];
+    }
+
     [GeneratedRegex(@"^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$")] private static partial Regex PlacePattern();
     /// <summary>"latitude,longitude" when the text is a place on the earth; null when it is not.</summary>
     public static string? Place(string text)

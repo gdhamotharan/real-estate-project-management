@@ -65,10 +65,28 @@ public partial class PlanController(AppDb db, FileStore files) : ApiControllerBa
     private async Task<PlanDoc> Load(string projectId, bool track = false)
     {
         var row = track ? await Db.Plans.FindAsync(projectId) : await Db.Plans.AsNoTracking().FirstOrDefaultAsync(x => x.ProjectId == projectId);
-        if (row is null) return Blank(projectId);
-        var plan = JsonSerializer.Deserialize<PlanDoc>(row.Data, PlanDoc.Json)!;
+        var plan = row is null ? Blank(projectId) : JsonSerializer.Deserialize<PlanDoc>(row.Data, PlanDoc.Json)!;
         foreach (var (key, _) in PlanLists.HandoverRules) plan.HandoverRules.TryAdd(key, true);
+        await WithSteps(projectId, plan);
         return plan;
+    }
+
+    // The plan brought in line with the project's steps (PlanSteps), and saved when that changed it.
+    private async Task WithSteps(string projectId, PlanDoc plan)
+    {
+        var steps = await Db.Projects.AsNoTracking().Where(p => p.Id == projectId).SelectMany(p => p.Steps)
+            .Select(s => new { s.Key, s.Title, s.PropertyId, s.Stage, s.Assignee, s.Days, s.StartOn, s.Status, Checks = s.Checks.OrderBy(c => c.Position).Select(c => c.Text).ToList() }).ToListAsync();
+        var log = await Db.ProjectLogs.AsNoTracking().Where(h => h.ProjectId == projectId && h.Step != "").OrderBy(h => h.Seq).Select(h => new { h.Step, h.Action, h.At }).ToListAsync();
+        var names = await Db.Properties.AsNoTracking().ToDictionaryAsync(p => p.Id, p => p.Name);
+        var changed = PlanSteps.Sync(plan, [.. steps.Select(s => new PlanSteps.Step(s.Key, s.Title, s.PropertyId, s.Stage, s.Assignee, s.Days, s.StartOn, s.Status, s.Checks))],
+            [.. log.Select(h => new PlanSteps.Event(h.Step, h.Action, PropIntel.Api.Services.Clock.At(h.At).ToString("yyyy-MM-dd")))], id => names.GetValueOrDefault(id));
+        if (!changed) return;
+        var data = JsonSerializer.Serialize(plan, PlanDoc.Json);
+        var row = await Db.Plans.FindAsync(projectId);
+        if (row is null) Db.Plans.Add(new PlanRecord { ProjectId = projectId, Data = data, Rev = plan.Rev });
+        else row.Data = data;
+        Db.PlanLogs.Add(new PlanLog { ProjectId = projectId, At = DateTime.UtcNow, Actor = "PropIntel", Area = "Steps", Action = "Plan updated from the project's steps" });
+        await Db.SaveChangesAsync();
     }
     /// <summary>Every plan of the organization with its project's name: for people's load and survey numbers entered twice.</summary>
     private async Task<List<(string ProjectId, string Project, PlanDoc Plan)>> AllPlans()
@@ -286,7 +304,7 @@ public partial class PlanController(AppDb db, FileStore files) : ApiControllerBa
             delegations = plan.Delegations, scopes = access.Manages ? plan.Scopes : [], extraWork = plan.ExtraWork, photos = plan.Photos, snapshots = plan.Snapshots, leave = plan.List("leave"),
             visits = plan.Visits.OrderByDescending(v => v.CheckIn.At, StringComparer.Ordinal).Select(v => { var o = Node(v); o["activity"] = Label(v.ActivityId); o["parcel"] = ParcelName(v.ParcelId); return o; }), siteRadius = plan.SiteRadius,
             can = new { manage = access.Manages, member = access.Member, money = access.Money },
-            empty = plan.Activities.Count == 0 && plan.Parcels.Count == 0 && plan.Charter.TargetExtent == 0,
+            empty = !plan.Activities.Any(a => !PlanSteps.FromStep(a)) && plan.Parcels.Count == 0 && plan.Charter.TargetExtent == 0,
             charter, businessCase, governance = plan.Governance, calendar = plan.Calendar, rules = plan.Rules, thresholds = plan.Thresholds, handoverRules = plan.HandoverRules,
             activities, links = plan.Links,
             schedule = new
@@ -397,6 +415,48 @@ public partial class PlanController(AppDb db, FileStore files) : ApiControllerBa
     /// What wants this person now, over every plan they may open: their activities due or overdue, decisions waiting on
     /// them, their queries and risks past their dates, and payments due. Shown with the reminders in the top bar.
     /// </summary>
+    private static bool StepNode(JsonObject n) => S(n, "tkey") is "step" or "steps-root" or "steps-property";
+
+    /// <summary>
+    /// The plan's part of Tasks & Approvals, in the same rows as the steps: activities this person owns, and decisions
+    /// waiting for them; for a manager also everyone's open activities. Step activities are left out: the steps are
+    /// listed as they are. Called by ProjectsController.Tasks. The mock API does the same in server/plan/routes.js.
+    /// </summary>
+    [NonAction]
+    public async Task<(List<JsonObject> Mine, List<JsonObject> Team)> Worklist()
+    {
+        List<JsonObject> mine = [], team = []; var now = Today;
+        var names = await Db.Projects.AsNoTracking().ToDictionaryAsync(p => p.Id, p => p.Name);
+        // Every project, also one whose plan was never opened: its steps make the plan.
+        foreach (var projectId in names.Keys.Order(StringComparer.Ordinal))
+        {
+            if (await AccessTo(projectId) is not { } access) continue;
+            var plan = await Load(projectId);
+            if (plan.Activities.Count == 0) continue;
+            var v = Node(View(plan, access, await AllPlans()));
+            JsonObject Row(string key, string step, string property, string status, string assignee, string due, bool waiting, string todo, string tab) => new()
+            {
+                ["projectId"] = projectId, ["project"] = names[projectId], ["key"] = key, ["step"] = step, ["propertyId"] = "", ["property"] = property, ["status"] = status, ["assignee"] = assignee,
+                ["dueOn"] = due, ["overdue"] = due.Length > 0 && string.CompareOrdinal(due, now) < 0, ["waiting"] = waiting, ["todo"] = todo, ["source"] = "plan", ["link"] = $"/projects/{projectId}/plan/{tab}",
+            };
+            foreach (var a in v["activities"]!.AsArray().Select(n => n!.AsObject()).Where(n => !B(n, "hasChildren") && !B(n, "milestone") && S(n, "status") != "Completed" && !StepNode(n)))
+            {
+                bool own = Me.Length > 0 && S(a, "owner") == Me, waiting = S(a, "status") is "Waiting" or "Blocked";
+                var parcels = string.Join(", ", a["parcels"]!.AsArray().Select(x => x!.GetValue<string>()));
+                if (own) mine.Add(Row(S(a, "id"), $"{S(a, "code")} {S(a, "name")}", parcels, S(a, "status"), S(a, "owner"), S(a, "finish"), waiting, waiting ? "" : "Do", "wbs"));
+                if (access.Manages) team.Add(Row(S(a, "id"), $"{S(a, "code")} {S(a, "name")}", parcels, S(a, "status"), S(a, "owner"), S(a, "finish"), waiting, own && !waiting ? "Do" : "", "wbs"));
+            }
+            bool Decides(string kind, int step, string author) => PlanExtra.Decider(plan, kind, step, Actor, access.Roles, Admin, access.Manages, author, now, access.MemberRoles).Ok;
+            foreach (var c in plan.List("changes").Where(c => S(c, "status") == "Submitted" && Decides("changes", (int)N(c, "step"), S(c, "requestedBy"))))
+                mine.Add(Row(S(c, "id"), $"Change request {S(c, "id")}: {S(c, "title")}", "", "Submitted", S(c, "requestedBy"), "", false, "Approve", "changes"));
+            foreach (var d in plan.List("deliverables").Where(d => S(d, "status") == "Submitted" && S(d, "submittedBy") != Actor && (plan.Routes.GetValueOrDefault("deliverables") is { Count: > 0 } ? Decides("deliverables", (int)N(d, "step"), S(d, "submittedBy")) : access.Manages || S(d, "reviewer") == Me)))
+                mine.Add(Row(S(d, "id"), $"Review: {S(d, "name")}", "", "Submitted", S(d, "submittedBy"), "", false, "Approve", "deliverables"));
+            if (plan.BusinessCase.Status == "Submitted" && Decides("businessCase", plan.BusinessCase.Step, plan.BusinessCase.SubmittedBy))
+                mine.Add(Row("business-case", "Business case", "", "Submitted", plan.BusinessCase.SubmittedBy, "", false, "Approve", "charter"));
+        }
+        return (mine, team);
+    }
+
     [HttpGet("plan-notices")]
     public async Task<IActionResult> PlanNotices()
     {
@@ -407,7 +467,8 @@ public partial class PlanController(AppDb db, FileStore files) : ApiControllerBa
             if (plan.Activities.Count == 0 && plan.Parcels.Count == 0 || await AccessTo(projectId) is not { } access) continue;
             var v = Node(View(plan, access, all));
             void Add(string kind, string tab, string id, string text, string due = "") => items.Add((kind, projectId, project, tab, id, text, due));
-            foreach (var a in v["activities"]!.AsArray().Select(n => n!.AsObject()).Where(n => !B(n, "hasChildren") && S(n, "status") != "Completed" && Me.Length > 0 && S(n, "owner") == Me))
+            // Steps have their own reminders: not repeated here.
+            foreach (var a in v["activities"]!.AsArray().Select(n => n!.AsObject()).Where(n => !B(n, "hasChildren") && S(n, "status") != "Completed" && !StepNode(n) && Me.Length > 0 && S(n, "owner") == Me))
             {
                 var (finish, start, label) = (S(a, "finish"), S(a, "start"), $"{S(a, "code")} {S(a, "name")}");
                 if (finish.Length > 0 && string.CompareOrdinal(finish, now) < 0) Add("Overdue", "wbs", S(a, "id"), label, finish);
@@ -532,8 +593,20 @@ public partial class PlanController(AppDb db, FileStore files) : ApiControllerBa
         if (needs == "manage" && !access.Manages) return Fail(403, "Only the project manager or an administrator can do this");
         if (needs == "money" && !access.Money) return Fail(403, "You do not have permission to see or change this");
         if (!access.Member) return Fail(403, "You are not on the team of this project");
-        var row = await Db.Plans.FindAsync(projectId);
+        // Loaded first: bringing in the project's steps may make the plan's row.
         var plan = await Load(projectId);
+        var row = await Db.Plans.FindAsync(projectId);
+        // The step activities follow the project's steps: they are changed on the project page.
+        var path = Request.Path.Value ?? "";
+        if (path.Contains("/plan/activities", StringComparison.Ordinal))
+        {
+            var named = new List<string> { RouteData.Values["activityId"]?.ToString() ?? "", Str(body, "id", 40), Str(body, "parent", 40) };
+            named.AddRange(Strings(body, "ids") ?? []);
+            if (named.Where(n => n.Length > 0).Any(n => PlanSteps.FromStep(plan.Activities.FirstOrDefault(a => a.Id == n))))
+                return Fail(409, "This comes from the project's steps: change it on the project page, where the step is done and approved");
+        }
+        if (path.Contains("/plan/links/", StringComparison.Ordinal) && path.EndsWith("/remove", StringComparison.Ordinal) && plan.Links.FirstOrDefault(l => l.Id == RouteData.Values["linkId"]?.ToString())?.FromSteps == true)
+            return Fail(409, "This order comes from the stages of the project's steps: change the stages on the project page");
         // Sent twice (a retry on a poor connection): the first one counted.
         var key = Str(body, "key", 60);
         if (key.Length > 0 && plan.Keys.Contains(key)) return Ok(View(plan, access, await AllPlans()));

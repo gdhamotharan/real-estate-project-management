@@ -228,7 +228,7 @@ public partial class PlanController
     public Task<IActionResult> StartFromTemplate(string projectId, [FromBody] JsonElement body) => Change(projectId, body, "manage", x =>
     {
         if (Str(body, "template") != PlanLists.ProgrammeCode) return Outcome.Fail("Choose a template");
-        if (x.Plan.Activities.Any(a => a.Tkey.Length > 0 && a.ParcelIds.Count == 0 && a.Tkey is not ("parcels-root" or "meeting-actions"))) return Outcome.Fail("This plan was already started from a template", 409);
+        if (x.Plan.Activities.Any(a => a.Tkey.Length > 0 && a.ParcelIds.Count == 0 && a.Tkey is not ("parcels-root" or "meeting-actions") && !PlanSteps.FromStep(a))) return Outcome.Fail("This plan was already started from a template", 409);
         Programme(x.Plan, (_, _) => { });
         return new("Plan", "Plan started from a template", PlanLists.ProgrammeName);
     });
@@ -1006,7 +1006,7 @@ public partial class PlanController
     public Task<IActionResult> Example(string projectId, [FromBody] JsonElement body) => Change(projectId, body, "manage", x =>
     {
         var plan = x.Plan;
-        if (plan.Activities.Count > 0 || plan.Parcels.Count > 0) return Outcome.Fail("The example is made only in an empty plan", 409);
+        if (plan.Activities.Any(a => !PlanSteps.FromStep(a)) || plan.Parcels.Count > 0) return Outcome.Fail("The example is made only in an empty plan", 409);
         var today = DateOnly.ParseExact(x.Today, "yyyy-MM-dd");
         string Ago(int n) => today.AddDays(-n).ToString("yyyy-MM-dd"); string Ahead(int n) => Ago(-n);
         string Who(int i) => x.Known.People.Count > 0 ? x.Known.People[i % x.Known.People.Count] : "";

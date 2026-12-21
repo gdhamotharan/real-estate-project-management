@@ -26,7 +26,7 @@ export const Icon = ({ name, size = 20 }) => (
   </svg>
 );
 
-const tones = { Verified: "ok", Received: "ok", Approved: "ok", Match: "ok", Pending: "wait", "Requires review": "warn", Differs: "warn", "Adverse finding": "bad", "Not available": "none" };
+const tones = { Verified: "ok", Received: "ok", Approved: "ok", Match: "ok", Pending: "wait", "Requires review": "warn", Differs: "warn", "Adverse finding": "bad", "Not available": "none", Blocked: "bad" };
 export const Status = ({ children }) => <span className={`mk-status ${tones[children] || "none"}`}>{children}</span>;
 
 export const Tag = ({ live }) => <span className={`mk-tag ${live ? "live" : ""}`}>{live ? "Available" : "Planned"}</span>;

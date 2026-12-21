@@ -82,7 +82,8 @@ export function marketRoutes(app, store) {
       .sort((a, b) => (from ? a.distanceKm - b.distanceKm : a.name < b.name ? -1 : 1));
     res.json({ items, markets: [...new Set(all().map(c => c.microMarket).filter(Boolean))].sort(), productTypes, stages, sources });
   });
-  app.get("/api/competitors/:id", (req, res) => { const c = all().find(x => x.id === req.params.id); return c ? res.json(competitorOut(c, null)) : fail(res, 404, "Competitor not found"); });
+  // report.xlsx is the Excel report, answered by the Node server (server/marketReport.js).
+  app.get("/api/competitors/:id", (req, res, next) => { if (req.params.id === "report.xlsx") return next(); const c = all().find(x => x.id === req.params.id); return c ? res.json(competitorOut(c, null)) : fail(res, 404, "Competitor not found"); });
 
   app.post("/api/competitors", (req, res) => {
     const body = req.body ?? {}, existing = body.id ? all().find(x => x.id === body.id) : null;
@@ -129,4 +130,30 @@ export function marketRoutes(app, store) {
     }
     res.json(out);
   });
+}
+
+// The competition report in the layout of the team's own workbook: a sheet for each micro-market, a column for each
+// project (from its latest survey), and the same rows. `items` are competitors as competitorOut gives them.
+const month = d => (d ? new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }).replace(" ", "-") : "");
+export function competitionReport(items) {
+  const S = { bold: 1, number: 2, percent: 3, decimal: 4, head: 5 }, n = (v, s = S.number) => (v === null || v === undefined || v === "" ? "" : { v: Number(v), s });
+  const rows = [
+    ["PROJECT", c => ({ v: c.name, s: S.head })], ["DEVELOPER", c => c.developer], ["Start Date", c => month(c.startOn)], ["Possession", c => month(c.possessionOn)],
+    ["Distance from Site (kms)", c => n(c.distanceKm, S.decimal)], ["Land Extent (Acre)", c => n(c.landAcres, S.decimal)], ["Total Supply (units)", c => n(c.totalUnits)],
+    ["Launched Units", (c, s) => n(s?.launchedUnits)], ["Sold till date", (c, s) => n(s?.soldUnits)], ["Sold (%)", (c, s) => n(s?.soldPercent === null || s?.soldPercent === undefined ? "" : s.soldPercent / 100, S.percent)],
+    ["Avg Monthly sales", (c, s) => n(s?.monthlySales, S.decimal)], ["DENSITY (Units / Acre)", (c, s) => n(s?.density, S.decimal)], ["Product Typology", c => c.type], ["Configuration", c => c.configuration],
+    ["Unit Size (sft)", c => c.unitSizes], ["Total Floors", c => c.floors], ["Stage of construction", (c, s) => s?.stage ?? ""], ["Survey Month", (c, s) => month(s?.on)],
+    ["GST", (c, s) => n(s?.gstPercent === null || s?.gstPercent === undefined ? "" : s.gstPercent / 100, S.percent)], ["Enquired Size (Sft)", (c, s) => n(s?.enquiredSize)], ["Launch Price (₹)", (c, s) => n(s?.launchPrice)],
+    ["Quoted Base Price (₹/sft)", (c, s) => n(s?.quotedPrice)], ["RBP (Base price) (₹/sft)", (c, s) => n(s?.negotiatedPrice)], ["Base cost (₹) - (A)", (c, s) => n(s?.baseCost)],
+    ["Variable Charges (₹)", (c, s) => n(s?.variableCharges)], ["Fixed Charges (₹)", (c, s) => n(s?.fixedCharges)], ["Car parking (₹)", (c, s) => n(s?.parking)], ["Variable GST (₹)", (c, s) => n(s?.gst)],
+    ["Total Other Costs - (B)", (c, s) => n(s?.allIn !== null && s?.allIn !== undefined ? s.allIn - (s.baseCost ?? 0) : "")], ["All inclusive price - (A + B)", (c, s) => (s?.allIn ? { v: s.allIn, s: S.bold } : "")],
+    ["", () => ""], ["All inclusive (₹/sft)", (c, s) => n(s?.allInPerSqft)], ["Surveyed", (c, s) => (s ? [s.source, s.by].filter(Boolean).join(" · ") : "")],
+  ];
+  const byMarket = new Map();
+  for (const c of items) { const k = c.microMarket || "No micro-market"; byMarket.set(k, [...(byMarket.get(k) ?? []), c]); }
+  return [...byMarket].sort(([a], [b]) => (a < b ? -1 : 1)).map(([market, list]) => ({
+    name: market.toUpperCase(),
+    widths: [30, ...list.map(() => 22)],
+    rows: rows.map(([label, get], i) => [label ? { v: label, s: i === 0 ? S.head : S.bold } : "", ...list.map(c => get(c, c.latest))]),
+  }));
 }

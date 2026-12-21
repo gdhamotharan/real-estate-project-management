@@ -292,3 +292,45 @@ test("a site visit is recorded once, starts its activity, sends its report for r
   assert.ok(r.visits[0].photos[0].uploaded);
   assert.ok(r.visits[0].completeness.score > 50);
 });
+
+test("one workflow: the project's steps are in the plan and follow it; Tasks & Approvals lists both", async () => {
+  await post("/people", { name: "Stepper", account: true });
+  const [, made] = await post("/projects", { name: "Steps and plan", manager: "Pia", propertyIds: [] });
+  const id = made.id;
+  await post(`/projects/${id}/members`, { as: "Pia", name: "Stepper", role: "Field worker" });
+  let [, v] = await get(`/projects/${id}/plan?as=Pia`);
+  const steps = v.activities.filter(a => a.tkey === "step");
+  assert.ok(v.activities.some(a => a.tkey === "steps-root"), "a heading for the steps");
+  const [, p] = await get(`/projects/${id}?as=Pia`);
+  assert.equal(steps.length, p.steps.length);
+  const first = p.steps.find(s => s.title === "Collect documents"), mirror = () => v.activities.find(a => a.stepKey === first.key);
+  // The legal check (stage 2) follows the stage 1 step.
+  const legal = v.activities.find(a => a.tkey === "step" && a.name === "Legal check");
+  assert.ok(legal.predecessors.some(l => l.from === mirror().id));
+  // Changed in the plan: refused; it is changed on the project page.
+  let [code] = await post(`/projects/${id}/plan/activities`, { as: "Pia", id: mirror().id, name: "Renamed" });
+  assert.equal(code, 409);
+  [code] = await post(`/projects/${id}/plan/activities/${mirror().id}/progress`, { as: "Pia", action: "complete" });
+  assert.equal(code, 409);
+  // Done on the project page: the plan follows.
+  await post(`/projects/${id}/steps/${first.key}`, { as: "Pia", action: "assign", assignee: "Stepper" });
+  await post(`/projects/${id}/steps/${first.key}`, { as: "Stepper", action: "start" });
+  [, v] = await get(`/projects/${id}/plan?as=Pia`);
+  assert.equal(mirror().owner, "Stepper");
+  assert.ok(mirror().actualStart);
+  assert.equal(mirror().status, "In progress");
+  await post(`/projects/${id}/steps/${first.key}`, { as: "Stepper", action: "submit", note: "All papers collected", done: (p.steps.find(s => s.key === first.key).checks ?? []).map((_, i) => i) });
+  [code] = await post(`/projects/${id}/steps/${first.key}`, { as: "Pia", action: "approve" });
+  assert.equal(code, 200);
+  [, v] = await get(`/projects/${id}/plan?as=Pia`);
+  assert.equal(mirror().status, "Completed");
+  assert.equal(mirror().stepStatus, "Approved");
+  // Plan work of one's own and a step, in one list; step activities are not listed twice.
+  const [, added] = await post(`/projects/${id}/plan/activities`, { as: "Pia", name: "Meet the village accountant", owner: "Stepper", duration: 2 });
+  assert.ok(added.made);
+  const [, tasks] = await get("/tasks?as=Stepper");
+  assert.ok(tasks.mine.some(r => r.source === "plan" && r.step.endsWith("Meet the village accountant") && r.link === `/projects/${id}/plan/wbs`));
+  assert.ok(!tasks.mine.some(r => r.source === "plan" && r.step.endsWith("Collect documents")));
+  const [, managed] = await get("/tasks?as=Pia");
+  assert.ok(managed.team.some(r => r.source === "plan") && managed.team.some(r => r.source !== "plan"));
+});

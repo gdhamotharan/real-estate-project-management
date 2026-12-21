@@ -184,7 +184,9 @@ export function registerRoutes(server, saved = memoryStore(), files = null) {
 
   // The work list: every open step that this person has to do or approve, and those of the projects they manage.
   app.get("/api/tasks", (req, res) => {
-    const list = work.worklist(work.viewerOf(req.query.as)), day = today(), of = group => list.mine.filter(r => dueGroup(r.dueOn, day) === group).length;
+    // One list: the steps of the projects and the work and decisions of their plans.
+    const viewer = work.viewerOf(req.query.as), steps = work.worklist(viewer), planned = plans.worklist(viewer), byDue = (a, b) => ((a.dueOn || "9999") < (b.dueOn || "9999") ? -1 : (a.dueOn || "9999") > (b.dueOn || "9999") ? 1 : 0);
+    const list = { mine: [...steps.mine, ...planned.mine].sort(byDue), team: [...steps.team, ...planned.team].sort(byDue) }, day = today(), of = group => list.mine.filter(r => dueGroup(r.dueOn, day) === group).length;
     res.json({
       stats: [["My open work", list.mine.length, "To do or to approve", "▤"], ["Overdue", of("Overdue"), "Due date has passed", "⚠"], ["Due within a week", of("Today") + of("This week"), "Including today", "◷"], ["To approve", list.mine.filter(r => r.todo === "Approve").length, "Submitted by others", "✓"]],
       ...list,
@@ -258,7 +260,7 @@ export function registerRoutes(server, saved = memoryStore(), files = null) {
   titleRoutes(app, { store, find });
   roomRoutes(app, { store, find });
   const work = projectRoutes(app, { store, find, properties: () => db.properties, accounts: () => (currentTenant() === "demo" ? db.admin.users.map(u => u.name) : []), findRequest: id => [...db.requests, ...db.serviceRequests].find(r => r.id === id) });
-  planRoutes(app, { store, projects: work, find, files });
+  const plans = planRoutes(app, { store, projects: work, find, files });
   marketRoutes(app, store);
   passportRoutes(app, { store, find, isSeeded: id => seeded.has(id) });
 

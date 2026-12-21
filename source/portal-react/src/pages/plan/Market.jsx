@@ -37,6 +37,8 @@ export function Market() {
         <select value={f.type} onChange={e => setF({ ...f, type: e.target.value })} aria-label={t("Product")}><option value="">{t("All products")}</option>{data.productTypes.map(m => <option key={m}>{m}</option>)}</select>
         <CsvButton name="competitors" headers={["ID", "Project", "Developer", "Micro-market", "Product", "Survey date", "Launched", "Sold", "Sold %", "Sales a month", "Quoted ₹/sq ft", "Negotiated ₹/sq ft", "All-in ₹/sq ft", "Stage"]}
           rows={() => items.map(c => [c.id, c.name, c.developer, c.microMarket, c.type, c.latest?.on, c.latest?.launchedUnits, c.latest?.soldUnits, c.latest?.soldPercent, c.latest?.monthlySales, c.latest?.quotedPrice, c.latest?.negotiatedPrice, c.latest?.allInPerSqft, c.latest?.stage])} />
+        {/* The competition report in the team's workbook layout: a sheet for each micro-market. */}
+        <a className="btn" href={`${import.meta.env.BASE_URL}api/competitors/report.xlsx${query ? `${query}&` : "?"}${new URLSearchParams(f.market ? { market: f.market } : {})}`} download>{t("Excel report")}</a>
       </div>
       <div className="tablewrap"><table className="compact">
         <thead><tr>{["Product", "Projects", "All-in ₹/sq ft (median)", "Range", "Sold (median)", "Units launched", "Unsold"].map(h => <th key={h} scope="col">{t(h)}</th>)}</tr></thead>

@@ -1,7 +1,7 @@
 // The work of a plan: the breakdown tree, an activity's panel, the Gantt chart and the milestones.
 // Dates are never typed for work driven by links: they follow from durations, links, the calendar and what happened.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Card, Pill } from "../../components.jsx";
 import { useApi } from "../../api.js";
 import { Bar, CsvButton, Drawer, Empty, Status, day, formValues, rupees, useConfirm } from "./kit.jsx";
@@ -56,6 +56,7 @@ export function Wbs({ plan, send, t, projectId, query }) {
             <button type="button" className="linklike" onClick={() => setOpen(a.id)}>{a.milestone && "◆ "}{a.name}</button>
             {a.parcels.length > 0 && !a.hasChildren && <small className="tag">{a.parcels.join(", ")}</small>}
             {a.waiting && <small className="tag amber">{t("waiting for an answer")}</small>}
+            {a.tkey === "step" && <small className="tag">{t("Step")}: {t(a.stepStatus)}</small>}
           </td>
           <td>{a.owner || "—"}</td><td className="nowrap">{day(a.start)}</td><td className="nowrap">{day(a.finish)}{a.variance > 0 && <small className="late"> +{a.variance}</small>}</td>
           <td>{a.milestone ? "◆" : a.days}</td><td>{a.hasChildren || a.status === "Completed" ? "" : a.totalFloat}</td>
@@ -122,6 +123,7 @@ function ActivityDrawer({ a, plan, send, t, query, onClose, onAddUnder }) {
   const leaves = plan.activities.filter(x => !x.hasChildren && x.id !== a.id), deliverables = plan.deliverables.filter(d => d.activityId === a.id);
   const report = body => send(`activities/${a.id}/progress`, body, body.action ? { start: "Started", complete: "Completed", reopen: "Reopened" }[body.action] : "Reported");
   const tabs = [...(a.hasChildren ? [] : [["progress", "Progress"]]), ["details", "Details"], ...(a.hasChildren ? [] : [["links", `${t("Links")} (${a.predecessors.length + a.successors.length})`]]), ["criteria", "Completion"]];
+  if (["step", "steps-root", "steps-property"].includes(a.tkey)) return <StepDrawer a={a} plan={plan} t={t} query={query} onClose={onClose} />;
   return <Drawer wide title={`${a.code} ${a.name}`} sub={[t(a.status), a.workstream && t(a.workstream), a.parcels.join(", ")].filter(Boolean).join(" · ")} onClose={onClose}>
     <div className="dims">
       <div><small>{t("Forecast")}</small><b>{day(a.start)} → {day(a.finish)}</b></div>
@@ -305,3 +307,21 @@ export function Milestones({ plan, t, go }) {
 }
 
 export const Money = ({ v }) => rupees(v);
+
+// An activity that is a step of the project: it is done and approved on the project page; here it is shown in the schedule.
+function StepDrawer({ a, plan, t, query, onClose }) {
+  const anchor = a.tkey === "steps-root" ? "" : `#property-${a.propertyId || (a.tkey === "steps-property" ? a.stepGroup : "") || "project"}`;
+  return <Drawer wide title={`${a.code} ${a.name}`} sub={[a.stepStatus && `${t("Step")}: ${t(a.stepStatus)}`, a.parcels.join(", ")].filter(Boolean).join(" · ")} onClose={onClose}>
+    <div className="hint" role="note"><b>{t("A step of the project")}</b><p>{t("This work is assigned, started, submitted and approved on the project page, with its checks and documents. The plan follows it: the owner, the dates, when it started and when it was approved.")}</p>
+      <Link className="btn primary" to={`/projects/${plan.project.id}${query ?? ""}${anchor}`}>{t("Open it on the project page")}</Link></div>
+    {!a.hasChildren && <div className="dims">
+      <div><small>{t("Owner")}</small><b>{a.owner || t("Not assigned")}</b></div>
+      <div><small>{t("Forecast")}</small><b>{day(a.start)} → {day(a.finish)}</b></div>
+      <div><small>{t("Actual")}</small><b>{a.actualStart ? `${day(a.actualStart)} → ${a.actualFinish ? day(a.actualFinish) : "…"}` : "—"}</b></div>
+      <div><small>{t("Float")}</small><b>{a.status === "Completed" ? "—" : `${a.totalFloat} ${t("days")}`}</b></div>
+    </div>}
+    {a.blockedBy.length > 0 && <div className="hint" role="note"><b>{t("Waiting for")}</b><ul>{a.blockedBy.map(b => <li key={b}>{t(b)}</li>)}</ul></div>}
+    {(a.stepChecks ?? []).length > 0 && <><h3>{t("Checks")}</h3><ul>{a.stepChecks.map(c => <li key={c}>{c}</li>)}</ul></>}
+    {(a.successors ?? []).length > 0 && <><h3>{t("Plan work that waits for it")}</h3>{a.successors.map(l => <div className="listrow" key={l.id}><span>{l.name}</span></div>)}</>}
+  </Drawer>;
+}

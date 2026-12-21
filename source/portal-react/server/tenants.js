@@ -18,11 +18,11 @@ export const tenantsOf = store => [defaultTenant, ...store.tenants().filter(t =>
 export function forTenants(server, store) {
   // These two work also when the browser remembers an organization that is gone.
   const always = ["/api/me", "/api/tenants"];
-  const within = (path, handler) => (req, res) => {
+  const within = (path, handler) => (req, res, next) => {
     const code = tenantOf(req), known = tenantsOf(store).some(t => t.code === code);
     if (!known && !always.includes(path)) return res.status(404).json({ error: "Organization not found" });
     now = known ? code : defaultTenant.code;
-    return handler(req, res);
+    return handler(req, res, next);
   };
   // The last handler runs in the organization; any before it (an upload reader) run as they are.
   return { get: (path, ...h) => server.get(path, ...h.slice(0, -1), within(path, h.at(-1))), post: (path, ...h) => server.post(path, ...h.slice(0, -1), within(path, h.at(-1))) };

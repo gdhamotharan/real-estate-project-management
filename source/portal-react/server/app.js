@@ -1,3 +1,4 @@
+import { marketReportRoutes } from "./marketReport.js";
 import express from "express";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -20,6 +21,7 @@ export function createApp({ store = memoryStore() } = {}) {
     : new Response(req.body, { headers: { "content-type": req.get("content-type") } }).formData().catch(() => null));
   // Field photos are uploaded to the plan; the files-only build has no uploads, so it gets none of this.
   registerRoutes(app, store, { upload: form("8mb"), formOf });
+  marketReportRoutes(app, store);
   projectFileRoutes(app, store, { upload: form("11mb"), formOf });
 
   // Reads an Encumbrance Certificate so the Register property form can be filled. Nothing is kept.

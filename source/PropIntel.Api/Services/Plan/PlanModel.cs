@@ -251,6 +251,13 @@ public class Activity
     public string Tkey { get; set; } = "";
     public string DelayReason { get; set; } = "";
     public string Note { get; set; } = "";
+    // For an activity that is a step of the project (see PlanSteps): which step, and how it stands there.
+    public string StepKey { get; set; } = "";
+    public string StepGroup { get; set; } = "";
+    public string StepStatus { get; set; } = "";
+    public int StepStage { get; set; }
+    public string PropertyId { get; set; } = "";
+    public List<string> StepChecks { get; set; } = [];
 }
 public class Criterion { public string Text { get; set; } = ""; public bool Met { get; set; } }
 
@@ -261,6 +268,8 @@ public class Link
     public string To { get; set; } = "";
     public string Type { get; set; } = "FS";
     public int Lag { get; set; }
+    /// <summary>Made from the stages of the project's steps; changed there, not in the plan.</summary>
+    public bool FromSteps { get; set; }
 }
 
 public class Baseline

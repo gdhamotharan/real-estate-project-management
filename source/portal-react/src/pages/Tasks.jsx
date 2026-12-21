@@ -19,7 +19,7 @@ export function Tasks() {
   const rows = (all ? data.team : data.mine).filter(r => !all || !who || (who === "-" ? !r.assignee : r.assignee === who));
   const people = [...new Set(data.team.map(r => r.assignee).filter(Boolean))].sort();
   return <>
-    <Heading title="Tasks & Approvals" sub="The open steps of your projects, by due date.">
+    <Heading title="Tasks & Approvals" sub="Everything waiting for you, by due date: the steps of your projects, the work you own in their plans, and decisions.">
       <Link className="btn primary" to={`/projects${query}`}>{t("Open projects")}</Link>
     </Heading>
     {!signedIn && <ActingAs actor={actor} act={act} people={projects?.people ?? (actor ? [actor] : [])} />}
@@ -32,9 +32,9 @@ export function Tasks() {
     {dueGroups.map(group => {
       const own = rows.filter(r => dueGroup(r.dueOn, now) === group);
       return own.length > 0 && <Card key={group} title={group} className="mb" aside={<Pill tone={group === "Overdue" ? "red" : group === "Today" ? "amber" : "blue"}>{`${own.length}`}</Pill>}>
-        {own.map(r => <div className="listrow roomy" key={`${r.projectId}-${r.key}`}>
-          <div><Link to={`/projects/${r.projectId}${query}#property-${r.propertyId || "project"}`}><b>{t(r.step)}</b></Link>
-            <small>{[r.project, r.property || t("Whole project"), all && (r.assignee || t("Not assigned"))].filter(Boolean).join(" · ")}</small></div>
+        {own.map(r => <div className="listrow roomy" key={`${r.source ?? "step"}-${r.projectId}-${r.key}`}>
+          <div><Link to={r.link ? `${r.link}${query}` : `/projects/${r.projectId}${query}#property-${r.propertyId || "project"}`}><b>{r.source === "plan" ? r.step : t(r.step)}</b></Link>
+            <small>{[r.source === "plan" ? t("Plan") : t("Step"), r.project, r.property || (r.source === "plan" ? "" : t("Whole project")), all && (r.assignee || t("Not assigned"))].filter(Boolean).join(" · ")}</small></div>
           <div className="rowend">{r.dueOn && <span className="statfoot">{longDay(r.dueOn)}</span>}<StatusPill value={r.status} />{r.todo ? <Pill tone={r.todo === "Approve" ? "green" : r.todo === "Do" ? "blue" : "grey"}>{r.todo}</Pill> : r.waiting && <Pill tone="grey">Waits for the earlier steps</Pill>}</div>
         </div>)}
       </Card>;
