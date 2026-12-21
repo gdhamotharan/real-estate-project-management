@@ -52,7 +52,7 @@ export default function DemoRequest({ contact }) {
     <div className="mk-wrap mk-page">
       <header className="mk-head">
         <p className="mk-eyebrow">{contact ? "Contact" : "Request a Demo"}</p>
-        <h1>{contact ? "Talk to us about your property work." : "See PropIntel with your own workflow in mind."}</h1>
+        <h1>{contact ? "Talk to us about your property work." : "See LandIntel with your own workflow in mind."}</h1>
         <p className="mk-lead">Tell us who you are and what you want to check. Please do not include property documents or identity numbers.</p>
       </header>
       {state.status === "sent" ? (

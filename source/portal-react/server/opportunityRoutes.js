@@ -11,14 +11,14 @@ export function linkRequests(store) {
   const opps = store.opportunities().filter(inTenant), next = () => `OPP-${String(Math.max(0, ...store.opportunities().map(o => Number(o.id.slice(4)) || 0)) + 1).padStart(5, "0")}`;
   for (const r of store.pricingRequests().filter(inTenant).filter(x => !x.opportunityId)) {
     const o = opps.find(x => x.madeFrom === r.id) ?? owned({ ...opportunityFromRequest(r), id: next(), createdBy: r.createdBy || "Import", createdAt: r.createdAt || new Date().toISOString() });
-    if (!opps.includes(o)) { store.saveOpportunity(o, { opportunityId: o.id, at: new Date().toISOString(), actor: "PropIntel", action: "Opportunity made from pricing request", detail: r.id }); opps.push(o); }
+    if (!opps.includes(o)) { store.saveOpportunity(o, { opportunityId: o.id, at: new Date().toISOString(), actor: "LandIntel", action: "Opportunity made from pricing request", detail: r.id }); opps.push(o); }
     store.savePricingRequest({ ...r, opportunityId: o.id });
   }
 }
 
-export function opportunityRoutes(app, store, projects, { measure = r => r } = {}) {
+export function opportunityRoutes(app, store, projects, { measure = r => r, register = null } = {}) {
   const fail = (res, code, error) => res.status(code).json({ error });
-  const all = () => { linkRequests(store); return store.opportunities().filter(inTenant); };
+  const all = () => { linkRequests(store); register?.registerPlans(); return store.opportunities().filter(inTenant); };
   const viewer = req => projects.viewerOf(text(req.body?.as ?? req.query.as, 100));
   const actor = v => v.name || "Administrator";
   const nextId = () => `OPP-${String(Math.max(0, ...store.opportunities().map(o => Number(o.id.slice(4)) || 0)) + 1).padStart(5, "0")}`;
@@ -85,6 +85,8 @@ export function opportunityRoutes(app, store, projects, { measure = r => r } = {
     if (out.error) return fail(res, out.code, out.error);
     o.projectId = out.project.id;
     store.saveOpportunity(o, entry(o, actor(v), "Project made", out.project.id));
-    res.status(201).json({ projectId: out.project.id });
+    // The project's plan starts from the opportunity's parcels in the land register; from then on they change there.
+    const parcels = register ? register.seed(o, out.project.id, actor(v)) : 0;
+    res.status(201).json({ projectId: out.project.id, parcels });
   });
 }

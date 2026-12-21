@@ -170,6 +170,8 @@ public class Parcel
     public List<Survey> Surveys { get; set; } = [];
     public List<Owner> Owners { get; set; } = [];
     public List<ParcelEvent> History { get; set; } = [];
+    /// <summary>The parcel of the land register this plan parcel is, when it came from or was registered there.</summary>
+    public string LandParcelId { get; set; } = "";
     /// <summary>The first-year base price recommended for each product, every revision kept with its basis.</summary>
     public List<PriceAdvice> Pricing { get; set; } = [];
 }

@@ -1,6 +1,7 @@
 // The pricing desk: land parcels sent by land heads for pricing, and what came back, with turnaround in working days.
 // The same register and dashboard as the team's Bangalore Pricing Tracker; rules in server/pricing.js.
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { post, upload, useApi } from "../../api.js";
 import { Card, Heading, Loading, Pill, Stats, useUi } from "../../components.jsx";
 import { useT } from "../../i18n/index.jsx";
@@ -16,7 +17,7 @@ const monthName = m => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-GB",
 
 export function PricingDesk() {
   const t = useT(), { version, changed, toast } = useUi(), { signedIn } = useSession(), { actor, query, act } = useActor();
-  const [f, setF] = useState({ from: "", to: "", landHead: "", evaluator: "", deal: "", visit: "", outcome: "", q: "" }), [open, setOpen] = useState(null), [view, setView] = useState("register");
+  const [f, setF] = useState({ from: "", to: "", landHead: "", evaluator: "", deal: "", visit: "", outcome: "", q: "" }), [asked] = useSearchParams(), [open, setOpen] = useState(() => asked.get("request")), [view, setView] = useState("register");
   const path = `/pricing-desk${query ? `${query}&` : "?"}${new URLSearchParams(Object.entries(f).filter(([, v]) => v))}`;
   const { data, error } = useApi(path, version);
   if (!data) return <Loading error={error} />;
@@ -127,7 +128,7 @@ function RequestDrawer({ id, data, t, query, send, onClose, version }) {
       <h3>{t("History")}</h3>
       {v.history.map((h, i) => <div className="listrow" key={i}><div><b>{h.action}</b><small>{new Date(h.at).toLocaleString("en-IN")} · {h.actor}{h.detail && ` · ${h.detail}`}</small></div></div>)}
       {v.source && <p className="statfoot">{t("Source")}: {v.source}</p>}
-      {v.opportunityId && <p><a className="btn" href={`${import.meta.env.BASE_URL}opportunities/${v.opportunityId}${query}`}>{t("Open the land opportunity")} {v.opportunityId}</a></p>}
+      {v.opportunityId && <p><a className="btn" href={`${import.meta.env.BASE_URL}land/${v.opportunityId}${query}`}>{t("Open the land opportunity")} {v.opportunityId}</a></p>}
     </>}
   </Drawer>;
 }

@@ -55,8 +55,8 @@ const security = [
 ];
 
 const questions = [
-  ["Is PropIntel a property listing or brokerage service?", "No. It is a platform for planning land projects and keeping their records. It does not advertise or sell property."],
-  ["Why is land counted apart from tasks?", "Because a parcel can have every task done and still not be yours: an owner may not have signed, or a title may not be clear. PropIntel counts each state of the land from its own record."],
+  ["Is LandIntel a property listing or brokerage service?", "No. It is a platform for planning land projects and keeping their records. It does not advertise or sell property."],
+  ["Why is land counted apart from tasks?", "Because a parcel can have every task done and still not be yours: an owner may not have signed, or a title may not be clear. LandIntel counts each state of the land from its own record."],
   ["Does the phone app need signal on site?", "No. Visits and photos are kept on the phone and sent when signal returns. The phone needs a secure (https) address to use the camera and location."],
   ["Does the platform give a legal opinion on title?", "No. Advocates record their opinions; the platform holds back agreements until they say the title is clear."],
   ["What do the Planned tags mean?", "The capability is not available yet. We show it so you can tell us whether it matters to you."],
@@ -90,7 +90,7 @@ export default function Landing() {
             <p className="mk-eyebrow">Land aggregation and project platform</p>
             <h1 id="hero-title">From Scattered Parcels to Development-Ready Land.</h1>
             <p className="mk-sub">Plan the project. Put the land together parcel by parcel. Clear every title. Hand over land ready to build.</p>
-            <p className="mk-lead">PropIntel joins project management, land acquisition, title checks, field work and market pricing in one platform, so you always know how much land is truly secured.</p>
+            <p className="mk-lead">LandIntel joins project management, land acquisition, title checks, field work and market pricing in one platform, so you always know how much land is truly secured.</p>
             <Actions second="See How It Works" to="/capabilities" />
             <p className="mk-trust"><Icon name="shield" size={17} /> Every approval is tied to a named person, and history is kept.</p>
           </div>
@@ -106,7 +106,7 @@ export default function Landing() {
         </div>
       </Section>
 
-      <Section id="platform" tone="soft" eyebrow="The PropIntel Platform" title="Everything a Land Project Needs, in One Place.">
+      <Section id="platform" tone="soft" eyebrow="The LandIntel Platform" title="Everything a Land Project Needs, in One Place.">
         <div className="mk-platform">
           {platform.map(([icon, title, items]) => (
             <article key={title} className="mk-capability mk-reveal">
@@ -174,7 +174,7 @@ export default function Landing() {
         </div>
       </Section>
 
-      <Section id="resources" eyebrow="Resources" title="Learn PropIntel, Then Ask Us Anything.">
+      <Section id="resources" eyebrow="Resources" title="Learn LandIntel, Then Ask Us Anything.">
         <div className="mk-two mk-guides">
           <a className="mk-service mk-reveal" href={`${import.meta.env.BASE_URL}guide/propintel-tour.webm`} target="_blank" rel="noopener noreferrer">
             <h3><span className="mk-icon"><Icon name="clock" /></span>Video tour, start to finish</h3>

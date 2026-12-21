@@ -45,6 +45,20 @@ public partial class PricingController(AppDb db, FileStore files) : ApiControlle
         };
     }
 
+    /// <summary>Requests waiting for the signed-in person, as items of My Work (same shape as the mock's pricingWork).</summary>
+    internal async Task<List<System.Text.Json.Nodes.JsonObject>> Work()
+    {
+        if (Me.Length == 0) return [];
+        var (off, map) = (await Holidays(), await Map());
+        return [.. (await Db.PricingRequests.AsNoTracking().OrderBy(r => r.Id).ToListAsync()).Select(r => (R: r, Step: WorkStep(OutcomeOf(r.Recommendation, map), r.Evaluator, r.LandHead, Me))).Where(x => x.Step.Length > 0)
+            .Select(x => new System.Text.Json.Nodes.JsonObject
+            {
+                ["source"] = "pricing", ["projectId"] = x.R.OpportunityId ?? "", ["key"] = x.R.Id, ["project"] = x.R.Land.Length > 0 ? x.R.Land : x.R.Id, ["property"] = x.R.Location, ["step"] = x.Step,
+                ["status"] = OutcomeOf(x.R.Recommendation, map), ["assignee"] = Me, ["dueOn"] = "", ["overdue"] = false, ["waiting"] = false, ["todo"] = "Do",
+                ["link"] = $"/land/pricing?request={Uri.EscapeDataString(x.R.Id)}",
+            })];
+    }
+
     private static Dictionary<string, object?> Summary(List<Dictionary<string, object?>> list)
     {
         static string S(Dictionary<string, object?> r, string k) => r[k] as string ?? "";

@@ -85,7 +85,7 @@ public partial class PlanController(AppDb db, FileStore files) : ApiControllerBa
         var row = await Db.Plans.FindAsync(projectId);
         if (row is null) Db.Plans.Add(new PlanRecord { ProjectId = projectId, Data = data, Rev = plan.Rev });
         else row.Data = data;
-        Db.PlanLogs.Add(new PlanLog { ProjectId = projectId, At = DateTime.UtcNow, Actor = "PropIntel", Area = "Steps", Action = "Plan updated from the project's steps" });
+        Db.PlanLogs.Add(new PlanLog { ProjectId = projectId, At = DateTime.UtcNow, Actor = "LandIntel", Area = "Steps", Action = "Plan updated from the project's steps" });
         await Db.SaveChangesAsync();
     }
     /// <summary>Every plan of the organization with its project's name: for people's load and survey numbers entered twice.</summary>

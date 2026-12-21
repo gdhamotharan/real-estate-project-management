@@ -1,5 +1,5 @@
 {
-  "name": "PropIntel Field",
+  "name": "LandIntel Field",
   "short_name": "PI Field",
   "description": "Site visits for land aggregation: check-in, photos with position, boundary walks and site notes. Works without signal.",
   "start_url": "./field",

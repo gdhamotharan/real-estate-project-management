@@ -29,6 +29,10 @@ namespace PropIntel.Api.Data.Migrations
 
             modelBuilder.HasSequence("file_number");
 
+            modelBuilder.HasSequence("land_owner_number");
+
+            modelBuilder.HasSequence("land_parcel_number");
+
             modelBuilder.HasSequence("legal_number");
 
             modelBuilder.HasSequence("opportunity_number");
@@ -1036,6 +1040,47 @@ namespace PropIntel.Api.Data.Migrations
                     b.ToTable("integrations", (string)null);
                 });
 
+            modelBuilder.Entity("PropIntel.Api.Data.LandLog", b =>
+                {
+                    b.Property<long>("Seq")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Seq"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Actor")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Detail")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ParcelId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text");
+
+                    b.HasKey("Seq");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("ParcelId", "Seq");
+
+                    b.ToTable("land_log", (string)null);
+                });
+
             modelBuilder.Entity("PropIntel.Api.Data.LandOpportunity", b =>
                 {
                     b.Property<string>("Id")
@@ -1159,6 +1204,158 @@ namespace PropIntel.Api.Data.Migrations
                     b.HasIndex("TenantId", "Status");
 
                     b.ToTable("land_opportunities", (string)null);
+                });
+
+            modelBuilder.Entity("PropIntel.Api.Data.LandOwner", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Contact")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Relation")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "Name");
+
+                    b.ToTable("land_owners", (string)null);
+                });
+
+            modelBuilder.Entity("PropIntel.Api.Data.LandParcel", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<List<string>>("Adjoins")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<string>("Boundary")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<double>("Claimed")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Coordinates")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("District")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Hobli")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<double>("Kharab")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("OpportunityId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PlanParcelId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PlanProjectId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Taluk")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<string>("Village")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OpportunityId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("PlanProjectId", "PlanParcelId");
+
+                    b.ToTable("land_parcels", (string)null);
+                });
+
+            modelBuilder.Entity("PropIntel.Api.Data.LandSetting", b =>
+                {
+                    b.Property<string>("TenantId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Key")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ChangedBy")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Data")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("TenantId", "Key");
+
+                    b.ToTable("land_settings", (string)null);
                 });
 
             modelBuilder.Entity("PropIntel.Api.Data.LegalEvent", b =>
@@ -1378,6 +1575,91 @@ namespace PropIntel.Api.Data.Migrations
                     b.HasIndex("OpportunityId", "Seq");
 
                     b.ToTable("opportunity_log", (string)null);
+                });
+
+            modelBuilder.Entity("PropIntel.Api.Data.OpportunityParcel", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("From")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("OpportunityId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ParcelId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("To")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OpportunityId");
+
+                    b.HasIndex("ParcelId")
+                        .IsUnique()
+                        .HasFilter("\"To\" IS NULL");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("opportunity_parcels", (string)null);
+                });
+
+            modelBuilder.Entity("PropIntel.Api.Data.OwnerShare", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<double>("Extent")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ParcelId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Share")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SurveyNumberId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("SurveyNumberId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("ParcelId", "SurveyNumberId", "OwnerId")
+                        .IsUnique();
+
+                    b.ToTable("owner_shares", (string)null);
                 });
 
             modelBuilder.Entity("PropIntel.Api.Data.Partner", b =>
@@ -3186,6 +3468,55 @@ namespace PropIntel.Api.Data.Migrations
                     b.ToTable("sign_in_log", (string)null);
                 });
 
+            modelBuilder.Entity("PropIntel.Api.Data.SurveyNumber", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<double>("Extent")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Kharab")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Legal")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ParcelId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Subdivision")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("TenantId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Village")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParcelId");
+
+                    b.HasIndex("TenantId", "Village", "Number", "Subdivision");
+
+                    b.ToTable("survey_numbers", (string)null);
+                });
+
             modelBuilder.Entity("PropIntel.Api.Data.TemplateDefault", b =>
                 {
                     b.Property<string>("TenantId")
@@ -3617,11 +3948,55 @@ namespace PropIntel.Api.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PropIntel.Api.Data.LandLog", b =>
+                {
+                    b.HasOne("PropIntel.Api.Data.LandParcel", null)
+                        .WithMany()
+                        .HasForeignKey("ParcelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PropIntel.Api.Data.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PropIntel.Api.Data.LandOpportunity", b =>
                 {
                     b.HasOne("PropIntel.Api.Data.Project", null)
                         .WithMany()
                         .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("PropIntel.Api.Data.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PropIntel.Api.Data.LandOwner", b =>
+                {
+                    b.HasOne("PropIntel.Api.Data.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PropIntel.Api.Data.LandParcel", b =>
+                {
+                    b.HasOne("PropIntel.Api.Data.LandOpportunity", null)
+                        .WithMany()
+                        .HasForeignKey("OpportunityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PropIntel.Api.Data.Project", null)
+                        .WithMany()
+                        .HasForeignKey("PlanProjectId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("PropIntel.Api.Data.Tenant", null)
@@ -3677,6 +4052,53 @@ namespace PropIntel.Api.Data.Migrations
                         .HasForeignKey("OpportunityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("PropIntel.Api.Data.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PropIntel.Api.Data.OpportunityParcel", b =>
+                {
+                    b.HasOne("PropIntel.Api.Data.LandOpportunity", null)
+                        .WithMany()
+                        .HasForeignKey("OpportunityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PropIntel.Api.Data.LandParcel", null)
+                        .WithMany()
+                        .HasForeignKey("ParcelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PropIntel.Api.Data.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PropIntel.Api.Data.OwnerShare", b =>
+                {
+                    b.HasOne("PropIntel.Api.Data.LandOwner", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PropIntel.Api.Data.LandParcel", null)
+                        .WithMany()
+                        .HasForeignKey("ParcelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PropIntel.Api.Data.SurveyNumber", null)
+                        .WithMany()
+                        .HasForeignKey("SurveyNumberId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("PropIntel.Api.Data.Tenant", null)
                         .WithMany()
@@ -4178,6 +4600,21 @@ namespace PropIntel.Api.Data.Migrations
 
             modelBuilder.Entity("PropIntel.Api.Data.ServiceRequest", b =>
                 {
+                    b.HasOne("PropIntel.Api.Data.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PropIntel.Api.Data.SurveyNumber", b =>
+                {
+                    b.HasOne("PropIntel.Api.Data.LandParcel", null)
+                        .WithMany()
+                        .HasForeignKey("ParcelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("PropIntel.Api.Data.Tenant", null)
                         .WithMany()
                         .HasForeignKey("TenantId")

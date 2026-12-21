@@ -57,7 +57,7 @@ export function PlanPreview() {
 export function FieldPreview() {
   return (
     <figure className="mk-phone" aria-label="The field app on a phone: a site inspection with check-in, photos and a walked boundary">
-      <div className="mk-phone-top"><b>PropIntel Field</b><span>No signal · 3 to send</span></div>
+      <div className="mk-phone-top"><b>LandIntel Field</b><span>No signal · 3 to send</span></div>
       <div className="mk-phone-body">
         <small>Site inspection · Parcel A</small>
         <div className="mk-chips"><span className="done">Check in</span><span className="done">Photos 4/5</span><span className="on">Boundary</span><span>Site</span></div>

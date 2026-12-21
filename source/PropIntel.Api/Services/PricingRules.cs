@@ -41,6 +41,14 @@ public static class PricingRules
     public static Dictionary<string, string> DefaultMap() => Recommendations.Append("PRICFING SHARED").Append("NOT SPECIFIED").Distinct().ToDictionary(Key, RuleOutcome);
 
     /// <summary>The workbook's own rule.</summary>
+    /// <summary>What a request waits for from this person, for My Work: the evaluator records the pricing of an open
+    /// request; the land head answers a query on one of theirs. Names are compared as written (the tracker holds names).</summary>
+    public static string WorkStep(string outcome, string? evaluator, string? landHead, string me)
+    {
+        bool Is(string? v) => me.Trim().Length > 0 && string.Equals((v ?? "").Trim(), me.Trim(), StringComparison.OrdinalIgnoreCase);
+        return outcome == "In progress" && Is(evaluator) ? "Record the pricing" : outcome == "Query" && Is(landHead) ? "Answer the query" : "";
+    }
+
     public static string RuleOutcome(string? recommendation)
     {
         var r = (recommendation ?? "").Trim().ToUpperInvariant();

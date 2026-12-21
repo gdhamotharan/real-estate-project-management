@@ -2,7 +2,7 @@
 // parcel or its pricing; only an administrator imports a workbook. Requests and their history are never deleted.
 // The .NET API has the same routes in Controllers/PricingController.cs. This file also runs in the browser.
 import { inTenant, owned, currentTenant } from "./tenants.js";
-import { defaultMap, deskSummary, key, measureRequest, outcomes, photoLabels, readRequest, recommendations, reportData, visitStates } from "./pricing.js";
+import { defaultMap, deskSummary, key, measureRequest, pricingWork, outcomes, photoLabels, readRequest, recommendations, reportData, visitStates } from "./pricing.js";
 import { competitorOut } from "./market.js";
 import { linkRequests } from "./opportunityRoutes.js";
 
@@ -191,5 +191,7 @@ export function pricingRoutes(app, store, projects, files = null) {
     store.savePricingSettings(currentTenant(), { statusMap: next, changedBy: actor(v), changedAt: new Date().toISOString() });
     res.json({ ok: true });
   });
-  return { measure };
+  // Requests waiting for this person, for My Work.
+  const work = v => (v.name ? pricingWork(all().map(measure), v.name) : []);
+  return { measure, work };
 }

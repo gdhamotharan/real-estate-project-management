@@ -15,7 +15,9 @@ import { planRoutes } from "./plan/routes.js";
 import { marketRoutes } from "./market.js";
 import { pricingRoutes } from "./pricingDesk.js";
 import { opportunityRoutes } from "./opportunityRoutes.js";
-import { currentTenant, forTenants, ownData, ownStore, owned } from "./tenants.js";
+import { landRegisterRoutes } from "./landRegisterRoutes.js";
+import { searchAll } from "./search.js";
+import { currentTenant, forTenants, inTenant, ownData, ownStore, owned } from "./tenants.js";
 import { memoryStore } from "./store/memory.js";
 
 const verificationServices = ["Legal due diligence", "Encumbrance review", "Document collection", "Property valuation"];
@@ -188,7 +190,7 @@ export function registerRoutes(server, saved = memoryStore(), files = null) {
   app.get("/api/tasks", (req, res) => {
     // One list: the steps of the projects and the work and decisions of their plans.
     const viewer = work.viewerOf(req.query.as), steps = work.worklist(viewer), planned = plans.worklist(viewer), byDue = (a, b) => ((a.dueOn || "9999") < (b.dueOn || "9999") ? -1 : (a.dueOn || "9999") > (b.dueOn || "9999") ? 1 : 0);
-    const list = { mine: [...steps.mine, ...planned.mine].sort(byDue), team: [...steps.team, ...planned.team].sort(byDue) }, day = today(), of = group => list.mine.filter(r => dueGroup(r.dueOn, day) === group).length;
+    const list = { mine: [...steps.mine, ...planned.mine, ...pricing.work(viewer)].sort(byDue), team: [...steps.team, ...planned.team].sort(byDue) }, day = today(), of = group => list.mine.filter(r => dueGroup(r.dueOn, day) === group).length;
     res.json({
       stats: [["My open work", list.mine.length, "To do or to approve", "▤"], ["Overdue", of("Overdue"), "Due date has passed", "⚠"], ["Due within a week", of("Today") + of("This week"), "Including today", "◷"], ["To approve", list.mine.filter(r => r.todo === "Approve").length, "Submitted by others", "✓"]],
       ...list,
@@ -265,8 +267,17 @@ export function registerRoutes(server, saved = memoryStore(), files = null) {
   const plans = planRoutes(app, { store, projects: work, find, files });
   marketRoutes(app, store);
   const pricing = pricingRoutes(app, store, work, files);
-  opportunityRoutes(app, store, work, { measure: pricing.measure });
+  const register = landRegisterRoutes(app, store, work, plans);
+  opportunityRoutes(app, store, work, { measure: pricing.measure, register });
   passportRoutes(app, { store, find, isSeeded: id => seeded.has(id) });
+  // Global search over what this person may see: the organization's land records, and the projects they are on.
+  app.get("/api/search", (req, res) => {
+    const viewer = work.viewerOf(req.query.as), mine = rows => rows.filter(inTenant);
+    res.json(searchAll({
+      opportunities: mine(store.opportunities()), parcels: mine(store.landParcels()), pricing: mine(store.pricingRequests()), competitors: mine(store.competitors()),
+      projects: work.seen(viewer), properties: db.properties,
+    }, text(req.query.q, 100)));
+  });
 
   app.get("/api/admin", (req, res) => res.json(db.admin));
 }

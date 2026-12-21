@@ -115,7 +115,7 @@ Before going live: have the privacy, data protection and disclaimer text reviewe
 - **Sequential or parallel:** steps of one stage run in parallel, a later stage waits for the earlier ones. A step is placed with `run: "with" | "after" | "first"` and `at` (a stage); the other steps make room. Rules: `server/stages.js` and `Services/StageRules.cs`.
 
 ## Plan and land aggregation
-Each project has a plan at `/projects/:id/plan/:section`, opened with **Plan and land** on the project page. Tabs: control tower, charter and business case, land (parcels, survey numbers, subdivisions, owners, payments, split and merge), work breakdown, Gantt, milestones, resources, budget with earned value, risks, issues and queries, change requests and baselines, deliverables, governance (stakeholders, RACI, meetings, decisions), handover and history. `/portfolio` and `/resources` show every project's plan and people's load.
+Each project has a plan at `/projects/:id/plan/:section`, opened with **Plan and land** on the project page. Tabs: control tower, charter and business case, land (parcels, survey numbers, subdivisions, owners, payments, split and merge), work breakdown, Gantt, milestones, resources, budget with earned value, risks, issues and queries, change requests and baselines, deliverables, governance (stakeholders, RACI, meetings, decisions), handover and history. `/portfolio` and `/people-load` show every project's plan and people's load (`/resources` is the public website's page).
 
 - **The land is measured apart from the work.** Identified, evaluated, approved, negotiated, contracted, registered, title-cleared, technically feasible and development-ready land are each counted from their own records. Finishing tasks moves none of them.
 - **Dates are worked out, not typed.** The schedule follows durations, links (FS, SS, FF, SF with lag), what actually happened and the working calendar, by the critical path method. A loop of links is refused.
@@ -133,6 +133,8 @@ Code: `server/plan/` (mock API) and `Services/Plan/`, `Controllers/PlanControlle
 ## Land opportunities (`/opportunities`)
 
 The central object of acquisition: land offered or found, from lead to acquisition. Each pricing request belongs to an opportunity (one is made for every request that has none); an opportunity can have several pricing evaluations, several brokers, and a history of every change. Possible duplicates (same name and village, or within 250 m) are shown, never merged. A project is made from an opportunity once it is approved for pursuit. Rules: `server/opportunities.js`, `Services/OpportunityRules.cs`; routes: `server/opportunityRoutes.js`, `Controllers/OpportunitiesController.cs`; tests: `test/opportunities.test.js`, `OpportunityRulesTests.cs`.
+
+**Land register:** each opportunity's **Land** tab holds its parcels, survey numbers (with subdivision) and owners with their shares; duplicates are refused by the organization's rules (`/api/land-settings`) unless a reason is given; the land summary shows acquired against pending extent, owners and contiguity. A project made from the opportunity starts with these parcels; from then on they change in the project's plan, and the register shows their status from there. Rules: `server/landRegister.js`, `Services/LandRegisterRules.cs`; routes: `server/landRegisterRoutes.js`, `Controllers/LandRegisterController*.cs`; tests: `test/landRegister.test.js`, `LandRegisterRulesTests.cs`.
 
 ## Pricing desk (`/pricing`)
 

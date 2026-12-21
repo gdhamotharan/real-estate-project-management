@@ -41,6 +41,8 @@ public class OpportunitiesController(AppDb db, FileStore files) : ApiControllerB
     [HttpGet("opportunities")]
     public async Task<IActionResult> List(string? status, string? landHead, string? manager, string? q)
     {
+        // Plans with parcels made before the register get registered under an opportunity of their project.
+        await new LandRegisterController(Db) { ControllerContext = ControllerContext }.RegisterPlans();
         var all = await Db.Opportunities.AsNoTracking().ToListAsync();
         var words = Clean(q, 100).ToLowerInvariant();
         var list = all.Where(o => (string.IsNullOrEmpty(status) || o.Status == status) && (string.IsNullOrEmpty(landHead) || o.LandHead == landHead) && (string.IsNullOrEmpty(manager) || o.Manager == manager)
@@ -140,7 +142,9 @@ public class OpportunitiesController(AppDb db, FileStore files) : ApiControllerB
         var projectId = JsonSerializer.SerializeToElement(value).GetProperty("id").GetString()!;
         o.ProjectId = projectId; Log(id, "Project made", projectId);
         await Db.SaveChangesAsync();
+        // The project's plan starts from the opportunity's parcels in the land register; from then on they change there.
+        var parcels = await new LandRegisterController(Db) { ControllerContext = ControllerContext }.Seed(id, o.DealType, projectId);
         await tx.CommitAsync();
-        return Created201(new { projectId });
+        return Created201(new { projectId, parcels });
     }
 }

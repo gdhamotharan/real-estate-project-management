@@ -17,13 +17,13 @@ const { VITE_CONTACT_EMAIL: email, VITE_CONTACT_PHONE: phone, VITE_SITE_URL: sit
 const footer = [
   ["Platform", [["/platform", "Overview"], ["/?at=land", "Land Aggregation"], ["/?at=plan", "Project Planning"], ["/services", "Field Work"], ["/?at=market", "Market Intelligence"], ["/?at=legal", "Title and Legal"]]],
   ["Solutions", [["/solutions", "Land Aggregation Teams"], ["/solutions", "Developers"], ["/solutions", "Project Managers"], ["/solutions", "Surveyors"], ["/solutions", "Advocates"]]],
-  ["Company", [["/?at=value", "About PropIntel"], ["/contact", "Contact"], ["/request-demo", "Request a Demo"]]],
+  ["Company", [["/?at=value", "About LandIntel"], ["/contact", "Contact"], ["/request-demo", "Request a Demo"]]],
   ["Legal", [["/legal/privacy", "Privacy Notice"], ["/legal/data-protection", "Data Protection"], ["/legal/disclaimer", "Disclaimer"]]],
 ];
 
 const Brand = () => (
-  <Link className="mk-brand" to="/" aria-label="PropIntel home">
-    <span aria-hidden="true">P</span><div><b>PropIntel</b><small>Land and projects</small></div>
+  <Link className="mk-brand" to="/" aria-label="LandIntel home">
+    <span aria-hidden="true">L</span><div><b>LandIntel</b><small>Land and projects</small></div>
   </Link>
 );
 
@@ -31,7 +31,7 @@ function Head() {
   const { pathname } = useLocation();
   useEffect(() => {
     const title = pathname === "/request-demo" ? "Request a Demo" : pathname === "/contact" ? "Contact" : pathname.startsWith("/legal/") ? "Legal" : "";
-    document.title = title ? `${title} | PropIntel` : "PropIntel | Land Aggregation & Real Estate Project Platform";
+    document.title = title ? `${title} | LandIntel` : "LandIntel | Land Aggregation & Real Estate Project Platform";
     if (!siteUrl) return;
     let link = document.querySelector('link[rel="canonical"]');
     if (!link) document.head.append(link = Object.assign(document.createElement("link"), { rel: "canonical" }));
@@ -112,7 +112,7 @@ export default function Site() {
               <nav key={title} aria-label={title}><h3>{title}</h3>{items.map(([to, label]) => <Link key={label} to={to}>{label}</Link>)}</nav>
             ))}
           </div>
-          <p className="mk-copy">© {year()} PropIntel. Previews show made-up sample data.</p>
+          <p className="mk-copy">© {year()} LandIntel. Previews show made-up sample data.</p>
         </div>
       </footer>
     </div>

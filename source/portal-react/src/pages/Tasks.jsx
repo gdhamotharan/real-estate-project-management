@@ -19,12 +19,12 @@ export function Tasks() {
   const rows = (all ? data.team : data.mine).filter(r => !all || !who || (who === "-" ? !r.assignee : r.assignee === who));
   const people = [...new Set(data.team.map(r => r.assignee).filter(Boolean))].sort();
   return <>
-    <Heading title="Tasks & Approvals" sub="Everything waiting for you, by due date: the steps of your projects, the work you own in their plans, and decisions.">
+    <Heading title="My Work" sub="Everything waiting for you, by due date: the steps of your projects, the work you own in their plans, decisions, and pricing requests.">
       <Link className="btn primary" to={`/projects${query}`}>{t("Open projects")}</Link>
     </Heading>
     {!signedIn && <ActingAs actor={actor} act={act} people={projects?.people ?? (actor ? [actor] : [])} />}
     <Stats items={data.stats} />
-    {data.team.length > 0 && <nav className="property-tabs" aria-label={t("Tasks & Approvals")}>
+    {data.team.length > 0 && <nav className="property-tabs" aria-label={t("My Work")}>
       <button type="button" className={all ? "" : "active"} aria-pressed={!all} onClick={() => setTeam(false)}>{t("My work")} ({data.mine.length})</button>
       <button type="button" className={all ? "active" : ""} aria-pressed={all} onClick={() => setTeam(true)}>{t("Everyone in my projects")} ({data.team.length})</button>
     </nav>}
@@ -33,8 +33,8 @@ export function Tasks() {
       const own = rows.filter(r => dueGroup(r.dueOn, now) === group);
       return own.length > 0 && <Card key={group} title={group} className="mb" aside={<Pill tone={group === "Overdue" ? "red" : group === "Today" ? "amber" : "blue"}>{`${own.length}`}</Pill>}>
         {own.map(r => <div className="listrow roomy" key={`${r.source ?? "step"}-${r.projectId}-${r.key}`}>
-          <div><Link to={r.link ? `${r.link}${query}` : `/projects/${r.projectId}${query}#property-${r.propertyId || "project"}`}><b>{r.source === "plan" ? r.step : t(r.step)}</b></Link>
-            <small>{[r.source === "plan" ? t("Plan") : t("Step"), r.project, r.property || (r.source === "plan" ? "" : t("Whole project")), all && (r.assignee || t("Not assigned"))].filter(Boolean).join(" · ")}</small></div>
+          <div><Link to={r.link ? `${r.link}${query && r.link.includes("?") ? `&${query.slice(1)}` : query}` : `/projects/${r.projectId}${query}#property-${r.propertyId || "project"}`}><b>{r.source === "plan" ? r.step : t(r.step)}</b></Link>
+            <small>{[r.source === "plan" ? t("Plan") : r.source === "pricing" ? `${t("Pricing")} ${r.key}` : t("Step"), r.project, r.property || (r.source ? "" : t("Whole project")), all && (r.assignee || t("Not assigned"))].filter(Boolean).join(" · ")}</small></div>
           <div className="rowend">{r.dueOn && <span className="statfoot">{longDay(r.dueOn)}</span>}<StatusPill value={r.status} />{r.todo ? <Pill tone={r.todo === "Approve" ? "green" : r.todo === "Do" ? "blue" : "grey"}>{r.todo}</Pill> : r.waiting && <Pill tone="grey">Waits for the earlier steps</Pill>}</div>
         </div>)}
       </Card>;

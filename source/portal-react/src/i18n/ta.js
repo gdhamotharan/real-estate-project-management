@@ -85,7 +85,7 @@ Open title observations|திறந்த உரிமை ஆவணக் க�
 Latest activity|அண்மைச் செயல்பாடு
 Upcoming actions|அடுத்த நடவடிக்கைகள்
 SAMPLE PROPERTY|மாதிரிச் சொத்து
-This is a consolidated record kept by PropIntel. It is not a government ownership record, a legal opinion or a certificate.|இது PropIntel பராமரிக்கும் தொகுப்புப் பதிவு. இது அரசின் உரிமைப் பதிவோ, சட்டக் கருத்தோ, சான்றிதழோ அல்ல.
+This is a consolidated record kept by LandIntel. It is not a government ownership record, a legal opinion or a certificate.|இது LandIntel பராமரிக்கும் தொகுப்புப் பதிவு. இது அரசின் உரிமைப் பதிவோ, சட்டக் கருத்தோ, சான்றிதழோ அல்ல.
 Prepared on|தயாரித்த நாள்
 sections have recorded information. This does not measure legal soundness.|பிரிவுகளில் பதிவுத் தகவல் உள்ளது. இது சட்ட ரீதியான வலிமையை அளவிடாது.
 Title observations|உரிமை ஆவணக் குறிப்புகள்
@@ -468,8 +468,8 @@ Administration|நிர்வாகம்
 Workspace|செயல்
 Relationship & Insights|உறவுகள் & நுண்ணறிவு
 Property Workspace|சொத்துச் செயல்பக்கம்
-Property intelligence|சொத்து நுண்ணறிவு
-Property Intelligence Platform|சொத்து நுண்ணறிவுத் தளம்
+Land intelligence|நில நுண்ணறிவு
+Land Intelligence Platform|நில நுண்ணறிவுத் தளம்
 DEMO ORGANIZATION|மாதிரி நிறுவனம்
 Enterprise workspace|நிறுவனச் செயல்பக்கம்
 Menu|பட்டியல்
@@ -1805,7 +1805,7 @@ Guideline value of land|மனையின் வழிகாட்டி மத
 Forced sale value|கட்டாய விற்பனை மதிப்பு
 Remarks|குறிப்புரை
 Prepared by|தயாரித்தவர்
-Areas, rates and boundaries are as entered by the valuer. PropIntel works out the totals and does not certify the value.|பரப்பு, விலை, எல்லைகள் மதிப்பீட்டாளர் உள்ளிட்டவை. PropIntel கூட்டுத்தொகையை மட்டும் கணக்கிடுகிறது; மதிப்புக்குச் சான்றளிக்கவில்லை.
+Areas, rates and boundaries are as entered by the valuer. LandIntel works out the totals and does not certify the value.|பரப்பு, விலை, எல்லைகள் மதிப்பீட்டாளர் உள்ளிட்டவை. LandIntel கூட்டுத்தொகையை மட்டும் கணக்கிடுகிறது; மதிப்புக்குச் சான்றளிக்கவில்லை.
 Signature|கையொப்பம்
 Enter areas, rates and percentages as numbers|பரப்பு, விலை, சதவீதங்களை எண்களாக உள்ளிடவும்
 Enter the land area or the building area|மனைப் பரப்பு அல்லது கட்டடப் பரப்பை உள்ளிடவும்
@@ -2172,7 +2172,7 @@ Decisions needed|தேவையான முடிவுகள்
 What is needed|என்ன தேவை
 Waiting for approval|ஒப்புதலுக்காகக் காத்திருக்கிறது
 Nothing is waiting for a decision.|முடிவுக்காக எதுவும் காத்திருக்கவில்லை.
-Due dates are plans. The report shows what was recorded in PropIntel on the day it was printed.|கடைசித் தேதிகள் திட்டமிட்டவை. அச்சிட்ட நாளில் PropIntel-இல் பதிவானதை இந்த அறிக்கை காட்டுகிறது.
+Due dates are plans. The report shows what was recorded in LandIntel on the day it was printed.|கடைசித் தேதிகள் திட்டமிட்டவை. அச்சிட்ட நாளில் LandIntel-இல் பதிவானதை இந்த அறிக்கை காட்டுகிறது.
 Working days|வேலை நாட்கள்
 working days|வேலை நாட்கள்
 0: no due date is set|0: கடைசித் தேதி அமைக்கப்படாது
@@ -2332,7 +2332,7 @@ No record is waiting for a second person.|இரண்டாம் நபரு�
 Legal work and reports|சட்டப் பணியும் அறிக்கைகளும்
 No legal step is open and no report is written for this property.|இந்தச் சொத்துக்கு சட்டப் படி எதுவும் திறந்திருக்கவில்லை; அறிக்கையும் எழுதப்படவில்லை.
 Write a report|அறிக்கை எழுது
-How the main pieces of work are done in PropIntel.|PropIntel-இல் முக்கியப் பணிகள் எப்படிச் செய்யப்படுகின்றன.
+How the main pieces of work are done in LandIntel.|LandIntel-இல் முக்கியப் பணிகள் எப்படிச் செய்யப்படுகின்றன.
 Set up the office|அலுவலகத்தை அமைத்தல்
 An administrator adds an account for each person who signs in (Administration, Accounts and settings), and people who do not sign in, skills and certificates (People, roles and skills).|உள்நுழையும் ஒவ்வொருவருக்கும் நிர்வாகி கணக்கு சேர்க்கிறார் (நிர்வாகம், கணக்குகளும் அமைப்புகளும்); உள்நுழையாதவர்கள், திறன்கள், சான்றிதழ்களை "மக்கள், பணிப்பங்குகள், திறன்கள்" பகுதியில் சேர்க்கிறார்.
 Start a project|திட்டத்தைத் தொடங்குதல்

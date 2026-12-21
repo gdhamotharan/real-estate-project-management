@@ -118,7 +118,7 @@ export function planRoutes(app, { store, projects, find = () => null, files = nu
   const load = projectId => {
     const plan = stored(projectId), project = projects.all().find(p => p.id === projectId);
     if (project && syncSteps(plan, project, store.projectLog(projectId), id => find(id)?.name, prefix => nextId(plan, prefix)))
-      store.savePlan(plan, { projectId, at: new Date().toISOString(), actor: "PropIntel", area: "Steps", action: "Plan updated from the project's steps", detail: "" });
+      store.savePlan(plan, { projectId, at: new Date().toISOString(), actor: "LandIntel", area: "Steps", action: "Plan updated from the project's steps", detail: "" });
     return plan;
   };
   const stored = projectId => { const kept = store.plan(projectId), b = blank(projectId); return kept ? { ...b, ...kept, charter: { ...b.charter, ...kept.charter }, rules: { ...b.rules, ...kept.rules }, calendar: { ...b.calendar, ...kept.calendar }, routes: { ...b.routes, ...kept.routes } } : b; };
@@ -1180,5 +1180,34 @@ export function planRoutes(app, { store, projects, find = () => null, files = nu
     plan[name] = plan[name].filter(x => x.id !== item.id);
     return { area: spec.money ? "Budget" : spec.label, action: `${spec.label} removed`, detail: item.id };
   }
-  return { worklist };
+  // ---- The land register (server/landRegisterRoutes.js) ----
+  // A plan's parcels as they stand, for the register to show the status of parcels linked to them.
+  const planParcels = projectId => (store.plan(projectId)?.parcels ?? []).map(p => ({ id: p.id, name: p.name, stage: p.stage, landParcelId: p.landParcelId ?? "", claimed: p.claimed, village: p.village, taluk: p.taluk, district: p.district, location: p.location, boundary: p.boundary ?? [], adjoins: p.adjoins ?? [], surveys: p.surveys ?? [], owners: p.owners ?? [] }));
+  const dealOf = code => ({ OR: "Outright purchase", JD: "Joint development", JV: "Joint venture", "JD REDEVELOPMENT": "Redevelopment" })[String(code ?? "").toUpperCase()] ?? dealTypes[0];
+  /** A new project's plan gets the opportunity's parcels, with their survey numbers and owners, linked to the register. */
+  function seedParcels(projectId, parcels, { dealType = "", actor = "LandIntel" } = {}) {
+    const plan = load(projectId), made = {};
+    for (const r of parcels) {
+      const p = { id: nextId(plan, "PCL"), name: r.name, village: r.village, taluk: r.taluk, district: r.district, stage: r.status, dealType: dealOf(dealType), claimed: r.claimed, verified: 0, kharab: r.kharab ?? 0, location: r.coordinates, adjoins: [], evaluatedOn: "", approvedOn: "", technical: "Not assessed", technicalNote: "", areaShare: "", revenueShare: "", propertyId: "", note: r.note ?? "", boundary: r.boundary ?? [], landParcelId: r.id, surveys: [], owners: [], history: [{ at: new Date().toISOString(), by: actor, text: `From the land register (${r.id})` }] };
+      for (const sv of r.surveys ?? []) p.surveys.push({ id: nextId(plan, "SVY"), number: sv.subdivision ? `${sv.number}/${sv.subdivision}` : sv.number, village: sv.village || r.village, hobli: r.hobli ?? "", taluk: r.taluk, extent: sv.extent, kharab: sv.kharab ?? 0, legal: sv.legal, legalNote: sv.note ?? "", documents: stateOf(plan.charter.state).documents.map(name => ({ name, received: false })), subdivisions: [] });
+      for (const o of [...(r.owners ?? []), ...(r.surveys ?? []).flatMap(sv => sv.owners ?? [])].filter((o, i, a) => a.findIndex(x => (x.ownerId || x.name) === (o.ownerId || o.name)) === i))
+        p.owners.push({ id: nextId(plan, "OWN"), name: o.name, contact: o.contact ?? "", extent: [...(r.owners ?? []), ...(r.surveys ?? []).flatMap(sv => sv.owners ?? [])].filter(x => (x.ownerId || x.name) === (o.ownerId || o.name)).reduce((n, x) => n + (x.extent || 0), 0), commercial: "Not approached", asking: 0, negotiated: 0, approved: 0, agreement: 0, advance: 0, agreementOn: "", registeredOn: "", registrationNo: "", payments: [], note: o.share ? `Share ${o.share}` : "" });
+      plan.parcels.push(p); made[r.id] = p.id;
+      p.adjoins = (r.adjoins ?? []).map(id => made[id]).filter(Boolean);
+      if (plan.rules.autoWork) { workForParcel(plan, p); for (const sv of p.surveys) workForSurvey(plan, p, sv); }
+    }
+    for (const r of parcels) { const p = plan.parcels.find(x => x.landParcelId === r.id); if (p) p.adjoins = (r.adjoins ?? []).map(id => made[id]).filter(Boolean); }
+    plan.rev++;
+    store.savePlan(plan, { projectId, at: new Date().toISOString(), actor, area: "Land", action: "Parcels from the land register", detail: `${parcels.length} parcels` });
+    return made;
+  }
+  /** A plan parcel registered: its link to the register is kept on it. */
+  function linkPlanParcel(projectId, planParcelId, landParcelId) {
+    const plan = load(projectId), p = plan.parcels.find(x => x.id === planParcelId);
+    if (!p || p.landParcelId) return;
+    p.landParcelId = landParcelId;
+    store.savePlan(plan, { projectId, at: new Date().toISOString(), actor: "LandIntel", area: "Land", action: "Parcel registered", detail: landParcelId });
+  }
+
+  return { worklist, planParcels, seedParcels, linkPlanParcel };
 }

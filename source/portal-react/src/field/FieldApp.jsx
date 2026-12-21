@@ -71,7 +71,7 @@ export default function FieldApp() {
   useEffect(() => {
     if (!document.querySelector('link[rel="manifest"]')) document.head.append(Object.assign(document.createElement("link"), { rel: "manifest", href: `${import.meta.env.BASE_URL}field.webmanifest` }));
     if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register(`${import.meta.env.BASE_URL}field-sw.js`, { scope: import.meta.env.BASE_URL }).catch(() => {});
-    document.title = "PropIntel Field";
+    document.title = "LandIntel Field";
   }, []);
   // The day's tasks: from the server when there is signal, kept on the phone for when there is not.
   useEffect(() => { if (fresh.data) { setTasks(fresh.data.items); setLists({ hazards: fresh.data.hazards ?? defaultHazards, accessTypes: fresh.data.accessTypes ?? defaultAccess }); setValue(`tasks:${who.name}`, fresh.data).catch(() => {}); } }, [fresh.data]);
@@ -93,7 +93,7 @@ export default function FieldApp() {
   const waiting = queue.visits.length + queue.photos.length + queue.surveys.length;
   return <div className="fa">
     <header className="fa-top">
-      <b>PropIntel Field</b>
+      <b>LandIntel Field</b>
       <span className={`fa-signal ${online ? "on" : "off"}`}>{online ? "Signal" : "No signal"}</span>
       <button type="button" className="fa-sync" onClick={() => setScreen({ name: "sync" })}>{waiting ? `${waiting} to send` : "All sent"}{queue.failed > 0 && " ⚠"}</button>
     </header>
@@ -108,7 +108,7 @@ export default function FieldApp() {
 
 function ChooseWho({ choose }) {
   const { data } = useApi("/projects");
-  return <div className="fa"><header className="fa-top"><b>PropIntel Field</b></header>
+  return <div className="fa"><header className="fa-top"><b>LandIntel Field</b></header>
     <section className="fa-card"><h2>Who is working?</h2><p className="fa-muted">This preview has no sign-in. The real app uses your account.</p>
       {(data?.people ?? []).map(p => <button key={p} type="button" className="fa-btn" onClick={() => choose(p)}>{p}</button>)}
       {data && !data.people?.length && <p className="fa-muted">No people yet: add them in the office view.</p>}

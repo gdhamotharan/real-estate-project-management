@@ -16,5 +16,5 @@ const app = base === "/" ? portal : express().use(base, portal);
 
 app.listen(port, host, error => {
   if (error) throw error;
-  console.log(`PropIntel on http://${host}:${port}${base}`);
+  console.log(`LandIntel on http://${host}:${port}${base}`);
 });

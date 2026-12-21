@@ -53,7 +53,7 @@ export function StatusReport() {
         {!client && <><h2>{t("Decisions needed")}</h2>{table(["Step", "Property", "What is needed"], decide.map(([s, why]) => [t(s.title), name(s.propertyId), t(why)]), "Nothing is waiting for a decision.")}</>}
         <h2>{t("Due in the next 14 days")}</h2>
         {table(["Step", "Property", "Due date", ...who], soon.map(s => [t(s.title), name(s.propertyId), longDay(s.dueOn), ...person(s)]), "Nothing is due.")}
-        <p className="statfoot">{t("Due dates are plans. The report shows what was recorded in PropIntel on the day it was printed.")}</p>
+        <p className="statfoot">{t("Due dates are plans. The report shows what was recorded in LandIntel on the day it was printed.")}</p>
       </div>
     </div>
   );

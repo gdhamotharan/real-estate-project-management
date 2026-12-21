@@ -21,7 +21,7 @@ export function Heading({ title, sub, children }) {
   const t = useT();
   return (
     <div className="heading">
-      <div><div className="eyebrow">{t("Property Intelligence Platform")}</div><h1>{t(title)}</h1><p>{t(sub)}</p></div>
+      <div><div className="eyebrow">{t("Land Intelligence Platform")}</div><h1>{t(title)}</h1><p>{t(sub)}</p></div>
       <div className="actions">{children}</div>
     </div>
   );

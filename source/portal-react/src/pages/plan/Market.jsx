@@ -14,7 +14,7 @@ const psf = v => (v ? `₹${Math.round(v).toLocaleString("en-IN")}` : "—");
 
 export function Market() {
   const t = useT(), { version, changed, toast } = useUi(), { signedIn } = useSession(), { actor, query, act } = useActor();
-  const [f, setF] = useState({ q: "", market: "", type: "" }), [open, setOpen] = useState(null);
+  const [f, setF] = useState({ q: "", market: "", type: "" }), [open, setOpen] = useState(() => new URLSearchParams(window.location.search).get("competitor"));
   const path = `/competitors${query ? `${query}&` : "?"}${new URLSearchParams(Object.entries(f).filter(([, v]) => v))}`;
   const { data, error } = useApi(path, version);
   const items = data?.items ?? [];

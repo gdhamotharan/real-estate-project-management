@@ -412,7 +412,7 @@ export function ValuationReport() {
         <h2>{t("Remarks")}</h2>
         <p>{step.note}</p>
         {rows([["Inspected on", d.inspectedOn], ["Location", step.location], ["Prepared by", step.submittedBy], ["Approved by", approval && `${approval.actor} · ${day(approval.at)}`]])}
-        <p className="statfoot">{t("Areas, rates and boundaries are as entered by the valuer. PropIntel works out the totals and does not certify the value.")}</p>
+        <p className="statfoot">{t("Areas, rates and boundaries are as entered by the valuer. LandIntel works out the totals and does not certify the value.")}</p>
         <p className="signature">{t("Signature")}: ____________________</p>
       </div>
     </div>

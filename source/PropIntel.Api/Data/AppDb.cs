@@ -67,13 +67,20 @@ public class AppDb(DbContextOptions<AppDb> options, CurrentTenant tenant) : Iden
     public DbSet<LandOpportunity> Opportunities => Set<LandOpportunity>();
     public DbSet<OpportunityBroker> OpportunityBrokers => Set<OpportunityBroker>();
     public DbSet<OpportunityLog> OpportunityLogs => Set<OpportunityLog>();
+    public DbSet<LandParcel> LandParcels => Set<LandParcel>();
+    public DbSet<OpportunityParcel> OpportunityParcels => Set<OpportunityParcel>();
+    public DbSet<SurveyNumber> SurveyNumbers => Set<SurveyNumber>();
+    public DbSet<LandOwner> LandOwners => Set<LandOwner>();
+    public DbSet<OwnerShare> OwnerShares => Set<OwnerShare>();
+    public DbSet<LandLog> LandLogs => Set<LandLog>();
+    public DbSet<LandSetting> LandSettings => Set<LandSetting>();
     public DbSet<PricingReport> PricingReports => Set<PricingReport>();
 
     /// <summary>Numbers for readable ids. Sample records occupy the values below each start.</summary>
     public static readonly (string Name, long Start)[] Sequences =
     [
         ("property_number", 246), ("request_number", 87), ("service_number", 19),
-        ("report_number", 1), ("template_number", 1), ("title_number", 1), ("room_number", 1), ("file_number", 1), ("legal_number", 1), ("assessment_number", 1), ("project_number", 1), ("patta_number", 1), ("partner_number", 127), ("project_file_number", 1), ("competitor_number", 1), ("pricing_number", 1), ("pricing_import_number", 1), ("opportunity_number", 1),
+        ("report_number", 1), ("template_number", 1), ("title_number", 1), ("room_number", 1), ("file_number", 1), ("legal_number", 1), ("assessment_number", 1), ("project_number", 1), ("patta_number", 1), ("partner_number", 127), ("project_file_number", 1), ("competitor_number", 1), ("pricing_number", 1), ("pricing_import_number", 1), ("opportunity_number", 1), ("land_parcel_number", 1), ("land_owner_number", 1),
     ];
 
     public async Task<long> Next(string sequence) =>
@@ -371,6 +378,48 @@ public class AppDb(DbContextOptions<AppDb> options, CurrentTenant tenant) : Iden
             e.HasIndex(x => x.ProjectId).IsUnique().HasFilter("\"ProjectId\" IS NOT NULL");
             e.HasOne<Project>().WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
         });
+        model.Entity<LandParcel>(e =>
+        {
+            e.ToTable("land_parcels");
+            e.Property(x => x.Boundary).HasColumnType("jsonb");
+            e.Property(x => x.Version).IsRowVersion();
+            e.HasIndex(x => x.OpportunityId);
+            e.HasIndex(x => new { x.PlanProjectId, x.PlanParcelId });
+            e.HasOne<LandOpportunity>().WithMany().HasForeignKey(x => x.OpportunityId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Project>().WithMany().HasForeignKey(x => x.PlanProjectId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<OpportunityParcel>(e =>
+        {
+            e.ToTable("opportunity_parcels");
+            e.HasIndex(x => x.ParcelId).IsUnique().HasFilter("\"To\" IS NULL");
+            e.HasOne<LandOpportunity>().WithMany().HasForeignKey(x => x.OpportunityId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<LandParcel>().WithMany().HasForeignKey(x => x.ParcelId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<SurveyNumber>(e =>
+        {
+            e.ToTable("survey_numbers");
+            e.HasIndex(x => x.ParcelId);
+            e.Property<string>("TenantId");
+            e.HasIndex("TenantId", nameof(SurveyNumber.Village), nameof(SurveyNumber.Number), nameof(SurveyNumber.Subdivision));
+            e.HasOne<LandParcel>().WithMany().HasForeignKey(x => x.ParcelId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<LandOwner>(e => { e.ToTable("land_owners"); e.Property<string>("TenantId"); e.HasIndex("TenantId", nameof(LandOwner.Name)); });
+        model.Entity<OwnerShare>(e =>
+        {
+            e.ToTable("owner_shares");
+            e.HasIndex(x => new { x.ParcelId, x.SurveyNumberId, x.OwnerId }).IsUnique();
+            e.HasOne<LandParcel>().WithMany().HasForeignKey(x => x.ParcelId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<SurveyNumber>().WithMany().HasForeignKey(x => x.SurveyNumberId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<LandOwner>().WithMany().HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<LandLog>(e =>
+        {
+            e.ToTable("land_log");
+            e.HasKey(x => x.Seq);
+            e.HasIndex(x => new { x.ParcelId, x.Seq });
+            e.HasOne<LandParcel>().WithMany().HasForeignKey(x => x.ParcelId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<LandSetting>(e => { e.ToTable("land_settings"); e.Property<string>("TenantId"); e.HasKey("TenantId", nameof(LandSetting.Key)); e.Property(x => x.Data).HasColumnType("jsonb"); });
         model.Entity<OpportunityBroker>(e =>
         {
             e.ToTable("opportunity_brokers");

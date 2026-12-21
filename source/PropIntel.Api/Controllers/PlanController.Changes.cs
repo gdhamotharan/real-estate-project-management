@@ -46,7 +46,7 @@ public partial class PlanController
     private static string? ProgrammeOf(PlanDoc plan, string key) => plan.Activities.FirstOrDefault(a => a.Tkey == key && a.ParcelIds.Count == 0)?.Id;
     private static string? ParcelActivity(PlanDoc plan, string parcelId, string key) => plan.Activities.FirstOrDefault(a => a.Tkey == key && a.ParcelIds.Contains(parcelId) && a.SurveyIds.Count == 0)?.Id;
 
-    private static void WorkForParcel(PlanDoc plan, Parcel parcel)
+    internal static void WorkForParcel(PlanDoc plan, Parcel parcel)
     {
         var root = plan.Activities.FirstOrDefault(a => a.Tkey == "parcels-root") ?? AddActivity(plan, new Activity { Name = "Land parcels", Tkey = "parcels-root" });
         var heading = AddActivity(plan, new Activity { Parent = root.Id, Name = $"Parcel: {parcel.Name}", Tkey = "parcel", ParcelIds = [parcel.Id] });
@@ -63,7 +63,7 @@ public partial class PlanController
         AddLink(plan, ids["agreement"], ProgrammeOf(plan, "agreements"));
         AddLink(plan, ids["registration"], ProgrammeOf(plan, "registered"));
     }
-    private static void WorkForSurvey(PlanDoc plan, Parcel parcel, Survey survey)
+    internal static void WorkForSurvey(PlanDoc plan, Parcel parcel, Survey survey)
     {
         if (plan.Activities.FirstOrDefault(a => a.Tkey == "parcel" && a.ParcelIds.Contains(parcel.Id)) is not { } heading) return;
         var ids = FromTemplate(plan, PlanLists.SurveyWork, heading.Id, parcel.Id, survey.Id, $"Sy. No. {survey.Number}: ");

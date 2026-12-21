@@ -39,7 +39,7 @@ export default function Passport({ property }) {
       <Card title="Digital Property Passport" aside={<button type="button" className="btn primary no-print" onClick={() => window.print()}>{t("Print / Save as PDF")}</button>}>
         <h3>{data.propertyId} · {data.propertyName}</h3>
         {data.sample && <p className="pill amber">{t("SAMPLE PROPERTY")}</p>}
-        <p>{t("This is a consolidated record kept by PropIntel. It is not a government ownership record, a legal opinion or a certificate.")}</p>
+        <p>{t("This is a consolidated record kept by LandIntel. It is not a government ownership record, a legal opinion or a certificate.")}</p>
         <p className="statfoot">{t("Prepared on")}: {when(data.generatedAt)}</p>
         <Meter label="Information completeness" value={percent(data.completeness)} />
         <p className="statfoot">{done} / {total} {t("sections have recorded information. This does not measure legal soundness.")}</p>

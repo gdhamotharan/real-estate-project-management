@@ -28,7 +28,7 @@ export default function SignIn({ onSignedIn, ended = false }) {
   return (
     <main className="signin">
       <div className="card">
-        <div className="sectionhead"><h1>PropIntel</h1><LanguageSelect /></div>
+        <div className="sectionhead"><h1>LandIntel</h1><LanguageSelect /></div>
         {ended && <p className="hint" role="status">{t("Your session has ended. Sign in again to carry on where you were.")}</p>}
         <form className="form" onSubmit={submit} onInput={clear}>
           <label className="full">{t("Email")}<input name="email" type="email" autoComplete="username" required autoFocus /></label>

@@ -453,3 +453,98 @@ public class OpportunityLog
     public string Action { get; set; } = "";
     public string Detail { get; set; } = "";
 }
+
+/// <summary>
+/// A parcel of the land register: land of an opportunity, before a project. Once in a project's plan (PlanProjectId),
+/// it is changed there and the register shows its status from the plan. Never deleted.
+/// </summary>
+public class LandParcel
+{
+    public string Id { get; set; } = "";
+    public string OpportunityId { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Village { get; set; } = "";
+    public string Hobli { get; set; } = "";
+    public string Taluk { get; set; } = "";
+    public string District { get; set; } = "";
+    /// <summary>Square feet.</summary>
+    public double Claimed { get; set; }
+    public double Kharab { get; set; }
+    public string Coordinates { get; set; } = "";
+    /// <summary>Corners as [[lat, lng], ...], JSON.</summary>
+    public string Boundary { get; set; } = "[]";
+    public List<string> Adjoins { get; set; } = [];
+    public string Status { get; set; } = "Lead";
+    public string Note { get; set; } = "";
+    public string? PlanProjectId { get; set; }
+    public string PlanParcelId { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+    public string CreatedBy { get; set; } = "";
+    public uint Version { get; set; }
+}
+
+/// <summary>Which opportunity a parcel belonged to, and when: a parcel can move between opportunities.</summary>
+public class OpportunityParcel
+{
+    public long Id { get; set; }
+    public string OpportunityId { get; set; } = "";
+    public string ParcelId { get; set; } = "";
+    public DateTime From { get; set; }
+    public DateTime? To { get; set; }
+}
+
+/// <summary>A survey number of a register parcel, with its subdivision (hissa). Its id is the parcel's with -S n.</summary>
+public class SurveyNumber
+{
+    public string Id { get; set; } = "";
+    public string ParcelId { get; set; } = "";
+    public string Number { get; set; } = "";
+    public string Subdivision { get; set; } = "";
+    public string Village { get; set; } = "";
+    public double Extent { get; set; }
+    public double Kharab { get; set; }
+    public string Legal { get; set; } = "Not started";
+    public string Note { get; set; } = "";
+}
+
+/// <summary>A landowner, recorded once and joined to the survey numbers (or parcels) they own a share of.</summary>
+public class LandOwner
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string Relation { get; set; } = "";
+    public string Contact { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+    public string CreatedBy { get; set; } = "";
+}
+
+/// <summary>An owner's share of a survey number, or of the parcel when the survey number is not known.</summary>
+public class OwnerShare
+{
+    public long Id { get; set; }
+    public string ParcelId { get; set; } = "";
+    public string? SurveyNumberId { get; set; }
+    public string OwnerId { get; set; } = "";
+    public string Share { get; set; } = "";
+    public double Extent { get; set; }
+}
+
+/// <summary>What happened to a register parcel. Added to and never changed.</summary>
+public class LandLog
+{
+    public long Seq { get; set; }
+    public string ParcelId { get; set; } = "";
+    public DateTime At { get; set; }
+    public string Actor { get; set; } = "";
+    public string Action { get; set; } = "";
+    public string Detail { get; set; } = "";
+}
+
+/// <summary>A setting of the land register for an organization, as JSON (key "rules": duplicate rules).</summary>
+public class LandSetting
+{
+    public string Key { get; set; } = "";
+    public string Data { get; set; } = "{}";
+    public string ChangedBy { get; set; } = "";
+    public DateTime ChangedAt { get; set; }
+}

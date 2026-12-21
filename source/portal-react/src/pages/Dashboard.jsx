@@ -34,7 +34,7 @@ export default function Dashboard() {
         : t("No project is yours yet. An administrator creates a project and names its manager; it then shows here and under Projects.")}</p>}
       <Stats items={data.stats} />
       <div className="grid two">
-        <Card title="My work queue" aside={<Link to={`/tasks${query}`}>{t("View all →")}</Link>}>
+        <Card title="My work queue" aside={<Link to={`/my-work${query}`}>{t("View all →")}</Link>}>
           {work?.work.slice(0, 8).map((w, i) => (
             <div className="listrow" key={i}>
               <div>{t(w.todo)}: {t(w.step)}<small>{[w.project, w.property, w.dueOn && `${t("Due date")} ${shownDay(w.dueOn)}`].filter(Boolean).join(" · ")}</small></div>

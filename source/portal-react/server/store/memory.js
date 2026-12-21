@@ -5,7 +5,7 @@ export function memoryStore() {
   const properties = [], reports = new Map(), history = [], templates = new Map(), drafts = new Map();
   const titles = new Map(), titleLog = [];
   const rooms = new Map(), roomHistory = [];
-  const requests = new Map(), attributeDefs = new Map(), grants = new Map(), tenants = new Map(), holidays = new Map(), outsiders = new Map(), projectTypes = new Map(), catalogue = new Map(), projects = new Map(), projectHistory = [], projectFiles = new Map(), fileContents = new Map(), plans = new Map(), planHistory = [], fieldPhotos = new Map(), competitors = new Map(), pricing = new Map(), pricingLog = [], pricingSettings = new Map(), pricingImports = new Map(), pricingReports = [], pricingPhotos = new Map(), opportunities = new Map(), opportunityLog = [];
+  const requests = new Map(), attributeDefs = new Map(), grants = new Map(), tenants = new Map(), holidays = new Map(), outsiders = new Map(), projectTypes = new Map(), catalogue = new Map(), projects = new Map(), projectHistory = [], projectFiles = new Map(), fileContents = new Map(), plans = new Map(), planHistory = [], fieldPhotos = new Map(), competitors = new Map(), pricing = new Map(), pricingLog = [], pricingSettings = new Map(), pricingImports = new Map(), pricingReports = [], pricingPhotos = new Map(), opportunities = new Map(), opportunityLog = [], landParcels = new Map(), landOwners = new Map(), landLog = [], landSettings = new Map();
   return {
     persistent: false,
     attributeDefs: () => [...attributeDefs.values()].map(copy),
@@ -49,6 +49,13 @@ export function memoryStore() {
     savePricingImport: b => { pricingImports.set(b.id, copy(b)); },
     pricingReports: requestId => pricingReports.filter(r => r.requestId === requestId).map(copy),
     savePricingReport: r => { pricingReports.push(copy(r)); },
+    landParcels: () => [...landParcels.values()].map(copy),
+    saveLandParcel: (p, entry) => { landParcels.set(p.id, copy(p)); if (entry) landLog.push(copy(entry)); },
+    landLog: id => landLog.filter(e => e.parcelId === id).map(copy),
+    landOwners: () => [...landOwners.values()].map(copy),
+    saveLandOwner: o => { landOwners.set(o.id, copy(o)); },
+    landSettings: tenant => copy(landSettings.get(tenant) ?? null),
+    saveLandSettings: (tenant, s) => { landSettings.set(tenant, copy(s)); },
     opportunities: () => [...opportunities.values()].map(copy),
     saveOpportunity: (o, entry) => { opportunities.set(o.id, copy(o)); if (entry) opportunityLog.push(copy(entry)); },
     opportunityLog: id => opportunityLog.filter(e => e.opportunityId === id).map(copy),

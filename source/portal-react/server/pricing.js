@@ -63,6 +63,16 @@ export function measureRequest(r, holidays, map = {}) {
   return { ...r, startOn, tat, bucket: bucketOf(r, tat), outcome, pricingSharedOn: outcome === "Pricing shared" ? r.revertOn : "", queryRaisedOn: outcome === "Query" ? r.revertOn : "" };
 }
 
+/** The pricing requests that wait for this person, as items of My Work: an evaluator records the pricing of an open
+ *  request; a land head answers a query raised on one of theirs. Names are compared as written (the tracker holds names). */
+export function pricingWork(rows, name) {
+  const me = String(name ?? "").trim().toLowerCase(), is = v => me && String(v ?? "").trim().toLowerCase() === me;
+  return rows.flatMap(r => {
+    const step = r.outcome === "In progress" && is(r.evaluator) ? "Record the pricing" : r.outcome === "Query" && is(r.landHead) ? "Answer the query" : "";
+    return step ? [{ source: "pricing", projectId: r.opportunityId || "", key: r.id, project: r.land || r.id, property: r.location || "", step, status: r.outcome, assignee: name, dueOn: "", overdue: false, waiting: false, todo: "Do", link: `/land/pricing?request=${encodeURIComponent(r.id)}` }] : [];
+  });
+}
+
 const monthOf = d => (realDay(d) ? d.slice(0, 7) : "");
 const tally = (list, key) => {
   const m = new Map();

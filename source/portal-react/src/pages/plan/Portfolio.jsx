@@ -33,7 +33,7 @@ export function Portfolio() {
   const dates = items.flatMap(p => [p.start, p.finish, p.target]).filter(Boolean).sort(), lo = Date.parse(dates[0] ?? new Date()), hi = Date.parse(dates.at(-1) ?? new Date()) + 864e5, X = d => `${((Date.parse(d) - lo) / (hi - lo)) * 100}%`;
   return <>
     <Heading title="Portfolio" sub="Land aggregation programmes: land put together, health, forecast finish and cost.">
-      <Link className="btn" to={`/resources${query}`}>{t("People's load")}</Link>
+      <Link className="btn" to={`/people-load${query}`}>{t("People's load")}</Link>
     </Heading>
     {!signedIn && <ActingAs actor={actor} act={act} people={[]} />}
     <div className="grid four mb">

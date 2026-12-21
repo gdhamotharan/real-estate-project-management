@@ -18,7 +18,7 @@ namespace PropIntel.Api.Controllers;
 public class MarketController(AppDb db) : ApiControllerBase(db)
 {
     private string Actor => Me.Length > 0 ? Me : "Administrator";
-    private static Competitor Read(CompetitorRecord r) => JsonSerializer.Deserialize<Competitor>(r.Data, PlanDoc.Json)!;
+    internal static Competitor Read(CompetitorRecord r) => JsonSerializer.Deserialize<Competitor>(r.Data, PlanDoc.Json)!;
 
     private async Task<List<(CompetitorRecord Row, Competitor C)>> All() =>
         [.. (await Db.Competitors.ToListAsync()).Select(r => (r, Read(r)))];

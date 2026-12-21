@@ -95,6 +95,16 @@ export function sqliteStore(file) {
     pricingImports: () => db.prepare("SELECT data FROM pricing_imports ORDER BY id").all().map(parse),
     savePricingImport: b => { db.prepare("INSERT INTO pricing_imports (id, data) VALUES (?, ?)").run(b.id, JSON.stringify(b)); },
     pricingReports: requestId => db.prepare("SELECT data FROM pricing_reports WHERE request_id = ? ORDER BY version").all(requestId).map(parse),
+    landParcels: () => db.prepare("SELECT data FROM land_parcels ORDER BY id").all().map(parse),
+    saveLandParcel: (p, entry) => {
+      db.prepare("INSERT INTO land_parcels (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data").run(p.id, JSON.stringify(p));
+      if (entry) db.prepare("INSERT INTO land_log (parcel_id, data) VALUES (?, ?)").run(entry.parcelId, JSON.stringify(entry));
+    },
+    landLog: id => db.prepare("SELECT data FROM land_log WHERE parcel_id = ? ORDER BY seq").all(id).map(parse),
+    landOwners: () => db.prepare("SELECT data FROM land_owners ORDER BY id").all().map(parse),
+    saveLandOwner: o => { db.prepare("INSERT INTO land_owners (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data").run(o.id, JSON.stringify(o)); },
+    landSettings: tenant => { const row = db.prepare("SELECT data FROM land_settings WHERE tenant = ?").get(tenant); return row ? parse(row) : null; },
+    saveLandSettings: (tenant, s) => { db.prepare("INSERT INTO land_settings (tenant, data) VALUES (?, ?) ON CONFLICT (tenant) DO UPDATE SET data = excluded.data").run(tenant, JSON.stringify(s)); },
     opportunities: () => db.prepare("SELECT data FROM opportunities ORDER BY id").all().map(parse),
     saveOpportunity: (o, entry) => {
       db.prepare("INSERT INTO opportunities (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data").run(o.id, JSON.stringify(o));
