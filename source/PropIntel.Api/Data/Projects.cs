@@ -326,6 +326,8 @@ public class PricingRequest
     public string ImportKey { get; set; } = "";
     public string ImportSig { get; set; } = "";
     public string Raw { get; set; } = "{}";
+    /// <summary>What the land assessment report shows: chosen competitors in order, resale lines, photos, title.</summary>
+    public string Report { get; set; } = "{}";
     public DateTime? ImportedAt { get; set; }
     public DateTime? EditedAt { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -362,4 +364,28 @@ public class PricingImport
     public string Source { get; set; } = "";
     public int Rows { get; set; }
     public string Summary { get; set; } = "{}";
+}
+
+/// <summary>A site photo of a pricing request, kept as sent in the file store (PRICING-{Id}); the same file twice is refused.</summary>
+public class PricingPhoto
+{
+    public string Id { get; set; } = "";
+    public string RequestId { get; set; } = "";
+    public string Label { get; set; } = "";
+    public string ContentType { get; set; } = "";
+    public long Size { get; set; }
+    public string Sha256 { get; set; } = "";
+    public string By { get; set; } = "";
+    public DateTime At { get; set; }
+}
+
+/// <summary>An issued land assessment report: the data it was made from, as version n. Never changed.</summary>
+public class PricingReport
+{
+    public long Seq { get; set; }
+    public string RequestId { get; set; } = "";
+    public int Version { get; set; }
+    public DateTime At { get; set; }
+    public string By { get; set; } = "";
+    public string Data { get; set; } = "{}";
 }

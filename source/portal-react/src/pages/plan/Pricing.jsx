@@ -1,7 +1,7 @@
 // The pricing desk: land parcels sent by land heads for pricing, and what came back, with turnaround in working days.
 // The same register and dashboard as the team's Bangalore Pricing Tracker; rules in server/pricing.js.
 import { useState } from "react";
-import { post, useApi } from "../../api.js";
+import { post, upload, useApi } from "../../api.js";
 import { Card, Heading, Loading, Pill, Stats, useUi } from "../../components.jsx";
 import { useT } from "../../i18n/index.jsx";
 import { useSession } from "../../session.jsx";
@@ -122,6 +122,7 @@ function RequestDrawer({ id, data, t, query, send, onClose, version }) {
       <label className="full">{t("Comments")}<textarea name="comments" rows={2} defaultValue={v.comments} /></label>
       <button className="btn primary">{t(isNew ? "Receive the parcel" : "Save")}</button>
     </form>
+    {!isNew && <ReportPanel id={id} t={t} query={query} version={version} />}
     {!isNew && <>
       <h3>{t("History")}</h3>
       {v.history.map((h, i) => <div className="listrow" key={i}><div><b>{h.action}</b><small>{new Date(h.at).toLocaleString("en-IN")} · {h.actor}{h.detail && ` · ${h.detail}`}</small></div></div>)}
@@ -156,4 +157,50 @@ function PricingSettings({ t, query, toast, changed, version }) {
       {!imports?.items?.length && <p className="statfoot">{t("No import yet.")}</p>}
     </Card>
   </div>;
+}
+
+// The land assessment report of a request: which competing projects, resale prices and site photos it shows, and the
+// versions issued. The report opens on its own page to print.
+function ReportPanel({ id, t, query, version }) {
+  const { toast, changed } = useUi(), [tick, setTick] = useState(0), { data } = useApi(`/pricing-desk/${id}/report${query}`, version + tick);
+  const [chosen, setChosen] = useState(null), [resale, setResale] = useState(null), [label, setLabel] = useState("Access road"), [busy, setBusy] = useState(false);
+  if (!data) return null;
+  const ids = chosen ?? data.config.competitorIds ?? [], lines = resale ?? data.config.resale ?? [];
+  const sep = query ? "&" : "?", open = v => `${import.meta.env.BASE_URL}pricing-report/${id}${v ? `/${v}` : ""}${query}`;
+  const run = async (fn, note) => { setBusy(true); try { await fn(); changed(); setTick(n => n + 1); toast(t(note)); setChosen(null); setResale(null); } catch (e) { toast(e.message); } finally { setBusy(false); } };
+  const save = () => run(() => post(`/pricing-desk/${id}/report${query}`, { competitorIds: ids, resale: lines }), "Report contents saved");
+  const issue = () => run(async () => { await post(`/pricing-desk/${id}/report${query}`, { competitorIds: ids, resale: lines }); const r = await post(`/pricing-desk/${id}/report/issue${query}`, {}); window.open(open(r.version), "_blank", "noopener"); }, "Report issued");
+  const send = file => run(() => { const f = new FormData(); f.append("label", label); f.append("file", file); return upload(`/pricing-desk/${id}/photos${query}`, f); }, "Photo added");
+  const toggle = cid => setChosen(ids.includes(cid) ? ids.filter(x => x !== cid) : [...ids, cid]);
+  return <section className="mt">
+    <h3>{t("Land assessment report")}</h3>
+    <p className="statfoot">{t("As the team's competition report: site summary with photos, competition map and tables, and the full comparison. Choose the competing projects in the order to show them.")}</p>
+    {!data.siteHasLocation && <p className="warn-text">{t("This parcel has no coordinates, so distances and the map are missing. Add them above.")}</p>}
+    <div className="tablewrap"><table className="compact">
+      <thead><tr><th scope="col">{t("In report")}</th><th scope="col">{t("Project")}</th><th scope="col">{t("Type")}</th><th scope="col">{t("Distance")}</th><th scope="col">{t("Surveyed")}</th><th scope="col">{t("All-in ₹/sq ft")}</th></tr></thead>
+      <tbody>{data.candidates.map(c => <tr key={c.id}><td><input type="checkbox" aria-label={c.name} checked={ids.includes(c.id)} onChange={() => toggle(c.id)} />{ids.includes(c.id) && <b> {ids.indexOf(c.id) + 1}</b>}</td>
+        <td>{c.name}<small className="block">{c.developer}{c.microMarket && ` · ${c.microMarket}`}</small></td><td>{c.type}</td><td>{c.distanceKm === null ? "—" : `${c.distanceKm} km`}</td><td>{day(c.surveyOn)}</td><td>{c.allInPerSqft ? `₹${c.allInPerSqft.toLocaleString("en-IN")}` : ""}</td></tr>)}</tbody>
+    </table></div>
+    {!data.candidates.length && <p className="statfoot">{t("No competing project with coordinates within 15 km. Add them in Market, or survey them from the field app.")}</p>}
+    {data.withoutLocation > 0 && <p className="statfoot">{data.withoutLocation} {t("competing projects in Market have no coordinates and cannot be placed by distance.")}</p>}
+    <h4>{t("Resale prices (listing portals)")}</h4>
+    {lines.map((r, i) => <div className="row4" key={i}>
+      <input aria-label={t("Project")} placeholder={t("Project")} value={r.project ?? ""} onChange={e => setResale(lines.map((x, j) => (j === i ? { ...x, project: e.target.value } : x)))} />
+      <input aria-label={t("Portal")} placeholder={t("Portal, e.g. Magic Bricks")} value={r.portal ?? ""} onChange={e => setResale(lines.map((x, j) => (j === i ? { ...x, portal: e.target.value } : x)))} />
+      <input aria-label={t("From ₹/sq ft")} inputMode="numeric" placeholder={t("From ₹/sq ft")} value={r.low ?? ""} onChange={e => setResale(lines.map((x, j) => (j === i ? { ...x, low: e.target.value } : x)))} />
+      <input aria-label={t("To ₹/sq ft")} inputMode="numeric" placeholder={t("To ₹/sq ft")} value={r.high ?? ""} onChange={e => setResale(lines.map((x, j) => (j === i ? { ...x, high: e.target.value } : x)))} />
+      <button type="button" className="btn" onClick={() => setResale(lines.filter((_, j) => j !== i))}>{t("Remove")}</button></div>)}
+    <button type="button" className="btn" onClick={() => setResale([...lines, { project: "", portal: "", low: "", high: "" }])}>{t("＋ Resale line")}</button>
+    <h4>{t("Site photos")}</h4>
+    <div className="thumbs">{data.photos.map(p => <figure key={p.id}><img src={`${import.meta.env.BASE_URL}api/pricing-desk/photos/${p.id}${query}`} alt={p.label} /><figcaption>{p.label}<small className="block">{p.by}</small></figcaption></figure>)}</div>
+    <div className="searchrow"><select value={label} onChange={e => setLabel(e.target.value)} aria-label={t("What the photo shows")}>{data.photoLabels.map(l => <option key={l} value={l}>{t(l)}</option>)}</select>
+      <label className="btn">{t("＋ Add photo")}<input type="file" accept="image/jpeg,image/png" hidden onChange={e => e.target.files?.[0] && send(e.target.files[0])} /></label></div>
+    <div className="actions mt">
+      <button type="button" className="btn" disabled={busy} onClick={save}>{t("Save contents")}</button>
+      <a className="btn" href={open()} target="_blank" rel="noopener noreferrer">{t("Preview")}</a>
+      <button type="button" className="btn primary" disabled={busy || !ids.length} onClick={issue}>{t("Issue the report")}</button>
+    </div>
+    {data.versions.length > 0 && <><h4>{t("Issued versions")}</h4>{data.versions.slice().reverse().map(v => <div className="listrow" key={v.version}><div><b>{t("Version")} {v.version}</b><small>{new Date(v.at).toLocaleString("en-IN")} · {v.by}</small></div><a className="btn" href={open(v.version)} target="_blank" rel="noopener noreferrer">{t("Open")}</a></div>)}</>}
+    <p className="statfoot">{sep && ""}{t("An issued version keeps the figures and photos it was made with; later surveys change only new versions.")}</p>
+  </section>;
 }

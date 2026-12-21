@@ -102,3 +102,18 @@ test("the competition report comes as an Excel file in the team's workbook layou
   const [, one] = await get("/competitors/report.xlsx".replace("report.xlsx", "CMP-0001"));
   assert.ok(one.id, "a competitor by id still answers");
 });
+
+test("an entered GST amount is used, the rate only estimates; a re-import fills the amount without a second survey", async () => {
+  const [, c] = await post("/competitors", { name: "GST sample", microMarket: "GST market", type: "Plot" });
+  const [, a] = await post(`/competitors/${c.id}/surveys`, { on: "2026-11-01", enquiredSize: 6000, quotedPrice: 3799, negotiatedPrice: 3599, variableCharges: 972000, fixedCharges: 325000, gstAmount: 233460 });
+  assert.equal(a.latest.gst, 233460);
+  assert.equal(a.latest.gstEntered, true);
+  assert.equal(a.latest.allIn, 21594000 + 972000 + 325000 + 233460, "the Nandi report's AMT Kadamba figure");
+  const items = [{ name: "GST import", microMarket: "GST market", type: "Plot", surveys: [{ on: "2026-11-01", quotedPrice: 5000, soldUnits: 3 }] }];
+  await post("/competitors/import", { items });
+  const [, out] = await post("/competitors/import", { items: [{ ...items[0], surveys: [{ ...items[0].surveys[0], gstAmount: 1234 }] }] });
+  assert.equal(out.surveys, 0); assert.equal(out.filled, 1);
+  const [, list] = await get("/competitors?q=GST import");
+  assert.equal(list.items[0].surveys.length, 1);
+  assert.equal(list.items[0].surveys[0].gstAmount, 1234);
+});

@@ -119,3 +119,39 @@ export function readRequest(body, existing, { imported = false, map = {} } = {})
   if (!imported && (body.recommendation !== undefined || body.price !== undefined) && outcomeOf(r.recommendation, map) === "Pricing shared" && !verbal && !r.price) return { error: "Enter the recommended price when pricing is shared" };
   return { request: r };
 }
+
+// ---- The land assessment report (the team's Nandi Hills layout) ----
+export const photoLabels = ["Access road", "Elevation", "Site overview", "Main entrance", "North boundary", "South boundary", "East boundary", "West boundary", "Surroundings", "Other"];
+
+/** "8.39 Cr for 5400 sft" or "59.27 L for 1200 sft", cut (not rounded) to two decimals, as the team's report does. */
+export function ticketSize(allIn, size) {
+  if (!allIn || !size) return "";
+  const v = allIn >= 1e7 ? `${(Math.floor(allIn / 1e5) / 100).toFixed(2)} Cr` : `${(Math.floor(allIn / 1e3) / 100).toFixed(2)} L`;
+  return `${v} for ${Math.round(size)} sft`;
+}
+
+/**
+ * Everything the report shows, from the request, the chosen competitors (as competitorOut gives them, with distance
+ * from the site) and the site photos. This is what an issued version keeps, so the report can be printed again unchanged.
+ */
+export function reportData(request, competitors, photos) {
+  const chosen = (request.report?.competitorIds ?? []).map(id => competitors.find(c => c.id === id)).filter(Boolean);
+  return {
+    land: request.land, extentAcres: request.extentAcres, extentText: request.extentText, roadWidth: request.roadWidth, dealType: request.dealType, product: request.product,
+    coordinates: request.coordinates, mapLink: request.coordinates ? `https://www.google.com/maps/search/?api=1&query=${request.coordinates}` : /^https?:\/\//.test(request.location ?? "") ? request.location : "",
+    team: request.report?.team || "Market Intelligence & Pricing Team", title: request.report?.title || request.land,
+    photos: photos.filter(p => (request.report?.photoIds ?? photos.map(x => x.id)).includes(p.id)).map(p => ({ id: p.id, label: p.label })),
+    resale: (request.report?.resale ?? []).map(r => ({ project: r.project, portal: r.portal, low: r.low, high: r.high })),
+    competitors: chosen.map((c, i) => {
+      const s = c.latest ?? {};
+      return {
+        n: i + 1, id: c.id, name: c.name, developer: c.developer, type: c.type, location: c.location, distanceKm: c.distanceKm, startOn: c.startOn, possessionOn: c.possessionOn,
+        landAcres: c.landAcres, totalUnits: c.totalUnits, configuration: c.configuration, unitSizes: c.unitSizes, floors: c.floors,
+        surveyOn: s.on ?? "", source: s.source ?? "", by: s.by ?? "", stage: s.stage ?? "", launchedUnits: s.launchedUnits ?? null, soldUnits: s.soldUnits ?? null, soldPercent: s.soldPercent ?? null,
+        monthlySales: s.monthlySales ?? null, density: s.density ?? null, gstPercent: s.gstPercent ?? null, enquiredSize: s.enquiredSize ?? null, launchPrice: s.launchPrice ?? null,
+        quotedPrice: s.quotedPrice ?? null, negotiatedPrice: s.negotiatedPrice ?? null, baseCost: s.baseCost ?? null, variableCharges: s.variableCharges ?? null, fixedCharges: s.fixedCharges ?? null,
+        parking: s.parking ?? null, gst: s.gst ?? null, allIn: s.allIn ?? null, allInPerSqft: s.allInPerSqft ?? null, ticket: ticketSize(s.allIn, s.enquiredSize),
+      };
+    }),
+  };
+}

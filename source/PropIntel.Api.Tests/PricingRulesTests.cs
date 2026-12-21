@@ -37,4 +37,19 @@ public class PricingRulesTests
         Assert.Equal("No request date", PricingRules.BucketOf("", "2026-11-10", null));
         Assert.Equal("", PricingRules.BucketOf("2026-11-02", "", null));
     }
+
+    [Fact]
+    public void TicketSizeAndEnteredGstMatchTheNandiReport()
+    {
+        Assert.Equal("8.39 Cr for 5400 sft", PropIntel.Api.Controllers.PricingController.TicketSize(83944284, 5400));
+        Assert.Equal("59.27 L for 1200 sft", PropIntel.Api.Controllers.PricingController.TicketSize(5927527, 1200));
+        Assert.Equal("1.60 Cr for 1800 sft", PropIntel.Api.Controllers.PricingController.TicketSize(16084920, 1800));
+        Assert.Equal("6.73 Cr for 6804 sft", PropIntel.Api.Controllers.PricingController.TicketSize(67384600, 6804));
+        var c = new Market.Competitor { TotalUnits = 29, LandAcres = 4, StartOn = "2026-08-01" };
+        var s = new Market.Survey { On = "2026-11-15", LaunchedUnits = 29, SoldUnits = 5, EnquiredSize = 5400, QuotedPrice = 14000, NegotiatedPrice = 13750, VariableCharges = 2548800, FixedCharges = 1100000, Parking = 2000000, GstPercent = 5, GstAmount = 4045484 };
+        var m = Market.Measure(c, s);
+        Assert.Equal(83944284, m.AllIn);
+        Assert.Equal(15545, m.AllInPerSqft);
+        Assert.True(m.GstEntered);
+    }
 }

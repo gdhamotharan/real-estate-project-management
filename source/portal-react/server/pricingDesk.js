@@ -2,12 +2,13 @@
 // parcel or its pricing; only an administrator imports a workbook. Requests and their history are never deleted.
 // The .NET API has the same routes in Controllers/PricingController.cs. This file also runs in the browser.
 import { inTenant, owned, currentTenant } from "./tenants.js";
-import { defaultMap, deskSummary, key, measureRequest, outcomes, readRequest, recommendations, visitStates } from "./pricing.js";
+import { defaultMap, deskSummary, key, measureRequest, outcomes, photoLabels, readRequest, recommendations, reportData, visitStates } from "./pricing.js";
+import { competitorOut } from "./market.js";
 
 const text = (v, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const realDay = d => /^\d{4}-\d\d-\d\d$/.test(d);
 
-export function pricingRoutes(app, store, projects) {
+export function pricingRoutes(app, store, projects, files = null) {
   const fail = (res, code, error) => res.status(code).json({ error });
   const all = () => store.pricingRequests().filter(inTenant);
   const holidays = () => store.holidays().filter(h => h.tenant === currentTenant()).map(h => h.day);
@@ -87,6 +88,81 @@ export function pricingRoutes(app, store, projects) {
     store.savePricingImport(batch);
     res.json({ batch: batch.id, ...out });
   });
+
+  // ---- The land assessment report of a request (the team's Nandi Hills layout) ----
+  const pin = r => (r.coordinates ? r.coordinates.split(",").map(Number) : null);
+  const photosOf = r => (r.photos ?? []).map(p => ({ id: p.id, label: p.label, at: p.at, by: p.by, hash: p.hash, size: p.size }));
+  const competitorsFrom = r => store.competitors().filter(inTenant).map(c => competitorOut(c, pin(r)));
+  const findRequest = (req, res) => { const r = all().find(x => x.id === req.params.id); if (!r) fail(res, 404, "Request not found"); return r; };
+
+  // The report as it would be issued now, the competitors to choose from (nearest first, within the radius), and the versions issued.
+  app.get("/api/pricing-desk/:id/report", (req, res) => {
+    const r = findRequest(req, res); if (!r) return;
+    const radius = Number(req.query.radius) || r.report?.radius || 15, comps = competitorsFrom(r);
+    const near = comps.filter(c => c.distanceKm !== null && c.distanceKm <= radius).sort((a, b) => a.distanceKm - b.distanceKm);
+    const chosen = new Set(r.report?.competitorIds ?? []);
+    res.json({
+      preview: reportData(r, comps, photosOf(r)), config: { competitorIds: [], resale: [], radius: 15, ...(r.report ?? {}) }, photoLabels, photos: photosOf(r),
+      candidates: [...near, ...comps.filter(c => chosen.has(c.id) && !near.includes(c))].map(c => ({ id: c.id, name: c.name, developer: c.developer, type: c.type, microMarket: c.microMarket, distanceKm: c.distanceKm, surveyOn: c.latest?.on ?? "", allInPerSqft: c.latest?.allInPerSqft ?? null })),
+      withoutLocation: comps.filter(c => c.distanceKm === null).length, siteHasLocation: !!pin(r),
+      versions: store.pricingReports(r.id).map(v => ({ version: v.version, at: v.at, by: v.by })),
+    });
+  });
+
+  app.post("/api/pricing-desk/:id/report", (req, res) => {
+    const r = findRequest(req, res); if (!r) return;
+    const b = req.body ?? {}, v = viewer(req), ids = new Set(store.competitors().filter(inTenant).map(c => c.id));
+    const competitorIds = (Array.isArray(b.competitorIds) ? b.competitorIds : []).map(x => text(x, 20)).filter((x, i, a) => ids.has(x) && a.indexOf(x) === i).slice(0, 30);
+    if ((b.competitorIds ?? []).length && competitorIds.length !== new Set(b.competitorIds).size) return fail(res, 400, "Choose competitors from the list");
+    const resale = (Array.isArray(b.resale) ? b.resale : []).slice(0, 20).map(x => ({ project: text(x?.project, 100), portal: text(x?.portal, 60), low: Number(x?.low) || null, high: Number(x?.high) || null })).filter(x => x.project || x.portal);
+    if (resale.some(x => x.low && x.high && x.low > x.high)) return fail(res, 400, "A resale range starts above where it ends");
+    const photoIds = Array.isArray(b.photoIds) ? b.photoIds.filter(id => (r.photos ?? []).some(p => p.id === id)) : undefined;
+    r.report = { ...(r.report ?? {}), competitorIds, resale, radius: Math.min(50, Math.max(1, Number(b.radius) || 15)), title: text(b.title, 150), team: text(b.team, 100), ...(photoIds ? { photoIds } : {}) };
+    r.editedAt = new Date().toISOString();
+    store.savePricingRequest(r, entry(r, actor(v), "Report contents changed", `${competitorIds.length} competitors, ${resale.length} resale lines`));
+    res.json({ ok: true });
+  });
+
+  // Issuing freezes the report: its data is kept as version n, so it prints the same later whatever changes.
+  app.post("/api/pricing-desk/:id/report/issue", (req, res) => {
+    const r = findRequest(req, res); if (!r) return;
+    const v = viewer(req), data = reportData(r, competitorsFrom(r), photosOf(r));
+    if (!data.competitors.length) return fail(res, 400, "Choose the competing projects first");
+    const version = store.pricingReports(r.id).length + 1, at = new Date().toISOString();
+    store.savePricingReport(owned({ requestId: r.id, version, at, by: actor(v), data }));
+    store.savePricingRequest(r, entry(r, actor(v), `Report version ${version} issued`, `${data.competitors.length} competitors, ${data.photos.length} photos`));
+    res.status(201).json({ version });
+  });
+  app.get("/api/pricing-desk/:id/reports/:version", (req, res) => {
+    const r = findRequest(req, res); if (!r) return;
+    const v = store.pricingReports(r.id).find(x => String(x.version) === req.params.version);
+    return v ? res.json(v) : fail(res, 404, "Version not found");
+  });
+
+  // Site photos for the report: kept as sent, once (the same file twice is refused), never replaced.
+  if (files) {
+    app.post("/api/pricing-desk/:id/photos", files.upload, async (req, res) => {
+      const r = findRequest(req, res); if (!r) return;
+      const sent = await files.formOf(req), file = sent?.get("file"), label = text(sent?.get("label"), 40), v = viewer({ body: { as: sent?.get("as") }, query: req.query });
+      if (!file?.size) return fail(res, 415, "Send the photo as a file");
+      if (!photoLabels.includes(label)) return fail(res, 400, "Choose what the photo shows");
+      const bytes = Buffer.from(await file.arrayBuffer());
+      const kind = bytes[0] === 0xff && bytes[1] === 0xd8 ? "image/jpeg" : bytes.subarray(1, 4).toString() === "PNG" ? "image/png" : "";
+      if (!kind) return fail(res, 400, "Send a JPEG or PNG photo");
+      const hash = Buffer.from(await globalThis.crypto.subtle.digest("SHA-256", bytes)).toString("hex");
+      if ((r.photos ?? []).some(p => p.hash === hash)) return fail(res, 409, "This photo is already in the report");
+      const id = `PPH-${hash.slice(0, 16)}-${r.id}`, meta = { id, label, at: new Date().toISOString(), by: actor(v), hash, size: bytes.length, type: kind };
+      if (!store.pricingPhoto(id)) store.savePricingPhoto({ ...meta, requestId: r.id }, bytes);
+      r.photos = [...(r.photos ?? []), meta];
+      store.savePricingRequest(r, entry(r, actor(v), "Site photo added", `${label} · ${hash.slice(0, 12)}`));
+      res.status(201).json(meta);
+    });
+    app.get("/api/pricing-desk/photos/:photoId", (req, res) => {
+      const owner = all().find(r => (r.photos ?? []).some(p => p.id === req.params.photoId)), kept = owner && store.pricingPhoto(req.params.photoId);
+      if (!kept) return fail(res, 404, "Photo not found");
+      res.setHeader("Content-Type", kept.meta.type); res.setHeader("Cache-Control", "private, max-age=86400"); res.send(kept.content);
+    });
+  }
 
   app.get("/api/pricing-desk/imports", (req, res) => res.json({ items: store.pricingImports().filter(inTenant).reverse() }));
 

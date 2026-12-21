@@ -17,7 +17,7 @@ public static partial class Market
     public static readonly string[] ProductTypes = ["Apartment", "Villa", "Row villa", "Plot", "Apartment and villa", "Commercial"];
     public static readonly string[] Stages = ["Not started", "Excavation", "Foundation", "Structure", "Finishing", "Ready", "Under development", "Completed"];
     public static readonly string[] Sources = ["Site visit", "Phone call", "Broker", "Portal listing", "Imported"];
-    private static readonly string[] SurveyNumbers = ["launchedUnits", "soldUnits", "enquiredSize", "launchPrice", "quotedPrice", "negotiatedPrice", "variableCharges", "fixedCharges", "parking", "gstPercent"];
+    private static readonly string[] SurveyNumbers = ["launchedUnits", "soldUnits", "enquiredSize", "launchPrice", "quotedPrice", "negotiatedPrice", "variableCharges", "fixedCharges", "parking", "gstPercent", "gstAmount"];
 
     private static readonly JsonSerializerOptions O = PlanDoc.Json;
 
@@ -64,13 +64,15 @@ public static partial class Market
         public double? FixedCharges { get; set; }
         public double? Parking { get; set; }
         public double? GstPercent { get; set; }
+        /// <summary>The GST amount the surveyor entered ("Variable GST" in the team's workbook); used before any estimate.</summary>
+        public double? GstAmount { get; set; }
         public void Set(string key, double? v)
         {
             switch (key)
             {
                 case "launchedUnits": LaunchedUnits = v; break; case "soldUnits": SoldUnits = v; break; case "enquiredSize": EnquiredSize = v; break;
                 case "launchPrice": LaunchPrice = v; break; case "quotedPrice": QuotedPrice = v; break; case "negotiatedPrice": NegotiatedPrice = v; break;
-                case "variableCharges": VariableCharges = v; break; case "fixedCharges": FixedCharges = v; break; case "parking": Parking = v; break; case "gstPercent": GstPercent = v; break;
+                case "variableCharges": VariableCharges = v; break; case "fixedCharges": FixedCharges = v; break; case "parking": Parking = v; break; case "gstPercent": GstPercent = v; break; case "gstAmount": GstAmount = v; break;
             }
         }
     }
@@ -83,6 +85,7 @@ public static partial class Market
         public double? Density { get; set; }
         public long? BaseCost { get; set; }
         public long? Gst { get; set; }
+        public bool GstEntered { get; set; }
         public long? AllIn { get; set; }
         public long? AllInPerSqft { get; set; }
         public double? Discount { get; set; }
@@ -104,7 +107,9 @@ public static partial class Market
     {
         var v = JsonSerializer.Deserialize<SurveyView>(JsonSerializer.Serialize(s, O), O)!;
         double size = s.EnquiredSize ?? 0, rate = Truthy(s.NegotiatedPrice) ? s.NegotiatedPrice!.Value : s.QuotedPrice ?? 0, b = R(rate * size);
-        var gst = R((s.GstPercent ?? 0) / 100 * (b + (s.VariableCharges ?? 0) + (s.Parking ?? 0)));
+        // The entered amount ("Variable GST" in the workbook is not one formula); only without it is the rate used to estimate.
+        var gst = s.GstAmount is { } entered ? R(entered) : R((s.GstPercent ?? 0) / 100 * (b + (s.VariableCharges ?? 0) + (s.Parking ?? 0)));
+        v.GstEntered = s.GstAmount is not null;
         var allIn = b + (s.VariableCharges ?? 0) + (s.FixedCharges ?? 0) + (s.Parking ?? 0) + gst;
         double units = Truthy(s.LaunchedUnits) ? s.LaunchedUnits!.Value : c.TotalUnits ?? 0;
         var run = Months(c.StartOn, s.On);

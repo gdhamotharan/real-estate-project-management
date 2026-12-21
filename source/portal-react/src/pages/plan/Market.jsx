@@ -111,6 +111,7 @@ export function SurveyForm({ lists, t, onSave }) {
     <label>{t("Fixed charges (₹)")}<input name="fixedCharges" inputMode="numeric" /></label>
     <label>{t("Car park (₹)")}<input name="parking" inputMode="numeric" /></label>
     <label>{t("GST (%)")}<input name="gstPercent" inputMode="decimal" defaultValue="5" /></label>
+    <label>{t("GST amount (₹), if quoted")}<input name="gstAmount" inputMode="numeric" /><small className="statfoot">{t("Used as given; without it, the GST is estimated from the rate.")}</small></label>
     <label className="full">{t("Resale prices seen (portal and range)")}<input name="resale" /></label>
     <label className="full">{t("Note")}<textarea name="note" rows={2} /></label>
     <button className="btn primary">{t("Save survey")}</button>

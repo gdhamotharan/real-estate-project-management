@@ -121,7 +121,7 @@ public class MarketController(AppDb db) : ApiControllerBase(db)
     {
         if (Db.Tenant is null) return Fail(403, "Choose an organization first");
         var rows = body.ValueKind == JsonValueKind.Object && body.TryGetProperty("items", out var list) && list.ValueKind == JsonValueKind.Array ? list.EnumerateArray().Take(2000).ToList() : [];
-        int added = 0, surveys = 0; var skipped = new List<string>();
+        int added = 0, surveys = 0, filled = 0; var skipped = new List<string>();
         await using var tx = await Db.Database.BeginTransactionAsync();
         await Db.Lock("competitors");
         var known = (await All()).ToDictionary(x => x.C.Key, x => (x.Row, x.C));
@@ -143,13 +143,18 @@ public class MarketController(AppDb db) : ApiControllerBase(db)
                     o["source"] = "Imported";
                     var (survey, bad) = ReadSurvey(JsonSerializer.SerializeToElement(o), "Import");
                     if (survey is null) { skipped.Add($"{c.Name} {Text(s, "on")}: {bad}"); continue; }
-                    if (c.Surveys.Any(x => x.On == survey.On && x.QuotedPrice == survey.QuotedPrice && x.SoldUnits == survey.SoldUnits)) continue;
+                    // Seen before: only a GST amount the earlier import did not have is added to it.
+                    if (c.Surveys.FirstOrDefault(x => x.On == survey.On && x.QuotedPrice == survey.QuotedPrice && x.SoldUnits == survey.SoldUnits) is { } same)
+                    {
+                        if (same.GstAmount is null && survey.GstAmount is not null) { same.GstAmount = survey.GstAmount; filled++; }
+                        continue;
+                    }
                     survey.Id = $"SRV-{c.Surveys.Count + 1}"; c.Surveys.Add(survey); surveys++;
                 }
             Keep(entry.Row, c);
         }
         await Db.SaveChangesAsync();
         await tx.CommitAsync();
-        return Ok(new { added, surveys, skipped });
+        return Ok(new { added, surveys, filled, skipped });
     }
 }

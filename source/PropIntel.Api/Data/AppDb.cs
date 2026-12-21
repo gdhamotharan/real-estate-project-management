@@ -63,6 +63,8 @@ public class AppDb(DbContextOptions<AppDb> options, CurrentTenant tenant) : Iden
     public DbSet<PricingLog> PricingLogs => Set<PricingLog>();
     public DbSet<PricingSetting> PricingSettings => Set<PricingSetting>();
     public DbSet<PricingImport> PricingImports => Set<PricingImport>();
+    public DbSet<PricingPhoto> PricingPhotos => Set<PricingPhoto>();
+    public DbSet<PricingReport> PricingReports => Set<PricingReport>();
 
     /// <summary>Numbers for readable ids. Sample records occupy the values below each start.</summary>
     public static readonly (string Name, long Start)[] Sequences =
@@ -346,6 +348,7 @@ public class AppDb(DbContextOptions<AppDb> options, CurrentTenant tenant) : Iden
         {
             e.ToTable("pricing_requests");
             e.Property(x => x.Raw).HasColumnType("jsonb");
+            e.Property(x => x.Report).HasColumnType("jsonb");
             e.Property(x => x.Version).IsRowVersion();
             e.Property<string>("TenantId");
             e.HasIndex("TenantId", nameof(PricingRequest.ReceivedOn));
@@ -354,6 +357,20 @@ public class AppDb(DbContextOptions<AppDb> options, CurrentTenant tenant) : Iden
             e.HasIndex("TenantId", nameof(PricingRequest.ImportKey)).IsUnique().HasFilter("\"ImportKey\" <> ''");
         });
         model.Entity<PricingSetting>(e => { e.ToTable("pricing_settings"); e.Property<string>("TenantId"); e.HasKey("TenantId", nameof(PricingSetting.Key)); e.Property(x => x.Data).HasColumnType("jsonb"); });
+        model.Entity<PricingPhoto>(e =>
+        {
+            e.ToTable("pricing_photos");
+            e.HasIndex(x => new { x.RequestId, x.Sha256 }).IsUnique();
+            e.HasOne<PricingRequest>().WithMany().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Restrict);
+        });
+        model.Entity<PricingReport>(e =>
+        {
+            e.ToTable("pricing_reports");
+            e.HasKey(x => x.Seq);
+            e.HasIndex(x => new { x.RequestId, x.Version }).IsUnique();
+            e.Property(x => x.Data).HasColumnType("jsonb");
+            e.HasOne<PricingRequest>().WithMany().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Restrict);
+        });
         model.Entity<PricingImport>(e => { e.ToTable("pricing_imports"); e.Property(x => x.Summary).HasColumnType("jsonb"); });
         model.Entity<PricingLog>(e =>
         {

@@ -10,6 +10,7 @@ const Site = lazy(() => import("./marketing/Site.jsx"));
 const Shell = lazy(() => import("./Shell.jsx"));
 // The field app is a phone screen of its own, without the office menu.
 const FieldApp = lazy(() => import("./field/FieldApp.jsx"));
+const PricingReport = lazy(() => import("./pages/plan/PricingReport.jsx"));
 const publicPath = /^\/(platform|solutions|capabilities|services|resources|request-demo|contact|legal\/[a-z-]+)?\/?$/;
 
 // Public pages open for anyone. The application asks for sign-in when the server requires it.
@@ -40,6 +41,8 @@ export default function App() {
   if (!value) return <div className="signin"><Loading error={error} /></div>;
   if (pathname === "/login" && (signedIn || !value.signInRequired)) return <Navigate to="/dashboard" replace />;
   if (value.signInRequired && !value.user) return <SignIn onSignedIn={setSession} ended={value.ended} />;
+  // The land assessment report prints on its own, without the portal around it.
+  if (/^\/pricing-report\//.test(pathname)) return <SessionContext.Provider value={value}><Suspense fallback={<div className="signin"><Loading /></div>}><PricingReport /></Suspense></SessionContext.Provider>;
   if (/^\/field\/?$/.test(pathname)) return <SessionContext.Provider value={value}><Suspense fallback={<div className="signin"><Loading /></div>}><FieldApp key={value.user?.email ?? ""} /></Suspense></SessionContext.Provider>;
   // A different person starts with a fresh screen.
   return <SessionContext.Provider value={value}>

@@ -17,8 +17,9 @@ namespace PropIntel.Api.Controllers;
 /// parcels and pricing; only an administrator imports the team's workbook. Requests and their history are never deleted.
 /// The mock API has the same routes in server/pricingDesk.js.
 /// </summary>
-public partial class PricingController(AppDb db) : ApiControllerBase(db)
+public partial class PricingController(AppDb db, FileStore files) : ApiControllerBase(db)
 {
+    private FileStore Files { get; } = files;
     private string Actor => Me.Length > 0 ? Me : "Administrator";
     [GeneratedRegex(@"^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$")] private static partial Regex PlacePattern();
 

@@ -96,6 +96,7 @@ def read(path):
                 "parking": number(get("car parking", col)), "stage": stage(get("stage of construction", col)),
                 "resale": "; ".join(f"{str(rows[n].get(1)).strip()}: {rows[n][col]}" for n in resale if rows[n].get(col)),
             }
+            survey["gstAmount"] = number(get("variable gst", col))
             gst = number(get("gst", col))
             survey["gstPercent"] = round(gst * 100, 2) if gst is not None and gst < 1 else gst
             if survey["negotiatedPrice"] and survey["quotedPrice"] and survey["negotiatedPrice"] > survey["quotedPrice"]:

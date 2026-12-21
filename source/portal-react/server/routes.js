@@ -263,7 +263,7 @@ export function registerRoutes(server, saved = memoryStore(), files = null) {
   const work = projectRoutes(app, { store, find, properties: () => db.properties, accounts: () => (currentTenant() === "demo" ? db.admin.users.map(u => u.name) : []), findRequest: id => [...db.requests, ...db.serviceRequests].find(r => r.id === id) });
   const plans = planRoutes(app, { store, projects: work, find, files });
   marketRoutes(app, store);
-  pricingRoutes(app, store, work);
+  pricingRoutes(app, store, work, files);
   passportRoutes(app, { store, find, isSeeded: id => seeded.has(id) });
 
   app.get("/api/admin", (req, res) => res.json(db.admin));

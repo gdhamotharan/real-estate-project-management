@@ -16,18 +16,19 @@ const realDay = v => /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v))
 const place = v => { const m = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(text(v, 60)); return m && Math.abs(m[1]) <= 90 && Math.abs(m[2]) <= 180 ? `${m[1]},${m[2]}` : null; };
 const months = (from, to) => (realDay(from) && realDay(to) ? Math.max(1, (Date.parse(to) - Date.parse(from)) / (30.44 * 864e5)) : null);
 
-// What a survey says, worked out. GST is charged on the base cost, the variable charges and the car park, at the
-// rate entered; fixed charges carry no GST. All amounts are rupees; prices are rupees a square foot.
+// What a survey says, worked out. The GST amount is the one the surveyor entered ("Variable GST" in the team's workbook,
+// which is not one formula: 5% of the base for some projects, 18% of the charges for others). Only when no amount was
+// entered is it estimated: the rate on the base cost, the variable charges and the car park. Amounts are rupees.
 export function measure(c, s) {
   const size = s.enquiredSize || 0, rate = s.negotiatedPrice || s.quotedPrice || 0, base = Math.round(rate * size);
-  const gst = Math.round(((s.gstPercent ?? 0) / 100) * (base + (s.variableCharges ?? 0) + (s.parking ?? 0)));
+  const gst = s.gstAmount !== null && s.gstAmount !== undefined ? Math.round(s.gstAmount) : Math.round(((s.gstPercent ?? 0) / 100) * (base + (s.variableCharges ?? 0) + (s.parking ?? 0)));
   const allIn = base + (s.variableCharges ?? 0) + (s.fixedCharges ?? 0) + (s.parking ?? 0) + gst;
   const units = s.launchedUnits || c.totalUnits || 0, run = months(c.startOn, s.on);
   return {
     soldPercent: units && s.soldUnits !== null ? Math.round((s.soldUnits / units) * 1000) / 10 : null,
     monthlySales: run && s.soldUnits !== null ? Math.round((s.soldUnits / run) * 100) / 100 : null,
     density: c.landAcres ? Math.round(((c.totalUnits || units) / c.landAcres) * 100) / 100 : null,
-    baseCost: size && rate ? base : null, gst: size && rate ? gst : null, allIn: size && rate ? allIn : null,
+    baseCost: size && rate ? base : null, gst: size && rate ? gst : null, gstEntered: s.gstAmount !== null && s.gstAmount !== undefined, allIn: size && rate ? allIn : null,
     allInPerSqft: size && rate ? Math.round(allIn / size) : null, discount: s.quotedPrice && s.negotiatedPrice ? Math.round((1 - s.negotiatedPrice / s.quotedPrice) * 1000) / 10 : null,
   };
 }
@@ -48,7 +49,7 @@ export function readSurvey(body, actor) {
   const on = text(body.on, 10) || today();
   if (!realDay(on) || on > today()) return { error: "Enter the survey date; it cannot be in the future" };
   const s = { id: "", on, by: actor, source: sources.includes(body.source) ? body.source : sources[0], stage: stages.includes(body.stage) ? body.stage : "", note: text(body.note, 2000), resale: text(body.resale, 300) };
-  for (const k of ["launchedUnits", "soldUnits", "enquiredSize", "launchPrice", "quotedPrice", "negotiatedPrice", "variableCharges", "fixedCharges", "parking", "gstPercent"]) {
+  for (const k of ["launchedUnits", "soldUnits", "enquiredSize", "launchPrice", "quotedPrice", "negotiatedPrice", "variableCharges", "fixedCharges", "parking", "gstPercent", "gstAmount"]) {
     const n = num(body[k]);
     if (Number.isNaN(n) || (n !== null && n < 0)) return { error: `${k}: enter a number` };
     s[k] = n;
@@ -123,7 +124,9 @@ export function marketRoutes(app, store) {
       for (const s of Array.isArray(row.surveys) ? row.surveys : []) {
         const { survey, error: bad } = readSurvey({ ...s, source: "Imported" }, "Import");
         if (bad) { out.skipped.push(`${competitor.name} ${s?.on ?? ""}: ${bad}`); continue; }
-        if (c.surveys.some(x => x.on === survey.on && x.quotedPrice === survey.quotedPrice && x.soldUnits === survey.soldUnits)) continue;
+        const same = c.surveys.find(x => x.on === survey.on && x.quotedPrice === survey.quotedPrice && x.soldUnits === survey.soldUnits);
+        // Seen before: only a GST amount the earlier import did not have is added to it.
+        if (same) { if ((same.gstAmount === null || same.gstAmount === undefined) && survey.gstAmount !== null) { same.gstAmount = survey.gstAmount; out.filled = (out.filled ?? 0) + 1; } continue; }
         c.surveys = [...c.surveys, { ...survey, id: `SRV-${c.surveys.length + 1}` }]; out.surveys++;
       }
       store.saveCompetitor(c);

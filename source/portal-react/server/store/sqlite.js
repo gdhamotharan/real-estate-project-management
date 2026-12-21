@@ -94,6 +94,10 @@ export function sqliteStore(file) {
     savePricingSettings: (tenant, s) => { db.prepare("INSERT INTO pricing_settings (tenant, data) VALUES (?, ?) ON CONFLICT (tenant) DO UPDATE SET data = excluded.data").run(tenant, JSON.stringify(s)); },
     pricingImports: () => db.prepare("SELECT data FROM pricing_imports ORDER BY id").all().map(parse),
     savePricingImport: b => { db.prepare("INSERT INTO pricing_imports (id, data) VALUES (?, ?)").run(b.id, JSON.stringify(b)); },
+    pricingReports: requestId => db.prepare("SELECT data FROM pricing_reports WHERE request_id = ? ORDER BY version").all(requestId).map(parse),
+    pricingPhoto: id => { const r = db.prepare("SELECT data, content FROM pricing_photos WHERE id = ?").get(id); return r ? { meta: JSON.parse(r.data), content: Buffer.from(r.content) } : null; },
+    savePricingPhoto: (meta, content) => { db.prepare("INSERT INTO pricing_photos (id, request_id, data, content) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING").run(meta.id, meta.requestId, JSON.stringify(meta), content); },
+    savePricingReport: r => { db.prepare("INSERT INTO pricing_reports (request_id, version, data) VALUES (?, ?, ?)").run(r.requestId, r.version, JSON.stringify(r)); },
     // Photos from site visits: the file once, never replaced.
     photo: id => { const r = db.prepare("SELECT data, content FROM field_photos WHERE id = ?").get(id); return r ? { meta: JSON.parse(r.data), content: Buffer.from(r.content) } : null; },
     savePhoto: (meta, content) => { db.prepare("INSERT INTO field_photos (id, project_id, visit_id, data, content) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING").run(meta.id, meta.projectId, meta.visitId, JSON.stringify(meta), content); },

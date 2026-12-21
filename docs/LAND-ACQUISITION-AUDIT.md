@@ -341,3 +341,21 @@ Classification: **W** existing and working · **I** existing but incomplete · *
 **Outstanding issues:** requests are not yet linked to an opportunity (Phase 3); no screen to upload the workbook (the import runs from the tool); 386 imported rows have problems to check (290 without a request date, 104 prices written as text, 79 with a name in the query-reply column, 27 extents not read, 9 coordinates).
 
 **Business decisions requiring confirmation:** the five statuses and the wording mapped to each; the turnaround rule; second Saturdays as holidays; who may record and change pricing (today: anyone of the organization; the mapping: administrators).
+
+## 10. Phase 2 report — land assessment report
+
+**Features implemented:** for each pricing request, a land assessment report in the team's Nandi Hills layout — cover; site summary (location, extent, road width, deal type, product) with labelled site photos; competition map (site "A", numbered competitors, scale; placed by coordinates, not a street map); summary table with resale prices from listing portals; pricing table with quoted basic, RBP basic, RBP all-in and ticket size; the full comparison, five projects a page, in the EAST layout. Competitors are chosen from Market, nearest first within 15 km, in the order shown. Issuing keeps the report's data as version n; issued versions never change. Printed as landscape pages from the browser (Save as PDF).
+
+**Existing features modified (correction found by this phase):** the Market's all-in price used a calculated GST (rate × base, variable charges and car park). The Nandi report shows the team **enters** "Variable GST" as an amount that follows no single formula (18% of the charges for some projects, 5% of the base for others). A survey now holds the entered GST amount, used before any estimate; the EAST import reads the "Variable GST" row; re-importing fills the amount on surveys already imported without adding surveys. With this, the app reproduces the Nandi report's figures exactly (Kumar Palazzio ₹8,39,44,284, ₹15,545/sq ft, "8.39 Cr for 5400 sft"). Ticket size is cut, not rounded, to two decimals, as the report does ("1.60 Cr" for ₹1,60,84,920).
+
+**Database migrations:** .NET `PricingReports` — column `pricing_requests.Report` (jsonb, default `{}`), tables `pricing_photos` (unique per request and SHA-256) and `pricing_reports` (unique per request and version); triggers: photos kept as sent, issued reports never changed. Mock: `019_pricing_reports.sql`, `020_pricing_photos.sql`.
+
+**APIs created:** `GET/POST /api/pricing-desk/{id}/report`, `POST /api/pricing-desk/{id}/report/issue`, `GET /api/pricing-desk/{id}/reports/{version}`, `POST /api/pricing-desk/{id}/photos` (multipart), `GET /api/pricing-desk/photos/{photoId}`. Changed: surveys accept `gstAmount`; competitor import returns `filled`.
+
+**Frontend:** report panel in each pricing request (choose competitors, resale lines, photos, preview, issue, versions); printable report page `/pricing-report/{id}[/{version}]` (`PricingReport.jsx`, `report.css`); GST amount on the Market survey form.
+
+**Tests executed:** npm 107/107 (new: report, ticket size, entered GST and import fill, SQLite photo store); dotnet 15/15 (new: ticket size and entered GST against the Nandi figures); .NET end-to-end on the test database (candidates within 15 km, refusals, figures, photo once and download, issued version unchanged after a new survey, history); report printed to PDF and checked page by page.
+
+**Outstanding issues:** the map is drawn from coordinates without street tiles (licence decision); 22 of the 247 imported competitors have no entered GST and use the estimate; most imported competitors have no coordinates, so they are offered for a report only after a site visit gives them a location; the PDF is made by the browser, not by the server.
+
+**Business decisions requiring confirmation:** map tiles/satellite source and licence; whether a server-generated PDF (a PDF library added to the project) is needed; who may issue a report.

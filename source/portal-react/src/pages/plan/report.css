@@ -1,0 +1,34 @@
+/* The land assessment report: landscape slides, printed one a page. Colours follow the team's Nandi Hills report. */
+.rp{background:#e9edf2;min-height:100vh;padding:56px 0 30px;font-family:Calibri,"Segoe UI",Arial,sans-serif;color:#111}
+.rp-bar{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;gap:16px;align-items:center;padding:10px 20px;background:#13242e;color:#fff;font-size:14px}
+.rp-bar span{opacity:.8}.rp-bar button{margin-left:auto;background:#00fbc8;color:#111;border:0;border-radius:6px;padding:8px 14px;font-weight:700;cursor:pointer}
+.rp-slide{position:relative;width:297mm;height:167mm;margin:0 auto 18px;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.15);padding:9mm 9mm 12mm;overflow:hidden;box-sizing:border-box}
+.rp-cover{display:grid;grid-template-rows:1fr auto;padding:0}.rp-cover>div:first-child{display:grid;place-content:center;text-align:center;padding:10mm}
+.rp-cover h1{font:800 34pt Arial,sans-serif;margin:0 0 6mm;line-height:1.1}.rp-cover h2{font:800 30pt Arial,sans-serif;margin:0 0 10mm}.rp-cover a{color:#d0392b;font-size:15pt}
+.rp-band{background:#00fbc8;height:45mm;display:flex;align-items:flex-end;justify-content:flex-end;padding:0 9mm 12mm}.rp-band b{font-size:12pt}
+.rp-h{font:700 17pt Calibri,sans-serif;color:#1c4fc7;text-decoration:underline;margin:0 0 4mm}
+.rp-table{border-collapse:collapse;width:100%;font-size:10pt}.rp-table th,.rp-table td{border:1px solid #999;padding:4px 6px;text-align:center}
+.rp-table thead th{background:#ffff00;font-weight:700}.rp-sub{font-weight:700}
+.rp-site{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:6mm;height:100%}
+.rp-facts{align-self:start;font-size:12pt}.rp-facts td,.rp-facts th{padding:8px}
+.rp-photos{display:grid;grid-template-columns:1fr 1fr;gap:4mm;align-content:start}
+.rp-photos figure{position:relative;margin:0;aspect-ratio:3/2;overflow:hidden;background:#eee}.rp-photos img{width:100%;height:100%;object-fit:cover;display:block}
+.rp-photos figcaption{position:absolute;top:8px;left:8px;background:#fff;border:1px solid #333;padding:3px 10px;font-weight:700;font-size:10pt}
+.rp-map-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:6mm}
+.rp-map{margin:0}.rp-map svg{width:100%;height:auto;display:block;border:1px solid #ccc}.rp-map figcaption,.rp-note{font-size:8.5pt;color:#555;margin-top:2mm}
+.rp-map-bg{fill:#f4f1e8}.rp-ray{stroke:#b8c4d0;stroke-width:1;stroke-dasharray:3 3}.rp-pin{fill:#f39c12;stroke:#fff;stroke-width:2}.rp-pin-t{font:700 11px Arial;fill:#111}
+.rp-site-pin{fill:#ffef2e;stroke:#1a237e;stroke-width:3}.rp-site-t{font:800 14px Arial;fill:#1a237e}.rp-scale{stroke:#333;stroke-width:3}.rp-scale-t{font:11px Arial;fill:#333}
+.rp-empty{display:grid;place-items:center;border:1px dashed #aaa;min-height:60mm;color:#555}
+.rp th{text-transform:none;letter-spacing:normal}
+.rp-matrix{font-size:8pt}.rp-matrix th{background:#fff;text-align:center;font-weight:700;width:22%}
+.rp-matrix td,.rp-matrix th{padding:0 4px;line-height:1.22;height:auto;font-size:8pt}
+.rp-slide:has(.rp-matrix) .rp-h{margin-bottom:2mm;font-size:15pt}
+.rp-matrix tr.head th,.rp-matrix tr.head td{background:#92d050;color:#fff;font-weight:700}.rp-matrix tr.hi th,.rp-matrix tr.hi td{background:#ffc000;font-weight:700}.rp-matrix tr.b td{font-weight:700}
+.rp-foot{position:absolute;left:9mm;right:9mm;bottom:3mm;display:flex;justify-content:space-between;font-size:7.5pt;color:#777}
+.rp-cover .rp-foot{color:#244}
+@media print{
+  @page{size:297mm 167mm;margin:0}
+  .rp{background:#fff;padding:0}.rp-bar{display:none}
+  .rp-slide{margin:0;box-shadow:none;page-break-after:always;break-after:page}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
