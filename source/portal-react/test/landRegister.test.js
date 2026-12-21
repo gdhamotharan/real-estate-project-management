@@ -71,7 +71,7 @@ test("a project made from an opportunity starts with its parcels; they are then 
   const [, p] = await post(`/opportunities/${o.id}/parcels`, { name: "East block", village: "Sample village 2", claimed: 8 * AC, status: "Approved for pursuit" });
   const [, sv] = await post(`/land-parcels/${p.id}/surveys`, { number: "120", subdivision: "2", extent: 8 * AC });
   await post(`/land-parcels/${p.id}/owners`, { surveyId: sv.id, name: "East owner", extent: 8 * AC });
-  await post("/opportunities", { id: o.id, status: "Approved for pursuit" });
+  await post("/opportunities", { id: o.id, status: "Acquired" });
   const [pc, made] = await post(`/opportunities/${o.id}/project`, {});
   assert.equal(pc, 201, made.error); assert.equal(made.parcels, 1);
   const [, plan] = await get(`/projects/${made.projectId}/plan?as=Reg Manager`);

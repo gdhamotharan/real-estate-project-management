@@ -33,7 +33,7 @@ import { OpportunityList, OpportunityWorkspace } from "./pages/plan/Opportunitie
 
 const platformMenu = [["Platform", [["/organizations", "Organizations", "▦"]]]];
 const groups = [
-  ["Workspace", [["/dashboard", "Dashboard", "▦"], ["/portfolio", "Portfolio", "◩"], ["/projects", "Projects", "◫"], ["/opportunities", "Opportunities", "◇"], ["/pricing", "Pricing desk", "₹"], ["/market", "Market", "◈"], ["/people-load", "People's load", "♙"], ["/requests", "Verification Requests", "▤"], ["/tasks", "Tasks & Approvals", "✓"]]],
+  ["Workspace", [["/dashboard", "Dashboard", "▦"], ["/portfolio", "Portfolio", "◩"], ["/projects", "Projects", "◫"], ["/opportunities", "Opportunities", "◇"], ["/pricing", "Pricing desk", "₹"], ["/market", "Market", "◈"], ["/people-load", "People's load", "♙"], ["/requests", "Due-diligence requests", "▤"], ["/tasks", "Tasks & Approvals", "✓"]]],
   ["Relationship & Insights", [["/partners", "Customers & Partners", "♙"], ["/reports", "Reports & Analytics", "▥"], ["/report-center", "Reports & Documentation", "▤"], ["/apps", "Apps", "▣"]]],
   // Setting up how the organization works. Only administrators see it.
   ["Administration", [["/people", "People, roles and skills", "♟"], ["/project-types", "Project types", "◫"], ["/admin", "Accounts and settings", "⚙"]]],

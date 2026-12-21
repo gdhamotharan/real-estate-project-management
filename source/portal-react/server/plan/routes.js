@@ -7,6 +7,8 @@
 // Prices, payments, budgets and owners' contact details are sent only to those who manage the project or hold a
 // role in `moneyRoles`; hiding them on the page would protect nothing.
 // This file also runs inside the browser (src/static-api.js), so it uses nothing that only Node has.
+import { inTenant, owned } from "../tenants.js";
+import { compose, decompose, storedWhole } from "./landLink.js";
 import { today } from "../clock.js";
 import { findLoop, leavesOf, linkTypes, numbering, progressOf, realDay, schedule } from "./cpm.js";
 import { bandOf, budget, commercialStates, contiguity, dealTypes, duplicates, earnedValue, evmRules, extentOf, health, kharabOf, landTotals, legalStates, mismatches, pipeline, readiness, residualOf, scoreOf, technicalStates, workload } from "./measures.js";
@@ -114,14 +116,30 @@ function applyChange(plan, c) {
 
 export function planRoutes(app, { store, projects, find = () => null, files = null }) {
   const fail = (res, code, error) => res.status(code).json({ error });
+  // The land the project was made from.
+  const opportunityOfProject = id => { const o = (store.opportunities?.() ?? []).filter(inTenant).find(x => x.projectId === id); return o ? { id: o.id, name: o.name } : null; };
   // The plan as stored, and then brought in line with the project's steps (server/plan/steps.js), saved when that changed it.
+  // One copy of a parcel (server/plan/landLink.js): the plan is read with each registered parcel's facts from the land
+  // register, and on saving the facts go to the register and the plan keeps only its own work on the parcel.
+  const registerById = () => new Map(store.landParcels().map(x => [x.id, x]));
+  const landOf = projectId => (store.opportunities?.() ?? []).find(o => o.projectId === projectId);
+  function savePlan(plan, entry) {
+    const reg = registerById(), now = new Date().toISOString(), actor = entry?.actor || "LandIntel";
+    const newParcelId = () => `LP-${String(Math.max(0, ...[...reg.keys()].map(id => Number(id.slice(3)) || 0)) + 1).padStart(5, "0")}`;
+    const { stored: kept, writes } = decompose(plan, reg, { opportunityId: landOf(plan.projectId)?.id ?? "", newParcelId, now, actor, projectId: plan.projectId });
+    for (const w of writes) store.saveLandParcel(w.created ? owned(w.parcel) : w.parcel, { parcelId: w.parcel.id, at: now, actor, action: w.created ? "Registered from the project plan" : "Changed in the project plan", detail: [plan.projectId, ...w.changed].join(" · ").slice(0, 500) });
+    store.savePlan(kept, entry);
+  }
   const load = projectId => {
     const plan = stored(projectId), project = projects.all().find(p => p.id === projectId);
+    // A plan stored by an older version, with parcel facts of its own: those move to the register now, the plan's values winning.
+    if (plan.parcels.some(x => storedWhole(x) && (x.landParcelId || landOf(projectId))))
+      savePlan(plan, { projectId, at: new Date().toISOString(), actor: "LandIntel", area: "Land", action: "Parcel facts moved to the land register", detail: "" });
     if (project && syncSteps(plan, project, store.projectLog(projectId), id => find(id)?.name, prefix => nextId(plan, prefix)))
-      store.savePlan(plan, { projectId, at: new Date().toISOString(), actor: "LandIntel", area: "Steps", action: "Plan updated from the project's steps", detail: "" });
+      savePlan(plan, { projectId, at: new Date().toISOString(), actor: "LandIntel", area: "Steps", action: "Plan updated from the project's steps", detail: "" });
     return plan;
   };
-  const stored = projectId => { const kept = store.plan(projectId), b = blank(projectId); return kept ? { ...b, ...kept, charter: { ...b.charter, ...kept.charter }, rules: { ...b.rules, ...kept.rules }, calendar: { ...b.calendar, ...kept.calendar }, routes: { ...b.routes, ...kept.routes } } : b; };
+  const stored = projectId => { const kept = store.plan(projectId), b = blank(projectId); return compose(kept ? { ...b, ...kept, charter: { ...b.charter, ...kept.charter }, rules: { ...b.rules, ...kept.rules }, calendar: { ...b.calendar, ...kept.calendar }, routes: { ...b.routes, ...kept.routes } } : b, registerById()); };
   // Who holds which role on the project, for approval steps given to a role.
   const withRoles = (plan, access) => ({ ...plan, membersRoles: Object.fromEntries([...new Set(access.project.members.map(m => m.name))].map(n => [n, access.project.members.filter(m => m.name === n).map(m => m.role)])) });
   const rights = access => ({ manage: access.manages, member: access.manages || access.roles.length > 0, money: access.manages || access.roles.some(r => moneyRoles.includes(r)) });
@@ -261,7 +279,7 @@ export function planRoutes(app, { store, projects, find = () => null, files = nu
     const hide = c => (c.confidential && !can.money ? { id: c.id, title: "Confidential decision", on: c.on, by: "", detail: "", reference: "", confidential: true, restricted: true } : c);
     const memberRoles = [...new Set([...access.project.members.map(m => m.role), ...moneyRoles])].sort();
     return {
-      project: { id: access.project.id, name: access.project.name, client: access.project.client, properties: access.properties }, rev: whole.rev, today: now, can,
+      project: { id: access.project.id, name: access.project.name, client: access.project.client, properties: access.properties, opportunity: opportunityOfProject(access.project.id) }, rev: whole.rev, today: now, can,
       scope: scope ? { parcels: scope.parcelIds } : null,
       routes: plan.routes, delegations: plan.delegations, scopes: can.manage ? plan.scopes : [], extraWork: plan.extraWork, photos: plan.photos, snapshots: plan.snapshots ?? [], leave: plan.leave ?? [],
       empty: !plan.activities.some(a => !fromStep(a)) && !plan.parcels.length && !plan.charter.targetExtent,
@@ -439,7 +457,7 @@ export function planRoutes(app, { store, projects, find = () => null, files = nu
     // Today's line for the trends, worked out on the whole plan.
     const whole = view(plan, { ...access, manages: true, roles: access.roles }, { name: "", admin: true });
     daySnapshot(plan, { totals: whole.land.totals, health: whole.health.overall, scheduleFinish: whole.schedule.finish, progress: whole.schedule.progress, today: today() });
-    store.savePlan(plan, { projectId: plan.projectId, at: new Date().toISOString(), actor: viewer.name || "Administrator", area: out.area, action: out.action, detail: text(out.detail ?? "", 500) });
+    savePlan(plan, { projectId: plan.projectId, at: new Date().toISOString(), actor: viewer.name || "Administrator", area: out.area, action: out.action, detail: text(out.detail ?? "", 500) });
     res.status(out.created ? 201 : 200).json({ ...view(plan, access, viewer), made: out.made ?? "" });
   });
 
@@ -607,7 +625,7 @@ export function planRoutes(app, { store, projects, find = () => null, files = nu
       if (!store.photo(meta.id)) store.savePhoto({ id: meta.id, projectId: plan.projectId, visitId: visit.id, label: meta.label, type: p.type, size: p.bytes.length, hash: p.hash, by: actor }, p.bytes);
       if (!meta.uploaded) {
         meta.uploaded = true; plan.rev++;
-        store.savePlan(plan, { projectId: plan.projectId, at: new Date().toISOString(), actor, area: "Field", action: "Site photo received", detail: `${meta.label} · ${visit.id.slice(0, 8)}` });
+        savePlan(plan, { projectId: plan.projectId, at: new Date().toISOString(), actor, area: "Field", action: "Site photo received", detail: `${meta.label} · ${visit.id.slice(0, 8)}` });
       }
       res.json({ uploaded: true, id: meta.id });
     });
@@ -1092,7 +1110,7 @@ export function planRoutes(app, { store, projects, find = () => null, files = nu
       plan.handover = { on: today(), by: actor, to, note: text(body.note, 2000), totals: v.land.totals };
     }
     plan.rev++;
-    store.savePlan(plan, { projectId: plan.projectId, at: new Date().toISOString(), actor, area: "Handover", action: body.reopen ? "Handover reopened" : "Project handed over", detail: plan.handover?.to ?? "" });
+    savePlan(plan, { projectId: plan.projectId, at: new Date().toISOString(), actor, area: "Handover", action: body.reopen ? "Handover reopened" : "Project handed over", detail: plan.handover?.to ?? "" });
     res.json(view(plan, access, viewer));
   });
 
@@ -1182,7 +1200,7 @@ export function planRoutes(app, { store, projects, find = () => null, files = nu
   }
   // ---- The land register (server/landRegisterRoutes.js) ----
   // A plan's parcels as they stand, for the register to show the status of parcels linked to them.
-  const planParcels = projectId => (store.plan(projectId)?.parcels ?? []).map(p => ({ id: p.id, name: p.name, stage: p.stage, landParcelId: p.landParcelId ?? "", claimed: p.claimed, village: p.village, taluk: p.taluk, district: p.district, location: p.location, boundary: p.boundary ?? [], adjoins: p.adjoins ?? [], surveys: p.surveys ?? [], owners: p.owners ?? [] }));
+  const planParcels = projectId => (store.plan(projectId) ? stored(projectId).parcels : []).map(p => ({ id: p.id, name: p.name, stage: p.stage, landParcelId: p.landParcelId ?? "", claimed: p.claimed, village: p.village, taluk: p.taluk, district: p.district, location: p.location, boundary: p.boundary ?? [], adjoins: p.adjoins ?? [], surveys: p.surveys ?? [], owners: p.owners ?? [] }));
   const dealOf = code => ({ OR: "Outright purchase", JD: "Joint development", JV: "Joint venture", "JD REDEVELOPMENT": "Redevelopment" })[String(code ?? "").toUpperCase()] ?? dealTypes[0];
   /** A new project's plan gets the opportunity's parcels, with their survey numbers and owners, linked to the register. */
   function seedParcels(projectId, parcels, { dealType = "", actor = "LandIntel" } = {}) {
@@ -1198,7 +1216,7 @@ export function planRoutes(app, { store, projects, find = () => null, files = nu
     }
     for (const r of parcels) { const p = plan.parcels.find(x => x.landParcelId === r.id); if (p) p.adjoins = (r.adjoins ?? []).map(id => made[id]).filter(Boolean); }
     plan.rev++;
-    store.savePlan(plan, { projectId, at: new Date().toISOString(), actor, area: "Land", action: "Parcels from the land register", detail: `${parcels.length} parcels` });
+    savePlan(plan, { projectId, at: new Date().toISOString(), actor, area: "Land", action: "Parcels from the land register", detail: `${parcels.length} parcels` });
     return made;
   }
   /** A plan parcel registered: its link to the register is kept on it. */
@@ -1206,8 +1224,8 @@ export function planRoutes(app, { store, projects, find = () => null, files = nu
     const plan = load(projectId), p = plan.parcels.find(x => x.id === planParcelId);
     if (!p || p.landParcelId) return;
     p.landParcelId = landParcelId;
-    store.savePlan(plan, { projectId, at: new Date().toISOString(), actor: "LandIntel", area: "Land", action: "Parcel registered", detail: landParcelId });
+    savePlan(plan, { projectId, at: new Date().toISOString(), actor: "LandIntel", area: "Land", action: "Parcel registered", detail: landParcelId });
   }
 
-  return { worklist, planParcels, seedParcels, linkPlanParcel };
+  return { worklist, planParcels, seedParcels, linkPlanParcel, refresh: projectId => { load(projectId); } };
 }

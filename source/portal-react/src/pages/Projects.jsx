@@ -14,6 +14,7 @@ import { PropertyList } from "./PropertyList.jsx";
 import ProjectCertificates from "./ProjectCertificates.jsx";
 import ProjectTimeline from "./ProjectTimeline.jsx";
 import { StepChecks } from "./Checklist.jsx";
+import { LandHeader } from "./plan/LandHeader.jsx";
 
 const tones = { "Not started": "blue", "In progress": "blue", Submitted: "amber", "Waiting outside": "amber", Approved: "green", Returned: "red", "On hold": "amber", Active: "blue", Completed: "green" };
 const Status = ({ value }) => <Pill tone={tones[value]}>{value}</Pill>;
@@ -103,7 +104,7 @@ export function ProjectList() {
   const q = (params.get("q") ?? "").trim().toLowerCase();
   // A project opens on its own page, with its workflow and its properties on separate tabs. Properties in no project
   // are listed apart, and a search lists what it found in every project.
-  const count = n => n === 1 ? t("1 property") : `${n} ${t("properties")}`;
+  const count = n => n === 1 ? t("1 survey number") : `${n} ${t("survey numbers")}`;
   const go = (e, to) => { if (!e.target.closest("a, button, input, select")) navigate(to); };
   return <>
     <Heading title="Projects" sub="Properties and the work on them: team, workflow and history.">
@@ -130,11 +131,11 @@ export function ProjectList() {
       </form>
       <p className="statfoot">{t("Click a project to open it: its workflow and its properties are on separate tabs there.")}</p>
       <div className="tablewrap"><table className="projects">
-        <thead><tr>{["Project", "Properties", "Type", "Client", "Current step", "Steps approved", "Overdue", "Status"].map(h => <th key={h} scope="col">{t(h)}</th>)}</tr></thead>
+        <thead><tr>{["Project", "Survey numbers", "Type", "Client", "Current step", "Steps approved", "Overdue", "Status"].map(h => <th key={h} scope="col">{t(h)}</th>)}</tr></thead>
         <tbody>
           {data.items.filter(p => !q || `${p.id} ${p.name} ${p.client}`.toLowerCase().includes(q) || found.some(f => p.propertyIds.includes(f.id))).map(p => (
             <tr key={p.id} className="clickable" onClick={e => go(e, `/projects/${p.id}${query}`)}>
-              <td><strong><Link to={`/projects/${p.id}${query}`}>{p.id} · {p.name}</Link></strong></td>
+              <td><strong><Link to={`/projects/${p.id}${query}`}>{p.id} · {p.name}</Link></strong>{p.opportunity && <small className="block">{t("Land")} <Link to={`/land/${p.opportunity.id}${query}`}>{p.opportunity.id} · {p.opportunity.name}</Link></small>}</td>
               <td><Link to={`/projects/${p.id}${query ? `${query}&` : "?"}view=properties`}>{count(p.propertyIds.length)}</Link></td>
               <td>{t(p.typeName)}</td><td>{p.client || "—"}</td><td>{p.current.map(t).join(", ") || "—"}</td>
               <td>{`${p.approved} / ${p.total}`}</td><td>{p.overdue ? `${p.overdue}` : "—"}</td><td><Pill>{p.status}</Pill></td>
@@ -419,27 +420,34 @@ export function ValuationReport() {
   );
 }
 
-// A project's properties, each with its state, and the way to its record. Registered here, a property joins the project.
+// A project's land: its survey-number records grouped by the parcel each belongs to, with the way to each record
+// (title chain, EC, RTC, documents, legal review). Records not yet tied to a parcel are listed apart.
 function ProjectProperties({ p, isParticipant, canRegister, open, holds, property, setProperty, t }) {
   const { version } = useUi();
   const list = useApi(isParticipant ? "" : "/properties", version).data?.items ?? [];
-  const states = Object.fromEntries(list.map(x => [x.id, x]));
+  const parcels = useApi(isParticipant ? "" : "/land-parcels", version).data?.items ?? [];
+  const states = Object.fromEntries(list.map(x => [x.id, x])), parcelOf = Object.fromEntries(parcels.map(x => [x.id, x]));
+  const groups = [...new Set(p.properties.map(x => states[x.id]?.parcelId || ""))].sort((a, b) => (a === "" ? 1 : b === "" ? -1 : a < b ? -1 : 1));
+  const label = x => { const r = states[x.id]; return r?.survey ? `${t("Sy. No.")} ${r.survey}${r.subdivision ? `/${r.subdivision}` : ""}` : x.name; };
   return (
-    <Card title="Properties" className="mb" aside={canRegister && <button type="button" className="btn primary" onClick={() => open("register", { onSaved: x => holds({ propertyId: x.id }) })}>{t("＋ Register property")}</button>}>
-      {!isParticipant && <p className="statfoot">{t("Each property has its own record: ownership and title, documents, patta, encumbrance, legal review, valuation, survey, risk and the passport.")}</p>}
-      {!p.properties.length && <p className="hint" role="note">{t(canRegister ? "This project has no property yet. Register it with ＋ Register property, or add one already registered below." : "This project has no property yet.")}</p>}
-      {p.properties.map(x => (
-        <div className="listrow" key={x.id}>
-          <span><b>{x.name}</b><br /><small>{x.id}</small>{states[x.id] && <><br /><StatusPill value={states[x.id].status} />{states[x.id].stage && <small> {states[x.id].stage.split(" / ").map(t).join(" / ")}</small>}</>}</span>
-          <span className="rowlinks">
-            {!isParticipant && <><Link className="btn primary" to={`/properties/${x.id}`}>{t("Open property record")}</Link> <Link className="btn" to={`/report-builder?property=${x.id}`}>{t("Create report")}</Link> <Link className="btn" to={`/agreements?property=${x.id}`}>{t("Draft a document")}</Link></>}
-            {p.canManage && <> <button type="button" className="btn" aria-label={`${t("Remove")} ${x.name}`} onClick={() => holds({ propertyId: x.id, remove: true })}>{t("Remove")}</button></>}
-          </span>
-        </div>
-      ))}
+    <Card title="Parcels and survey numbers" className="mb" aside={canRegister && <button type="button" className="btn primary" onClick={() => open("register", { onSaved: x => holds({ propertyId: x.id }) })}>{t("＋ Register a survey number")}</button>}>
+      {!isParticipant && <p className="statfoot">{t("Each survey number has its own record: owners, title chain, encumbrance, RTC, documents and legal review. Survey numbers are grouped by the parcel of the land they belong to.")}</p>}
+      {!p.properties.length && <p className="hint" role="note">{t(canRegister ? "This project has no survey number yet. Register one with ＋ Register a survey number, or add one already recorded below." : "This project has no survey number yet.")}</p>}
+      {groups.map(g => <div key={g || "none"} className="mb">
+        <h4>{g ? <>{t("Parcel")} {parcelOf[g]?.name ?? g} <small className="statfoot">{[g, parcelOf[g]?.village, parcelOf[g]?.opportunity].filter(Boolean).join(" · ")}</small></> : t("Not yet linked to a parcel")}</h4>
+        {p.properties.filter(x => (states[x.id]?.parcelId || "") === g).map(x => (
+          <div className="listrow" key={x.id}>
+            <span><b>{label(x)}</b>{states[x.id]?.area && <> · {states[x.id].area}</>}<br /><small>{[x.name, states[x.id]?.owner, x.id].filter(Boolean).join(" · ")}</small>{states[x.id] && <><br /><StatusPill value={states[x.id].status} />{states[x.id].stage && <small> {states[x.id].stage.split(" / ").map(t).join(" / ")}</small>}</>}</span>
+            <span className="rowlinks">
+              {!isParticipant && <><Link className="btn primary" to={`/properties/${x.id}`}>{t("Open the record")}</Link> <Link className="btn" to={`/report-builder?property=${x.id}`}>{t("Create report")}</Link> <Link className="btn" to={`/agreements?property=${x.id}`}>{t("Draft a document")}</Link></>}
+              {p.canManage && <> <button type="button" className="btn" aria-label={`${t("Remove")} ${x.name}`} onClick={() => holds({ propertyId: x.id, remove: true })}>{t("Remove")}</button></>}
+            </span>
+          </div>
+        ))}
+      </div>)}
       {p.canManage && p.choices.some(c => !p.properties.some(x => x.id === c.id)) && <form className="form mt" onSubmit={async e => { e.preventDefault(); if (await holds({ propertyId: property })) setProperty(""); }}>
-        <label className="full">{t("Add a property already registered")}<select required value={property} onChange={e => setProperty(e.target.value)}>
-          <option value="">{t("Choose a property")}</option>{p.choices.filter(c => !p.properties.some(x => x.id === c.id)).map(c => <option key={c.id} value={c.id}>{c.id} · {c.name}</option>)}
+        <label className="full">{t("Add a survey number already recorded")}<select required value={property} onChange={e => setProperty(e.target.value)}>
+          <option value="">{t("Choose a survey number")}</option>{p.choices.filter(c => !p.properties.some(x => x.id === c.id)).map(c => <option key={c.id} value={c.id}>{c.id} · {c.name}</option>)}
         </select></label>
         <button className="btn full">{t("Add")}</button>
       </form>}
@@ -496,14 +504,15 @@ export function ProjectPage() {
   const stepOf = (x, number, under) => <Step key={x.key} number={number} as={under} project={p} step={x} actor={actor} signedIn={signedIn} act={act} send={send} sendFile={sendFile} shape={shape} query={query} addMember={toTeam} />;
 
   return <>
-    <Heading title={p.name} sub={[p.id, p.requestId && `${t("Request")} ${p.requestId}`, p.client, p.description].filter(Boolean).join(" · ")}>
+    {/* A project made from a land is part of that land: the land's header and tab bar, with this page as its "Project" tab. */}
+    {p.opportunity ? <LandHeader id={p.opportunity.id} active="project" query={query} /> : <Heading title={p.name} sub={[p.id, p.requestId && `${t("Request")} ${p.requestId}`, p.client, p.description].filter(Boolean).join(" · ")}>
       <Link className="btn primary" to={`/projects/${projectId}/plan${query}`}>{t("Plan and land")}</Link>
       <Link className="btn" to={`/projects/${projectId}/status${query}`}>{t("Status report")}</Link>
       <Link className="btn" to={`/projects${query}`}>{t("All projects")}</Link>
-    </Heading>
+    </Heading>}
     {!signedIn && <ActingAs actor={actor} act={act} people={names} />}
     <nav className="property-tabs" aria-label={p.name}>
-      {[["workflow", "Workflow"], ["properties", `${t("Properties")} (${p.properties.length})`], ...(isParticipant ? [] : [["certificates", "Certificates"]]), ["team", `${t("Team")} (${new Set(p.members.map(m => m.name)).size})`], ["board", "Where it stands"], ["timeline", "Timeline"], ["history", "History"]].map(([key, label]) =>
+      {[["workflow", "Workflow"], ["properties", `${t("Parcels")} (${p.properties.length})`], ...(isParticipant ? [] : [["certificates", "Certificates"]]), ["team", `${t("Team")} (${new Set(p.members.map(m => m.name)).size})`], ["board", "Where it stands"], ["timeline", "Timeline"], ["history", "History"]].map(([key, label]) =>
         <button key={key} type="button" className={view === key ? "active" : ""} aria-pressed={view === key} onClick={() => tab(key)}>{t(label)}</button>)}
     </nav>
     {view === "board" && <ProjectBoard project={p} query={query} onOpen={id => tab("workflow", id)} />}
@@ -512,7 +521,7 @@ export function ProjectPage() {
       <p className="statfoot">{t("Project type")}: {t(p.typeName)}</p>
       <div className="progress"><span style={{ width: `${(p.approved / p.total) * 100}%` }} /></div>
       <p className="statfoot">{p.approved} / {p.total} {t("steps approved")}{p.overdue ? ` · ${p.overdue} ${t("Overdue")}` : ""}</p>
-      {p.status === "Completed" && !isParticipant && <p className="hint" role="note">{t("Every step is approved. On the Properties tab, open a property's record to see all its sections, or create its report.")} <button type="button" className="linklike" onClick={() => tab("properties")}>{t("Properties")}</button></p>}
+      {p.status === "Completed" && !isParticipant && <p className="hint" role="note">{t("Every step is approved. On the Parcels tab, open a survey number's record to see all its sections, or create its report.")} <button type="button" className="linklike" onClick={() => tab("properties")}>{t("Parcels")}</button></p>}
       {p.progress.length > 1 && p.progress.map(g => <div className="listrow" key={g.propertyId || "project"}>
         <span>{g.propertyId ? g.name : t("Whole project")}</span><span className="statfoot">{g.approved} / {g.total} {t("steps approved")}</span>
       </div>)}

@@ -10,6 +10,8 @@ export const priorities = ["High", "Medium", "Low"];
 export const sources = ["Land head", "Broker", "Owner direct", "Referral", "Other"];
 // A project can be made from an opportunity at these states.
 export const pursued = ["Approved for pursuit", "Negotiation", "Partially acquired", "Acquired"];
+// A project is named and defined only once the land is acquired; until then all work belongs to the land.
+export const projectReady = ["Acquired"];
 
 const text = (v, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : typeof v === "number" ? String(v) : "");
 const num = v => (v === "" || v === null || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : NaN);
@@ -52,4 +54,15 @@ export function duplicatesOf(o, others, { metres = 250 } = {}) {
     if (at && x.coordinates) { const d = distance(at, x.coordinates.split(",").map(Number)); if (d <= metres) reasons.push(`${d} m apart`); }
     return reasons.length ? { id: x.id, name: x.name, status: x.status, reasons } : null;
   }).filter(Boolean);
+}
+
+/** Land at each stage for the dashboard: how many lands and how many acres, each land counted once at its current
+ *  status. Lands with no recorded extent are counted, and their number is given so the acres are not taken as complete. */
+export function landByStage(opportunities) {
+  const round = v => Math.round(v * 100) / 100;
+  const stages = opportunityStates.map(status => {
+    const of = opportunities.filter(o => o.status === status), measured = of.filter(o => typeof o.extentAcres === "number");
+    return { status, lands: of.length, acres: round(measured.reduce((n, o) => n + o.extentAcres, 0)), withoutExtent: of.length - measured.length };
+  });
+  return { stages, lands: opportunities.length, acres: round(stages.reduce((n, x) => n + x.acres, 0)), withoutExtent: stages.reduce((n, x) => n + x.withoutExtent, 0) };
 }

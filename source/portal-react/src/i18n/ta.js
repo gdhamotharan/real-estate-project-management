@@ -1708,6 +1708,16 @@ Add|சேர்
 Submitted|சமர்ப்பிக்கப்பட்டது
 Returned|திருப்பி அனுப்பப்பட்டது
 On hold|நிறுத்தி வைக்கப்பட்டது
+Lead|தொடக்க நிலை
+Screening|பரிசீலனை
+Pricing|விலை மதிப்பீடு
+Field investigation|கள ஆய்வு
+Evaluation|மதிப்பாய்வு
+Approved for pursuit|தொடர ஒப்புதல் பெற்றது
+Negotiation|பேச்சுவார்த்தை
+Partially acquired|பகுதியாக வாங்கப்பட்டது
+Acquired|வாங்கப்பட்டது
+Dropped|கைவிடப்பட்டது
 Field worker|களப் பணியாளர்
 Property valuer|சொத்து மதிப்பீட்டாளர்
 Bank valuer|வங்கி மதிப்பீட்டாளர்

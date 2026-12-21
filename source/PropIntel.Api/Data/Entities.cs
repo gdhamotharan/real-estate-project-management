@@ -17,6 +17,8 @@ public class Property
     public string Flat { get; set; } = "";
     public string Building { get; set; } = "";
     public string Door { get; set; } = "";
+    /// <summary>The land parcel (land register) this survey-number record belongs to; empty for records from before.</summary>
+    public string ParcelId { get; set; } = "";
     /// <summary>"latitude,longitude" of the site, set by a person; empty if not known.</summary>
     public string Location { get; set; } = "";
     public string Area { get; set; } = "";

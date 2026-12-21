@@ -14,6 +14,7 @@ import { Gantt, Milestones, Wbs } from "./Work.jsx";
 import { Budget, Changes, Deliverables, Governance, Handover, Issues, Resources, Risks } from "./Registers.jsx";
 import { PlanSettings } from "./Settings.jsx";
 import { Reports } from "./Reports.jsx";
+import { LandHeader } from "./LandHeader.jsx";
 import "./plan.css";
 
 export const sections = [
@@ -34,11 +35,13 @@ export default function PlanPage() {
   const counts = { risks: plan.risks.filter(r => r.status !== "Closed").length, issues: plan.issues.filter(i => !["Resolved", "Closed"].includes(i.status)).length, changes: plan.changes.filter(c => c.status === "Submitted").length, land: plan.parcels.filter(p => p.stage !== "Dropped").length };
   const View = { overview: Overview, charter: Charter, land: Land, wbs: Wbs, gantt: Gantt, milestones: Milestones, resources: Resources, budget: Budget, risks: Risks, issues: Issues, changes: Changes, deliverables: Deliverables, governance: Governance, handover: Handover, reports: Reports, settings: PlanSettings, history: History }[section] ?? Overview;
   return <>
-    <Heading title={plan.project.name} sub={[plan.project.id, plan.charter.code, plan.charter.microMarket, plan.project.client].filter(Boolean).join(" · ")}>
+    {/* A project made from a land is part of that land: the land's header and tab bar, with the plan as its "Project plan" tab. */}
+    {plan.project.opportunity ? <><LandHeader id={plan.project.opportunity.id} active="plan" query={query} /><p className="mb"><span className="healthbadge">{t("Health")}: <Health value={plan.health.overall} /></span></p></>
+      : <Heading title={plan.project.name} sub={[plan.project.id, plan.charter.code, plan.charter.microMarket, plan.project.client].filter(Boolean).join(" · ")}>
       <span className="healthbadge">{t("Health")}: <Health value={plan.health.overall} /></span>
       <Link className="btn" to={`/projects/${projectId}${query}`}>{t("Workflow and team")}</Link>
       <Link className="btn" to={`/portfolio${query}`}>{t("Portfolio")}</Link>
-    </Heading>
+    </Heading>}
     {!signedIn && <ActingAs actor={actor} act={act} people={plan.meta.members.map(m => m.name)} />}
     {plan.scope && <p className="hint" role="note">{t("You see only the parcels you work on")}: {plan.parcels.map(p => p.name).join(", ")}.</p>}
     {plan.handover.record && <p className="hint" role="note">{t("This project was handed over on")} {day(plan.handover.record.on)} {t("to")} {plan.handover.record.to}. {t("The plan can be read but not changed.")}</p>}

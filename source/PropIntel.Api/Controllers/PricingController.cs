@@ -23,8 +23,10 @@ public partial class PricingController(AppDb db, FileStore files) : ApiControlle
     private string Actor => Me.Length > 0 ? Me : "Administrator";
     [GeneratedRegex(@"^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$")] private static partial Regex PlacePattern();
 
-    private async Task<Dictionary<string, string>> Map() =>
-        await Db.PricingSettings.AsNoTracking().FirstOrDefaultAsync(x => x.Key == "statusMap") is { } s ? JsonSerializer.Deserialize<Dictionary<string, string>>(s.Data) ?? DefaultMap() : DefaultMap();
+    private Task<Dictionary<string, string>> Map() => MapOf(Db);
+    /// <summary>The organization's mapping of recommendation wording to a status (also read by the land register).</summary>
+    internal static async Task<Dictionary<string, string>> MapOf(AppDb db) =>
+        await db.PricingSettings.AsNoTracking().FirstOrDefaultAsync(x => x.Key == "statusMap") is { } s ? JsonSerializer.Deserialize<Dictionary<string, string>>(s.Data) ?? DefaultMap() : DefaultMap();
 
     private async Task<HashSet<string>> Holidays() => [.. await Db.Holidays.AsNoTracking().Select(h => h.Day).ToListAsync()];
 
@@ -39,7 +41,7 @@ public partial class PricingController(AppDb db, FileStore files) : ApiControlle
             ["id"] = r.Id, ["land"] = r.Land, ["location"] = r.Location, ["coordinates"] = r.Coordinates, ["extentAcres"] = r.ExtentAcres, ["extentText"] = r.ExtentText,
             ["roadWidth"] = r.RoadWidth, ["dealType"] = r.DealType, ["product"] = r.Product, ["price"] = r.Price, ["priceText"] = r.PriceText, ["landHead"] = r.LandHead,
             ["evaluator"] = r.Evaluator, ["visitStatus"] = r.VisitStatus, ["recommendation"] = r.Recommendation, ["receivedOn"] = r.ReceivedOn, ["revertOn"] = r.RevertOn,
-            ["queryReplyOn"] = r.QueryReplyOn, ["comments"] = r.Comments, ["opportunityId"] = r.OpportunityId ?? "", ["source"] = r.Source, ["problems"] = r.Problems, ["createdBy"] = r.CreatedBy,
+            ["queryReplyOn"] = r.QueryReplyOn, ["comments"] = r.Comments, ["opportunityId"] = r.OpportunityId ?? "", ["parcelIds"] = r.ParcelIds, ["source"] = r.Source, ["problems"] = r.Problems, ["createdBy"] = r.CreatedBy,
             ["startOn"] = start, ["tat"] = tat, ["bucket"] = BucketOf(r.ReceivedOn, r.RevertOn, tat), ["outcome"] = outcome,
             ["pricingSharedOn"] = outcome == "Pricing shared" ? r.RevertOn : "", ["queryRaisedOn"] = outcome == "Query" ? r.RevertOn : "",
         };
@@ -111,6 +113,12 @@ public partial class PricingController(AppDb db, FileStore files) : ApiControlle
     {
         if (await Db.PricingRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id) is not { } r) return Fail(404, "Request not found");
         var o = Out(r, await Holidays(), await Map());
+        // The parcels it covered, and those of its opportunity it could name; its queries, oldest first.
+        var opp = r.OpportunityId ?? "";
+        var near = await Db.LandParcels.AsNoTracking().Where(p => r.ParcelIds.Contains(p.Id) || (opp != "" && p.OpportunityId == opp)).OrderBy(p => p.Id).ToListAsync();
+        o["queries"] = QueriesOf(r);
+        o["parcels"] = near.Where(p => r.ParcelIds.Contains(p.Id)).Select(p => new { id = p.Id, name = p.Name, opportunityId = p.OpportunityId }).ToList();
+        o["parcelChoices"] = near.Where(p => opp != "" && p.OpportunityId == opp).Select(p => new { id = p.Id, name = p.Name }).ToList();
         o["history"] = await Db.PricingLogs.AsNoTracking().Where(h => h.RequestId == id).OrderByDescending(h => h.Seq)
             .Select(h => new { at = h.At, actor = h.Actor, action = h.Action, detail = h.Detail }).ToListAsync();
         return Ok(o);
@@ -223,6 +231,50 @@ public partial class PricingController(AppDb db, FileStore files) : ApiControlle
     }
 
     /// <summary>The team's workbook brought in: unchanged rows left, untouched rows updated, rows changed here reported as conflicts.</summary>
+    /// <summary>The parcels a request covered: parcels of its opportunity in the land register.</summary>
+    [HttpPost("pricing-desk/{id}/parcels")]
+    public async Task<IActionResult> Parcels(string id, [FromBody] JsonElement body)
+    {
+        if (await Db.PricingRequests.FirstOrDefaultAsync(r => r.Id == id) is not { } r) return Fail(404, "Request not found");
+        var ids = body.ValueKind == JsonValueKind.Object && body.TryGetProperty("parcelIds", out var a) && a.ValueKind == JsonValueKind.Array
+            ? a.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => Clean(x.GetString(), 20)).Where(x => x.Length > 0).Distinct().ToList() : [];
+        var opp = r.OpportunityId ?? "";
+        if (await Db.LandParcels.AsNoTracking().CountAsync(p => ids.Contains(p.Id) && p.OpportunityId == opp) != ids.Count) return Fail(400, "Choose parcels of this request's opportunity");
+        var before = r.ParcelIds;
+        if (before.Order(StringComparer.Ordinal).SequenceEqual(ids.Order(StringComparer.Ordinal))) return Ok(new { parcelIds = before });
+        r.ParcelIds = ids;
+        Log(r, "Parcels priced", $"{(before.Count > 0 ? string.Join(", ", before) : "none")} → {(ids.Count > 0 ? string.Join(", ", ids) : "none")}");
+        await Db.SaveChangesAsync();
+        return Ok(new { parcelIds = ids });
+    }
+
+    /// <summary>A query raised by the pricing team (rules in PricingRules.RaiseQuery).</summary>
+    [HttpPost("pricing-desk/{id}/queries")]
+    public async Task<IActionResult> RaiseQuery(string id, [FromBody] JsonElement body)
+    {
+        if (await Db.PricingRequests.FirstOrDefaultAsync(r => r.Id == id) is not { } r) return Fail(404, "Request not found");
+        if (PricingRules.RaiseQuery(r, Txt(body, "question", 1000), Actor, Clock.Day) is { Length: > 0 } error) return Fail(400, error);
+        r.EditedAt = DateTime.UtcNow;
+        Log(r, "Query raised", QueriesOf(r)[^1].Question);
+        await Db.SaveChangesAsync();
+        return StatusCode(201, Out(r, await Holidays(), await Map()));
+    }
+
+    /// <summary>The land head's answer to the open query (rules in PricingRules.AnswerQuery).</summary>
+    [HttpPost("pricing-desk/{id}/queries/answer")]
+    public async Task<IActionResult> AnswerQuery(string id, [FromBody] JsonElement body)
+    {
+        if (await Db.PricingRequests.FirstOrDefaultAsync(r => r.Id == id) is not { } r) return Fail(404, "Request not found");
+        if (PricingRules.AnswerQuery(r, Txt(body, "answer", 1000), Actor, Clock.Day) is { Length: > 0 } error) return Fail(400, error);
+        r.EditedAt = DateTime.UtcNow;
+        Log(r, "Query answered", QueriesOf(r).Last(x => x.AnsweredOn == r.QueryReplyOn).Answer);
+        await Db.SaveChangesAsync();
+        return Ok(Out(r, await Holidays(), await Map()));
+    }
+
+    private void Log(PricingRequest r, string action, string detail) =>
+        Db.PricingLogs.Add(new PricingLog { RequestId = r.Id, At = DateTime.UtcNow, Actor = Actor, Action = action, Detail = detail.Length > 500 ? detail[..500] : detail });
+
     [HttpPost("pricing-desk/import")]
     [Authorize(Roles = Roles.Administrator)]
     [RequestSizeLimit(16 * 1024 * 1024)]

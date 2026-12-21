@@ -26,6 +26,8 @@ public partial class PlanController(AppDb db, FileStore files) : ApiControllerBa
 
     public record Access(Project Project, bool Manages, List<string> Roles, List<string> People, List<string> Holidays, List<object> Properties, List<Property> AllProperties, Dictionary<string, object> Linked)
     {
+        /// <summary>The land the project was made from.</summary>
+        public object? Opportunity { get; init; }
         public Dictionary<string, List<string>> MemberRoles => Project.Members.GroupBy(m => m.Name).ToDictionary(g => g.Key, g => g.Select(m => m.Role).ToList());
         public List<string> Team => [.. Project.Members.Select(m => m.Name).Distinct()];
         public bool Member => Manages || Roles.Count > 0;
@@ -54,7 +56,7 @@ public partial class PlanController(AppDb db, FileStore files) : ApiControllerBa
             id = x.Id, name = x.Name, owner = x.Owner, survey = string.Join("/", new[] { x.Survey, x.Subdivision }.Where(v => v.Length > 0)), village = x.Village, area = x.Area,
             titleEntries = titles.GetValueOrDefault(x.Id), legalRecords = legal.GetValueOrDefault(x.Id), documents = docs.GetValueOrDefault(x.Id),
         });
-        return new(p, Admin || roles.Contains(Manager), roles, await People(), await Db.Holidays.AsNoTracking().Select(h => h.Day).ToListAsync(), names, all, linked);
+        return new(p, Admin || roles.Contains(Manager), roles, await People(), await Db.Holidays.AsNoTracking().Select(h => h.Day).ToListAsync(), names, all, linked) { Opportunity = (await OpportunitiesOfProjects()).GetValueOrDefault(p.Id) };
     }
 
     private static PlanDoc Blank(string projectId) => new()
@@ -67,6 +69,21 @@ public partial class PlanController(AppDb db, FileStore files) : ApiControllerBa
         var row = track ? await Db.Plans.FindAsync(projectId) : await Db.Plans.AsNoTracking().FirstOrDefaultAsync(x => x.ProjectId == projectId);
         var plan = row is null ? Blank(projectId) : JsonSerializer.Deserialize<PlanDoc>(row.Data, PlanDoc.Json)!;
         foreach (var (key, _) in PlanLists.HandoverRules) plan.HandoverRules.TryAdd(key, true);
+        // A plan stored by an older version, with parcel facts of its own (or parcels not yet registered while its land is
+        // known): those move to the register now, the plan's values winning. Decided before the facts are read in.
+        var move = row is not null && (plan.Parcels.Any(x => PlanLand.NeedsMoving(x, false)) || plan.Parcels.Any(x => x.LandParcelId.Length == 0) && await Db.Opportunities.AnyAsync(o => o.ProjectId == projectId));
+        // One copy of a parcel (PlanLand): its facts are read from the land register.
+        await PlanLand.Compose(Db, [plan]);
+        if (move)
+        {
+            var saved = await Db.Plans.FindAsync(projectId);
+            if (saved is not null)
+            {
+                saved.Data = await PlanLand.Store(Db, plan, "LandIntel");
+                Db.PlanLogs.Add(new PlanLog { ProjectId = projectId, At = DateTime.UtcNow, Actor = "LandIntel", Area = "Land", Action = "Parcel facts moved to the land register" });
+                await Db.SaveChangesAsync();
+            }
+        }
         await WithSteps(projectId, plan);
         return plan;
     }
@@ -81,7 +98,7 @@ public partial class PlanController(AppDb db, FileStore files) : ApiControllerBa
         var changed = PlanSteps.Sync(plan, [.. steps.Select(s => new PlanSteps.Step(s.Key, s.Title, s.PropertyId, s.Stage, s.Assignee, s.Days, s.StartOn, s.Status, s.Checks))],
             [.. log.Select(h => new PlanSteps.Event(h.Step, h.Action, PropIntel.Api.Services.Clock.At(h.At).ToString("yyyy-MM-dd")))], id => names.GetValueOrDefault(id));
         if (!changed) return;
-        var data = JsonSerializer.Serialize(plan, PlanDoc.Json);
+        var data = await PlanLand.Store(Db, plan, "LandIntel");
         var row = await Db.Plans.FindAsync(projectId);
         if (row is null) Db.Plans.Add(new PlanRecord { ProjectId = projectId, Data = data, Rev = plan.Rev });
         else row.Data = data;
@@ -92,8 +109,10 @@ public partial class PlanController(AppDb db, FileStore files) : ApiControllerBa
     private async Task<List<(string ProjectId, string Project, PlanDoc Plan)>> AllPlans()
     {
         var names = await Db.Projects.AsNoTracking().ToDictionaryAsync(p => p.Id, p => p.Name);
-        return (await Db.Plans.AsNoTracking().ToListAsync()).Where(r => names.ContainsKey(r.ProjectId))
+        var all = (await Db.Plans.AsNoTracking().ToListAsync()).Where(r => names.ContainsKey(r.ProjectId))
             .Select(r => (r.ProjectId, names[r.ProjectId], JsonSerializer.Deserialize<PlanDoc>(r.Data, PlanDoc.Json)!)).ToList();
+        await PlanLand.Compose(Db, [.. all.Select(x => x.Item3)]);
+        return all;
     }
 
     private static Cpm.Result Scheduled(PlanDoc plan, Access access) =>
@@ -298,7 +317,7 @@ public partial class PlanController(AppDb db, FileStore files) : ApiControllerBa
         var profiles = plan.List("profiles").Select(f => { var o = (JsonObject)f.DeepClone(); if (!access.Money) o["costRate"] = null; return o; });
         return new
         {
-            project = new { id = access.Project.Id, name = access.Project.Name, client = access.Project.Client, properties = access.Properties }, rev = whole.Rev, today = now,
+            project = new { id = access.Project.Id, name = access.Project.Name, client = access.Project.Client, properties = access.Properties, opportunity = access.Opportunity }, rev = whole.Rev, today = now,
             scope = scope is null ? null : new { parcels = scope.ParcelIds },
             routes = new Dictionary<string, List<RouteStep>> { ["changes"] = plan.Routes.GetValueOrDefault("changes") ?? [], ["deliverables"] = plan.Routes.GetValueOrDefault("deliverables") ?? [], ["businessCase"] = plan.Routes.GetValueOrDefault("businessCase") ?? [] },
             delegations = plan.Delegations, scopes = access.Manages ? plan.Scopes : [], extraWork = plan.ExtraWork, photos = plan.Photos, snapshots = plan.Snapshots, leave = plan.List("leave"),
@@ -622,7 +641,7 @@ public partial class PlanController(AppDb db, FileStore files) : ApiControllerBa
         var all = await AllPlans();
         var whole = Node(View(plan, access with { Manages = true }, all));
         PlanExtra.Snapshot(plan, PlanMeasures.Land(plan), whole["health"]!["overall"]!.GetValue<string>(), S(whole["schedule"]!.AsObject(), "finish"), (int)N(whole["schedule"]!.AsObject(), "progress"), Today);
-        var data = JsonSerializer.Serialize(plan, PlanDoc.Json);
+        var data = await PlanLand.Store(Db, plan, Actor);
         if (row is null) Db.Plans.Add(new PlanRecord { ProjectId = projectId, Data = data, Rev = plan.Rev });
         else { row.Data = data; row.Rev = plan.Rev; }
         Db.PlanLogs.Add(new PlanLog { ProjectId = projectId, At = DateTime.UtcNow, Actor = Actor, Area = outcome.Area, Action = outcome.Action, Detail = Clean(outcome.Detail, 500) });

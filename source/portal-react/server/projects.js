@@ -563,6 +563,8 @@ export function projectRoutes(app, { store, find, properties, findRequest, accou
     persistent: store.persistent,
   });
 
+  // The land a project was made from: a project and its land are one record, shown under one header.
+  const opportunityOf = id => { const o = (store.opportunities?.() ?? []).filter(inTenant).find(x => x.projectId === id); return o ? { id: o.id, name: o.name } : null; };
   app.get("/api/projects", (req, res) => {
     const viewer = viewerOf(req.query.as);
     const all = mine(), visibleOnes = all.filter(p => visible(p, viewer));
@@ -572,7 +574,7 @@ export function projectRoutes(app, { store, find, properties, findRequest, accou
       return todo ? [{ projectId: p.id, project: p.name, step: s.title, propertyId: s.propertyId ?? "", property: find(s.propertyId ?? "")?.name ?? "", status: s.status, dueOn: s.dueOn, overdue: overdue(s), todo }] : [];
     }));
     res.json({
-      items: visibleOnes.map(p => ({ ...sum(p), canManage: manages(p, viewer) })), work, canCreate: viewer.admin, roles: rolesNow(),
+      items: visibleOnes.map(p => ({ ...sum(p), canManage: manages(p, viewer), opportunity: opportunityOf(p.id) })), work, canCreate: viewer.admin, roles: rolesNow(),
       types: types().map(t => typeOut(t, all)),
       people: signsIn(),
       choices: properties().map(p => ({ id: p.id, name: p.name })),
@@ -722,7 +724,7 @@ export function projectRoutes(app, { store, find, properties, findRequest, accou
   app.get("/api/projects/:projectId", (req, res) => {
     const project = get(req.params.projectId), viewer = viewerOf(req.query.as);
     if (!project || !visible(project, viewer)) return fail(res, 404, "Project not found");
-    res.json(view(project, viewer));
+    res.json({ ...view(project, viewer), opportunity: opportunityOf(project.id) });
   });
 
   // The certificates of a project are read by the .NET server only; here the page is there and empty.

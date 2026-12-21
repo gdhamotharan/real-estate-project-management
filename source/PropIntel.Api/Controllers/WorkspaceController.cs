@@ -43,6 +43,7 @@ public class WorkspaceController(AppDb db, Records records, WorkView work) : Api
             properties = StatusRules.PropertyStates.Select(x => new object[] { x, all.Count(p => p.Status == x) }),
             steps = WorkView.ByStatus(seen),
             activity = await work.Activity(seen, null, 12),
+            land = OpportunityRules.LandByStage([.. (await Db.Opportunities.AsNoTracking().Select(o => new { o.Status, o.ExtentAcres }).ToListAsync()).Select(o => (o.Status, (double?)o.ExtentAcres))]),
         });
     }
 

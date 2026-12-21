@@ -7,7 +7,8 @@ import { acquiredStates, assembly, defaultRules, duplicateReasons, legalStates, 
 
 const text = (v, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
-export function landRegisterRoutes(app, store, projects, plans) {
+// `measure` works out a pricing request's outcome (server/pricing.js), for the pricing shown on each parcel.
+export function landRegisterRoutes(app, store, projects, plans, { measure = r => ({ outcome: "" }) } = {}) {
   const fail = (res, code, error) => res.status(code).json({ error });
   const viewer = req => projects.viewerOf(text(req.body?.as ?? req.query.as, 100));
   const actor = v => v.name || "Administrator";
@@ -26,15 +27,8 @@ export function landRegisterRoutes(app, store, projects, plans) {
         o = owned({ id: seq(store.opportunities(), "OPP-", 5), name: project.name, village: "", taluk: "", district: "", state: "Karnataka", pinCode: "", coordinates: "", extentAcres: null, roadWidth: "", roadAccess: "", landClassification: "", dealType: "", source: "Other", landHead: "", manager: "", priority: "Medium", status: "Approved for pursuit", expectedPrice: null, identifiedOn: "", recommendation: "", notes: "Made for a project that existed before land opportunities.", projectId: project.id, createdBy: "LandIntel", createdAt: new Date().toISOString() });
         store.saveOpportunity(o, { opportunityId: o.id, at: new Date().toISOString(), actor: "LandIntel", action: "Opportunity made for an existing project", detail: project.id });
       }
-      for (const pp of fromPlan) {
-        const id = seq(store.landParcels(), "LP-", 5);
-        const parcel = owned({ id, opportunityId: o.id, name: pp.name, village: pp.village ?? "", hobli: "", taluk: pp.taluk ?? "", district: pp.district ?? "", claimed: pp.claimed ?? 0, kharab: 0, coordinates: pp.location ?? "", boundary: pp.boundary ?? [], adjoins: [], status: pp.stage, note: "", owners: [],
-          surveys: (pp.surveys ?? []).map((s, i) => ({ id: `${id}-S${i + 1}`, number: s.number, subdivision: "", village: s.village ?? "", extent: s.extent ?? 0, kharab: s.kharab ?? 0, legal: s.legal ?? "Not started", note: s.legalNote ?? "", owners: [] })),
-          planProjectId: project.id, planParcelId: pp.id, links: [{ opportunityId: o.id, from: new Date().toISOString(), to: "" }], createdBy: "LandIntel", createdAt: new Date().toISOString() });
-        parcel.owners = (pp.owners ?? []).map(w => ({ ownerId: "", name: w.name, relation: "", contact: "", share: "", extent: w.extent ?? 0 }));
-        store.saveLandParcel(parcel, entry(parcel, "LandIntel", "Registered from the project plan", `${project.id} · ${pp.id}`));
-        plans.linkPlanParcel(project.id, pp.id, id);
-      }
+      // Opening the plan now that its land is known registers its parcels (server/plan/landLink.js), each once.
+      plans.refresh(project.id);
     }
   }
 
@@ -54,9 +48,11 @@ export function landRegisterRoutes(app, store, projects, plans) {
     registerPlans();
     const o = store.opportunities().filter(inTenant).find(x => x.id === req.params.id);
     if (!o) return fail(res, 404, "Opportunity not found");
-    const parcels = parcelsOf(o.id).map(shown), everyone = allParcels();
+    const parcels = parcelsOf(o.id).map(shown), everyone = allParcels(), requests = store.pricingRequests().filter(inTenant).filter(r => r.parcelIds?.length);
+    // Each parcel with the pricing requests that named it.
+    const pricingOf = p => requests.filter(r => r.parcelIds.includes(p.id)).map(r => { const m = measure(r); return { id: r.id, outcome: m.outcome, recommendation: r.recommendation, price: r.price, revertOn: r.revertOn, receivedOn: r.receivedOn }; });
     res.json({
-      parcels: parcels.map(p => ({ ...p, duplicates: duplicateReasons({ parcel: p }, everyone, rules()), history: store.landLog(p.id).reverse().slice(0, 30) })),
+      parcels: parcels.map(p => ({ ...p, pricing: pricingOf(p), duplicates: duplicateReasons({ parcel: p }, everyone, rules()), history: store.landLog(p.id).reverse().slice(0, 30) })),
       summary: assembly(parcels), statuses: parcelStates, acquiredStates, legalStates, rules: rules(), owners: store.landOwners().filter(inTenant).map(w => ({ id: w.id, name: w.name, relation: w.relation })),
     });
   });
@@ -126,6 +122,12 @@ export function landRegisterRoutes(app, store, projects, plans) {
     p.opportunityId = to.id; p.adjoins = [];
     store.saveLandParcel(p, entry(p, actor(v), "Moved to another opportunity", `${from} → ${to.id}${text(req.body?.reason, 300) ? ` · ${text(req.body.reason, 300)}` : ""}`));
     res.json(shown(p));
+  });
+
+  // Every parcel with its land, to choose the parcel a survey-number record belongs to.
+  app.get("/api/land-parcels", (req, res) => {
+    const names = new Map(store.opportunities().filter(inTenant).map(o => [o.id, o.name]));
+    res.json({ items: allParcels().sort((a, b) => (a.id < b.id ? -1 : 1)).map(p => ({ id: p.id, name: p.name, village: p.village, opportunityId: p.opportunityId, opportunity: names.get(p.opportunityId) ?? "" })) });
   });
 
   app.get("/api/land-settings", (req, res) => res.json({ rules: rules(), canChange: viewer(req).admin }));

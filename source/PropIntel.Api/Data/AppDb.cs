@@ -108,6 +108,7 @@ public class AppDb(DbContextOptions<AppDb> options, CurrentTenant tenant) : Iden
         foreach (var (name, start) in Sequences) model.HasSequence<long>(name).StartsAt(start);
 
         model.Entity<Property>().ToTable("properties");
+        model.Entity<Property>().Property(x => x.ParcelId).HasDefaultValue("");
         model.Entity<PropertyChange>(e =>
         {
             e.ToTable("property_log");
@@ -359,6 +360,8 @@ public class AppDb(DbContextOptions<AppDb> options, CurrentTenant tenant) : Iden
             e.ToTable("pricing_requests");
             e.Property(x => x.Raw).HasColumnType("jsonb");
             e.Property(x => x.Report).HasColumnType("jsonb");
+            e.Property(x => x.Queries).HasColumnType("jsonb").HasDefaultValueSql("'[]'::jsonb");
+            e.Property(x => x.ParcelIds).HasDefaultValueSql("'{}'");
             e.Property(x => x.Version).IsRowVersion();
             e.Property<string>("TenantId");
             e.HasIndex("TenantId", nameof(PricingRequest.ReceivedOn));

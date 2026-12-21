@@ -73,6 +73,27 @@ export function pricingWork(rows, name) {
   });
 }
 
+/** Queries on a pricing request, kept as a history instead of one reply date. Raising one is what the tracker records
+ *  as recommendation QUERY with the revert date that day; answering sets the query-reply date and returns the request
+ *  to the pricing team, so turnaround is worked out exactly as the tracker's formulas do (measureRequest). One query is
+ *  open at a time. Returns { request } or { error }. The .NET API has the same rules in PricingRules.RaiseQuery/AnswerQuery. */
+export function raiseQuery(r, { question, by, on }) {
+  const q = text(question, 1000);
+  if (!q) return { error: "Write the question" };
+  if (!realDay(on)) return { error: "Enter the date as year-month-day" };
+  const queries = r.queries ?? [];
+  if (queries.some(x => !x.answeredOn)) return { error: "A query is already waiting for an answer" };
+  if (r.receivedOn && on < r.receivedOn) return { error: "A query cannot be raised before the request was received" };
+  return { request: { ...r, queries: [...queries, { n: queries.length + 1, question: q, raisedOn: on, raisedBy: by, answer: "", answeredOn: "", answeredBy: "" }], recommendation: "QUERY", revertOn: on } };
+}
+export function answerQuery(r, { answer, by, on }) {
+  const a = text(answer, 1000), queries = r.queries ?? [], open = queries.find(x => !x.answeredOn);
+  if (!open) return { error: "No query is waiting for an answer" };
+  if (!a) return { error: "Write the answer" };
+  if (!realDay(on) || on < open.raisedOn) return { error: "The answer cannot be dated before the query" };
+  return { request: { ...r, queries: queries.map(x => (x === open ? { ...x, answer: a, answeredOn: on, answeredBy: by } : x)), recommendation: "", queryReplyOn: on } };
+}
+
 const monthOf = d => (realDay(d) ? d.slice(0, 7) : "");
 const tally = (list, key) => {
   const m = new Map();

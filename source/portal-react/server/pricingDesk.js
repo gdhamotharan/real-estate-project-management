@@ -2,7 +2,8 @@
 // parcel or its pricing; only an administrator imports a workbook. Requests and their history are never deleted.
 // The .NET API has the same routes in Controllers/PricingController.cs. This file also runs in the browser.
 import { inTenant, owned, currentTenant } from "./tenants.js";
-import { defaultMap, deskSummary, key, measureRequest, pricingWork, outcomes, photoLabels, readRequest, recommendations, reportData, visitStates } from "./pricing.js";
+import { today } from "./clock.js";
+import { answerQuery, defaultMap, deskSummary, key, measureRequest, pricingWork, raiseQuery, outcomes, photoLabels, readRequest, recommendations, reportData, visitStates } from "./pricing.js";
 import { competitorOut } from "./market.js";
 import { linkRequests } from "./opportunityRoutes.js";
 
@@ -38,7 +39,42 @@ export function pricingRoutes(app, store, projects, files = null) {
   app.get("/api/pricing-desk/:id", (req, res, next) => {
     if (["import", "imports", "statuses"].includes(req.params.id)) return next();
     const r = all().find(x => x.id === req.params.id);
-    return r ? res.json({ ...measureRequest(r, holidays(), map()), history: store.pricingLog(r.id).reverse() }) : fail(res, 404, "Request not found");
+    if (!r) return fail(res, 404, "Request not found");
+    // The parcels it covered, and those of its opportunity it could name; its queries, oldest first.
+    const parcels = store.landParcels().filter(inTenant), named = r.parcelIds ?? [];
+    res.json({ ...measureRequest(r, holidays(), map()), queries: r.queries ?? [], parcelIds: named, parcels: parcels.filter(x => named.includes(x.id)).map(x => ({ id: x.id, name: x.name, opportunityId: x.opportunityId })),
+      parcelChoices: r.opportunityId ? parcels.filter(x => x.opportunityId === r.opportunityId).map(x => ({ id: x.id, name: x.name })) : [], history: store.pricingLog(r.id).reverse() });
+  });
+
+  // The parcels a request covered: parcels of its opportunity in the land register. Imported requests have none until named.
+  app.post("/api/pricing-desk/:id/parcels", (req, res) => {
+    const r = all().find(x => x.id === req.params.id), v = viewer(req);
+    if (!r) return fail(res, 404, "Request not found");
+    const ids = [...new Set((Array.isArray(req.body?.parcelIds) ? req.body.parcelIds : []).map(x => text(x, 20)).filter(Boolean))];
+    const parcels = store.landParcels().filter(inTenant);
+    if (ids.some(id => !parcels.some(x => x.id === id && x.opportunityId === r.opportunityId))) return fail(res, 400, "Choose parcels of this request's opportunity");
+    const before = r.parcelIds ?? [];
+    if (JSON.stringify([...before].sort()) === JSON.stringify([...ids].sort())) return res.json({ parcelIds: before });
+    store.savePricingRequest({ ...r, parcelIds: ids }, entry(r, actor(v), "Parcels priced", `${before.join(", ") || "none"} → ${ids.join(", ") || "none"}`));
+    res.json({ parcelIds: ids });
+  });
+
+  // A query raised by the pricing team, and the land head's answer (rules in server/pricing.js).
+  app.post("/api/pricing-desk/:id/queries", (req, res) => {
+    const r = all().find(x => x.id === req.params.id), v = viewer(req);
+    if (!r) return fail(res, 404, "Request not found");
+    const { request, error } = raiseQuery(r, { question: req.body?.question, by: actor(v), on: today() });
+    if (error) return fail(res, 400, error);
+    store.savePricingRequest({ ...request, editedAt: new Date().toISOString() }, entry(r, actor(v), "Query raised", request.queries.at(-1).question));
+    res.status(201).json(measureRequest(request, holidays(), map()));
+  });
+  app.post("/api/pricing-desk/:id/queries/answer", (req, res) => {
+    const r = all().find(x => x.id === req.params.id), v = viewer(req);
+    if (!r) return fail(res, 404, "Request not found");
+    const { request, error } = answerQuery(r, { answer: req.body?.answer, by: actor(v), on: today() });
+    if (error) return fail(res, 400, error);
+    store.savePricingRequest({ ...request, editedAt: new Date().toISOString() }, entry(r, actor(v), "Query answered", request.queries.find(x => x.answeredOn === request.queryReplyOn && x.answeredBy === actor(v))?.answer ?? ""));
+    res.json(measureRequest(request, holidays(), map()));
   });
 
   // A new parcel for pricing, or a change to one: evaluator, visit, recommendation and price, revert and query dates.

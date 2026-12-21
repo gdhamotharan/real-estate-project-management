@@ -58,7 +58,7 @@ export function RequestTable({ items, path, columns }) {
 export function Requests() {
   const { open, version } = useUi(), t = useT(), { data, error } = useApi("/requests", version);
   return <>
-    <Heading title="Verification Requests" sub="A request becomes a project. From then on its status is that of the project.">
+    <Heading title="Due-diligence requests" sub="Checks asked for on the survey numbers of a land: title, encumbrance, RTC, survey and legal review. A request becomes a project; from then on its status is that of the project.">
       <button type="button" className="btn primary" onClick={() => open("request")}>{t("＋ New request")}</button>
     </Heading>
     {!data ? <Loading error={error} /> : <>

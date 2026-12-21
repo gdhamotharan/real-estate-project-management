@@ -51,7 +51,7 @@ export function OpportunityLand({ id, t, query, as, version }) {
       </table></div>
       {!data.parcels.length && <p className="statfoot">{t("No parcel yet. Add the parcels of this land, with their survey numbers and owners.")}</p>}
     </Card>
-    {open && (() => { const p = data.parcels.find(x => x.id === open); return p && <ParcelDetail p={p} t={t} data={data} send={send} />; })()}
+    {open && (() => { const p = data.parcels.find(x => x.id === open); return p && <ParcelDetail p={p} t={t} data={data} send={send} query={query} />; })()}
     {s.owners.length > 0 && <Card title="Owner-wise extent" className="mt"><div className="tablewrap"><table className="compact"><thead><tr><th scope="col">{t("Owner")}</th><th scope="col">{t("Extent")}</th><th scope="col">{t("Survey numbers")}</th></tr></thead>
       <tbody>{s.owners.map(o => <tr key={o.ownerId || o.name}><td>{o.name}</td><td>{ext(o.extent, UNIT)}</td><td>{o.surveys.join(", ")}</td></tr>)}</tbody></table></div></Card>}
   </>;
@@ -72,7 +72,8 @@ function ParcelForm({ p = {}, t, statuses, others, onSave }) {
   </form>;
 }
 
-function ParcelDetail({ p, t, data, send }) {
+function ParcelDetail({ p, t, data, send, query = "" }) {
+  const link = path => `${path}${query ? (path.includes("?") ? `&${query.slice(1)}` : query) : ""}`;
   const locked = !!p.managedIn;
   return <Card title={`${p.name} · ${p.id}`} className="mt">
     {locked && <p className="statfoot">{t("This parcel is in the project's plan: it is changed there, and its status here comes from the plan.")}</p>}
@@ -93,6 +94,10 @@ function ParcelDetail({ p, t, data, send }) {
       <label>{t("Survey number")}<select name="surveyId"><option value="">{t("Not known (of the parcel)")}</option>{p.surveys.map(sv => <option key={sv.id} value={sv.id}>{sv.number}{sv.subdivision && `/${sv.subdivision}`}</option>)}</select></label>
       <label>{t("Share")}<input name="share" placeholder="1/2" /></label><ExtentInput name="extent" label="Owner's extent" unit={UNIT} />
       <button className="btn">{t("Add the owner")}</button></form>}
+    {/* The pricing requests that named this parcel (chosen on the request, on the pricing desk). */}
+    <h4>{t("Pricing")}</h4>
+    {(p.pricing ?? []).map(r => <div className="listrow" key={r.id}><div><Link to={link(`/pricing?request=${encodeURIComponent(r.id)}`)}><b>{r.id}</b></Link><small>{[t(r.outcome), r.recommendation, r.price ? `₹${Math.round(r.price).toLocaleString("en-IN")}` : "", r.revertOn && `${t("revert")} ${r.revertOn}`].filter(Boolean).join(" · ")}</small></div></div>)}
+    {!(p.pricing ?? []).length && <p className="statfoot">{t("No pricing request names this parcel yet. Name it on the request, on the pricing desk.")}</p>}
     {!locked && <details className="mt"><summary>{t("Move to another opportunity")}</summary><form className="form" onSubmit={e => { e.preventDefault(); send(`/land-parcels/${p.id}/move`, formValues(e.target), "Moved"); }}>
       <label>{t("Opportunity ID")}<input name="opportunityId" placeholder="OPP-00012" required /></label><label>{t("Why")}<input name="reason" /></label><button className="btn">{t("Move")}</button></form></details>}
     <h4>{t("History")}</h4>{p.history.map((h, i) => <div className="listrow" key={i}><div><b>{h.action}</b><small>{new Date(h.at).toLocaleString("en-IN")} · {h.actor}{h.detail && ` · ${h.detail}`}</small></div></div>)}

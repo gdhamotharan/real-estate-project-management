@@ -453,10 +453,11 @@ public partial class ProjectsController(AppDb db, FileStore store) : ApiControll
         var mine = (await Whole().AsNoTracking().OrderBy(p => p.Id).ToListAsync()).Where(p => Admin || RolesOf(p, Me).Any()).ToList();
         await Outside();
         var allTypes = await AllTypes();
+        var opportunities = await OpportunitiesOfProjects();
         var items = mine.Select(p =>
         {
             var s = Summary(p);
-            return new { id = p.Id, name = p.Name, client = p.Client, type = p.Type, typeName = TypeName(allTypes, p.Type), status = s.Status, approved = s.Approved, total = s.Total, current = s.Current, overdue = s.Overdue, propertyIds = p.PropertyIds, canManage = Manages(p) };
+            return new { id = p.Id, name = p.Name, client = p.Client, type = p.Type, typeName = TypeName(allTypes, p.Type), status = s.Status, approved = s.Approved, total = s.Total, current = s.Current, overdue = s.Overdue, propertyIds = p.PropertyIds, canManage = Manages(p), opportunity = opportunities.GetValueOrDefault(p.Id) };
         });
         var names = await Db.Properties.AsNoTracking().Select(x => new { x.Id, x.Name }).ToDictionaryAsync(x => x.Id, x => x.Name);
         var work = mine.SelectMany(p => Ordered(p).SelectMany(step =>
@@ -854,7 +855,14 @@ public partial class ProjectsController(AppDb db, FileStore store) : ApiControll
     }
 
     [HttpGet("projects/{projectId}"), OwnerAllowed]
-    public async Task<IActionResult> Get(string projectId) => await Mine(projectId) is { } p ? Ok(await View(p)) : Fail(404, "Project not found");
+    public async Task<IActionResult> Get(string projectId)
+    {
+        if (await Mine(projectId) is not { } p) return Fail(404, "Project not found");
+        var web = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        var view = System.Text.Json.JsonSerializer.SerializeToNode(await View(p), web)!.AsObject();
+        view["opportunity"] = System.Text.Json.JsonSerializer.SerializeToNode((await OpportunitiesOfProjects()).GetValueOrDefault(p.Id), web);
+        return Ok(view);
+    }
 
     [HttpPost("projects/{projectId}/properties"), OneAtATime("project", "projectId"), OwnerAllowed]
     public async Task<IActionResult> Properties(string projectId, ProjectProperty input)

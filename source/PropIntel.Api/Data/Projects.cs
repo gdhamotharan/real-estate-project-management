@@ -330,6 +330,10 @@ public class PricingRequest
     public string? OpportunityId { get; set; }
     /// <summary>What the land assessment report shows: chosen competitors in order, resale lines, photos, title.</summary>
     public string Report { get; set; } = "{}";
+    /// <summary>Queries raised by the pricing team and the land head's answers, oldest first (JSON list; see PricingRules.RaiseQuery).</summary>
+    public string Queries { get; set; } = "[]";
+    /// <summary>The parcels of its opportunity (land register) this request covered; none for an imported row until named.</summary>
+    public List<string> ParcelIds { get; set; } = [];
     public DateTime? ImportedAt { get; set; }
     public DateTime? EditedAt { get; set; }
     public DateTime CreatedAt { get; set; }

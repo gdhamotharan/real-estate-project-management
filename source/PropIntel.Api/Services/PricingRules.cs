@@ -1,3 +1,4 @@
+using PropIntel.Api.Data;
 using System.Globalization;
 
 namespace PropIntel.Api.Services;
@@ -47,6 +48,44 @@ public static class PricingRules
     {
         bool Is(string? v) => me.Trim().Length > 0 && string.Equals((v ?? "").Trim(), me.Trim(), StringComparison.OrdinalIgnoreCase);
         return outcome == "In progress" && Is(evaluator) ? "Record the pricing" : outcome == "Query" && Is(landHead) ? "Answer the query" : "";
+    }
+
+    /// <summary>A query on a pricing request and its answer.</summary>
+    public sealed record PricingQuery(int N, string Question, string RaisedOn, string RaisedBy, string Answer, string AnsweredOn, string AnsweredBy);
+    private static readonly System.Text.Json.JsonSerializerOptions QueryJson = new(System.Text.Json.JsonSerializerDefaults.Web);
+    public static List<PricingQuery> QueriesOf(PricingRequest r) => System.Text.Json.JsonSerializer.Deserialize<List<PricingQuery>>(string.IsNullOrWhiteSpace(r.Queries) ? "[]" : r.Queries, QueryJson) ?? [];
+    private static void Keep(PricingRequest r, List<PricingQuery> q) => r.Queries = System.Text.Json.JsonSerializer.Serialize(q, QueryJson);
+
+    /// <summary>Raise a query, as the tracker records it: recommendation QUERY and the revert date that day. One open
+    /// query at a time. Returns an error, or "" when done. Same rules as raiseQuery in server/pricing.js.</summary>
+    public static string RaiseQuery(PricingRequest r, string? question, string by, string on)
+    {
+        var q = (question ?? "").Trim();
+        if (q.Length == 0) return "Write the question";
+        if (!RealDay(on)) return "Enter the date as year-month-day";
+        var list = QueriesOf(r);
+        if (list.Any(x => x.AnsweredOn.Length == 0)) return "A query is already waiting for an answer";
+        if (RealDay(r.ReceivedOn) && string.CompareOrdinal(on, r.ReceivedOn) < 0) return "A query cannot be raised before the request was received";
+        list.Add(new(list.Count + 1, q.Length > 1000 ? q[..1000] : q, on, by, "", "", ""));
+        Keep(r, list);
+        (r.Recommendation, r.RevertOn) = ("QUERY", on);
+        return "";
+    }
+
+    /// <summary>Answer the open query: sets the query-reply date and returns the request to the pricing team, so
+    /// turnaround follows the tracker's formulas. Same rules as answerQuery in server/pricing.js.</summary>
+    public static string AnswerQuery(PricingRequest r, string? answer, string by, string on)
+    {
+        var a = (answer ?? "").Trim();
+        var list = QueriesOf(r);
+        var open = list.FindIndex(x => x.AnsweredOn.Length == 0);
+        if (open < 0) return "No query is waiting for an answer";
+        if (a.Length == 0) return "Write the answer";
+        if (!RealDay(on) || string.CompareOrdinal(on, list[open].RaisedOn) < 0) return "The answer cannot be dated before the query";
+        list[open] = list[open] with { Answer = a.Length > 1000 ? a[..1000] : a, AnsweredOn = on, AnsweredBy = by };
+        Keep(r, list);
+        (r.Recommendation, r.QueryReplyOn) = ("", on);
+        return "";
     }
 
     public static string RuleOutcome(string? recommendation)

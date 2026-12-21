@@ -46,11 +46,15 @@ test("an opportunity is changed with history, gets brokers, and becomes a projec
   const [, dup] = await post("/opportunities", { name: "Sample 30 acre land", village: "Sample Village" });
   assert.ok(dup.duplicates.some(x => x.id === o.id), "a possible duplicate is shown, not refused");
   [code] = await post(`/opportunities/${o.id}/project`, {});
-  assert.equal(code, 409, "not yet approved for pursuit");
+  assert.equal(code, 409, "not yet acquired");
   [code] = await post("/opportunities", { id: o.id, status: "Approved for pursuit" });
   assert.equal(code, 200);
   [code] = await post(`/opportunities/${o.id}/brokers`, { name: "Sample Broker", firm: "Sample Realty", terms: "1% on registration" });
   assert.equal(code, 201);
+  [code] = await post(`/opportunities/${o.id}/project`, {});
+  assert.equal(code, 409, "approved for pursuit is not enough: a project is made once the land is acquired");
+  [code] = await post("/opportunities", { id: o.id, status: "Acquired" });
+  assert.equal(code, 200);
   [code] = await post(`/opportunities/${o.id}/project`, { as: "Opp Manager" });
   assert.equal(code, 403, "only an administrator makes a project");
   const [pc, made] = await post(`/opportunities/${o.id}/project`, {});
@@ -60,7 +64,18 @@ test("an opportunity is changed with history, gets brokers, and becomes a projec
   const [, full] = await get(`/opportunities/${o.id}`);
   assert.equal(full.project.id, made.projectId);
   assert.equal(full.brokers[0].name, "Sample Broker");
-  assert.deepEqual(full.history.map(h => h.action).slice(0, 3), ["Project made", "Broker added", "Status: Lead → Approved for pursuit"]);
+  assert.deepEqual(full.history.map(h => h.action).slice(0, 3), ["Project made", "Status: Approved for pursuit → Acquired", "Broker added"]);
   const [, p] = await get(`/projects/${made.projectId}`);
   assert.equal(p.name, "Sample 30-acre land");
+});
+
+test("the dashboard counts each land once at its stage, in acres, and says how many have no extent", async () => {
+  const { landByStage } = await import("../server/opportunities.js");
+  const d = landByStage([{ status: "Lead", extentAcres: 10 }, { status: "Lead", extentAcres: 2.5 }, { status: "Pricing", extentAcres: null }, { status: "Acquired", extentAcres: 30 }]);
+  assert.deepEqual(d.stages.find(x => x.status === "Lead"), { status: "Lead", lands: 2, acres: 12.5, withoutExtent: 0 });
+  assert.equal(d.stages.find(x => x.status === "Pricing").withoutExtent, 1);
+  assert.equal(d.lands, 4); assert.equal(d.acres, 42.5); assert.equal(d.withoutExtent, 1);
+  const [code, board] = await get("/dashboard");
+  assert.equal(code, 200);
+  assert.equal(board.land.lands, board.land.stages.reduce((n, x) => n + x.lands, 0), "every land is in exactly one stage");
 });

@@ -8,7 +8,7 @@ using PropIntel.Api.Services;
 namespace PropIntel.Api.Controllers;
 
 public record NewProperty(string? Name, string? Type, string? Address, string? Owner, string? Survey, string? Area, string? Village, string? Taluk, string? District, string? Sro, string? Pin,
-    string? Subdivision = null, string? Plot = null, string? Flat = null, string? Building = null, string? Door = null, string? Location = null);
+    string? Subdivision = null, string? Plot = null, string? Flat = null, string? Building = null, string? Door = null, string? Location = null, string? ParcelId = null);
 
 public class PropertiesController(AppDb db, Records records, WorkView work, Microsoft.AspNetCore.Identity.UserManager<AppUser> users) : ApiControllerBase(db)
 {
@@ -76,7 +76,8 @@ public class PropertiesController(AppDb db, Records records, WorkView work, Micr
             ("Sro", Clean(input.Sro), v => p.Sro = v, p.Sro, false), ("Pin", Clean(input.Pin), v => p.Pin = v, p.Pin, false),
         };
         if (Spot(input.Location) is not { } spot) return Fail(400, BadSpot);
-        next = [.. next, ("Location", spot, v => p.Location = v, p.Location, false)];
+        if (await BadParcel(input.ParcelId)) return Fail(400, "Choose a parcel of a land");
+        next = [.. next, ("Location", spot, v => p.Location = v, p.Location, false), ("ParcelId", Clean(input.ParcelId, 20), v => p.ParcelId = v, p.ParcelId, false)];
         var missing = next.Where(f => f.Required && f.Value.Length == 0).Select(f => f.Field.ToLowerInvariant()).ToList();
         if (missing.Count > 0) return Fail(400, $"Required: {string.Join(", ", missing)}");
         foreach (var f in next.Where(f => f.Value != f.Now))
@@ -87,6 +88,9 @@ public class PropertiesController(AppDb db, Records records, WorkView work, Micr
         await Db.SaveChangesAsync();
         return Ok((await work.Live([p]))[0]);
     }
+
+    /// <summary>A survey-number record may name the land parcel it belongs to; the parcel must exist.</summary>
+    private async Task<bool> BadParcel(string? parcelId) => Clean(parcelId, 20) is { Length: > 0 } id && !await Db.LandParcels.AnyAsync(x => x.Id == id);
 
     [HttpPost("properties")]
     [Authorize(Roles = Roles.RegisterProperty)]
@@ -100,7 +104,8 @@ public class PropertiesController(AppDb db, Records records, WorkView work, Micr
             Subdivision = Clean(input.Subdivision, 40), Plot = Clean(input.Plot, 40), Flat = Clean(input.Flat, 40), Building = Clean(input.Building), Door = Clean(input.Door, 40),
         };
         if (Spot(input.Location) is not { } spot) return Fail(400, BadSpot);
-        p.Location = spot;
+        if (await BadParcel(input.ParcelId)) return Fail(400, "Choose a parcel of a land");
+        (p.Location, p.ParcelId) = (spot, Clean(input.ParcelId, 20));
         var missing = new (string Field, string Value)[] { ("name", p.Name), ("type", p.Type), ("address", p.Address), ("owner", p.Owner), ("survey", p.Survey) }
             .Where(f => f.Value.Length == 0).Select(f => f.Field).ToList();
         if (missing.Count > 0) return Fail(400, $"Required: {string.Join(", ", missing)}");

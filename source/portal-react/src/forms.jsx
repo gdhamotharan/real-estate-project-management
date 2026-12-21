@@ -6,15 +6,20 @@ import { EcFill } from "./EcFill.jsx";
 import { ScanFill } from "./ScanFill.jsx";
 import { useT } from "./i18n/index.jsx";
 
+// A survey-number record: one survey number (with its subdivision) of a land, measured in acres and guntas. The
+// record keeps its title chain, EC, RTC, documents and legal review. Flat, building, door and plot belonged to the old
+// property-verification product: they are no longer asked, and an old record keeps what it had.
 export const propertyFields = [
-  ["name", "Property name", true], ["type", "Property type", true], ["address", "Address", true], ["owner", "Registered owner", true],
-  ["survey", "Survey number", true], ["subdivision", "Sub-division"], ["plot", "Plot number"], ["flat", "Flat number"], ["building", "Building"], ["door", "Door number"], ["area", "Extent"], ["village", "Village"], ["taluk", "Taluk"], ["district", "District"],
+  ["survey", "Survey number", true], ["subdivision", "Subdivision (hissa)"], ["name", "Name of the land or field", true], ["area", "Extent (acres and guntas)"],
+  ["owner", "Registered owner (as in the RTC)", true], ["address", "Location", true], ["village", "Village"], ["taluk", "Taluk"], ["district", "District"],
   ["sro", "Sub-Registrar Office"], ["pin", "PIN code"],
 ];
+export const landClasses = ["Agricultural land", "Converted land (non-agricultural)", "Government or assigned land", "Other land"];
+const oldFields = ["plot", "flat", "building", "door"];
 
 // The fields of a property, empty or with its values. The location comes from the device, or is pasted from Google Maps.
 export function PropertyFields({ values = {} }) {
-  const t = useT(), spot = useRef(null), [note, setNote] = useState("");
+  const t = useT(), spot = useRef(null), [note, setNote] = useState(""), parcels = useApi("/land-parcels").data?.items ?? [];
   const here = () => {
     if (!navigator.geolocation) return setNote("This device cannot give its location.");
     setNote("Finding your location…");
@@ -24,7 +29,14 @@ export function PropertyFields({ values = {} }) {
   };
   return <>
     <p className="statfoot full">{t("Fields marked * must be filled.")}</p>
-    {propertyFields.map(([name, label, required]) => <label key={name}>{t(label)}{required && <span className="need" aria-hidden="true"> *</span>}<input name={name} required={required} maxLength={200} defaultValue={values[name] ?? ""} /></label>)}
+    {propertyFields.map(([name, label, required]) => <label key={name}>{t(label)}{required && <span className="need" aria-hidden="true"> *</span>}<input name={name} required={required} maxLength={200} defaultValue={values[name] ?? ""} placeholder={name === "area" ? "2 ac 10 gunta" : undefined} /></label>)}
+    <label>{t("Land classification")}<span className="need" aria-hidden="true"> *</span><select name="type" required defaultValue={values.type ?? ""}>
+      <option value="">{t("Choose")}</option>{[...landClasses, ...(values.type && !landClasses.includes(values.type) ? [values.type] : [])].map(c => <option key={c} value={c}>{t(c)}</option>)}
+    </select></label>
+    <label>{t("Parcel of the land")}<select name="parcelId" defaultValue={values.parcelId ?? ""}>
+      <option value="">{t("Not linked to a parcel yet")}</option>{parcels.map(x => <option key={x.id} value={x.id}>{x.id} · {x.name}{x.opportunity && ` (${x.opportunity})`}</option>)}
+    </select></label>
+    {oldFields.map(f => <input key={f} type="hidden" name={f} defaultValue={values[f] ?? ""} />)}
     <label className="full">{t("Location (latitude, longitude)")}<input ref={spot} name="location" placeholder="12.916500, 80.092100" defaultValue={(values.location ?? "").replace(",", ", ")} /></label>
     <p className="statfoot full"><button type="button" className="btn" onClick={here}>{t("Use my location")}</button> {note ? t(note) : t("Or in Google Maps right-click the place, click the numbers to copy them, and paste them here.")}</p>
   </>;
@@ -35,7 +47,7 @@ export function EditProperty({ property, onClose }) {
   const { toast, changed } = useUi(), t = useT();
   const { error, busy, submit } = useSubmit(`/properties/${property.id}`, () => { onClose(); changed(); toast("Saved."); });
   return (
-    <Modal title="Edit property" onClose={onClose}>
+    <Modal title="Edit the survey number record" onClose={onClose}>
       <form className="form" onSubmit={submit}>
         <PropertyFields values={property} />
         {error && <p className="error full" role="alert">{t(error)}</p>}
@@ -89,13 +101,13 @@ export function RegisterProperty({ onClose, onSaved }) {
     if (!onSaved) navigate(`/properties/${p.id}`);
   });
   return (
-    <Modal title="Register property" onClose={onClose}>
+    <Modal title="Register a survey number" onClose={onClose}>
       <form className="form" onSubmit={submit} ref={form}>
         {/* The static build has no server to read a file. */}
         {import.meta.env.MODE !== "static" && <><EcFill /><ScanFill /></>}
         <PropertyFields />
         {error && <p className="error full" role="alert">{t(error)}</p>}
-        <button className="btn primary full" disabled={busy}>{t("Save property")}</button>
+        <button className="btn primary full" disabled={busy}>{t("Save the survey number")}</button>
       </form>
     </Modal>
   );

@@ -16,6 +16,15 @@ public abstract class ApiControllerBase(AppDb db) : ControllerBase
     protected string Me => User.FindFirst(UserClaims.DisplayName)?.Value ?? "";
 
     protected Viewer Viewer => new(Me, User.IsInRole(Roles.Administrator));
+    /// <summary>A property owner or project participant: outside the organization's staff; never shown land records.</summary>
+    protected bool Outsider => User.IsInRole(Roles.Owner) || User.IsInRole(Roles.Participant);
+    /// <summary>The land each project was made from: a project and its land are one record, shown under one header.</summary>
+    protected async Task<Dictionary<string, object>> OpportunitiesOfProjects()
+    {
+        if (Outsider) return [];
+        return (await Db.Opportunities.AsNoTracking().Where(o => o.ProjectId != null && o.ProjectId != "").Select(o => new { o.ProjectId, o.Id, o.Name }).ToListAsync())
+            .GroupBy(o => o.ProjectId!).ToDictionary(g => g.Key, g => (object)new { id = g.First().Id, name = g.First().Name });
+    }
 
     /// <summary>Trimmed and cut to length; null becomes empty.</summary>
     protected static string Clean(string? value, int max = 200)

@@ -2,7 +2,7 @@
 // a project is made from an opportunity once it is approved for pursuit. Opportunities and their history are never deleted.
 // The .NET API has the same routes in Controllers/OpportunitiesController.cs. This file also runs in the browser.
 import { inTenant, owned } from "./tenants.js";
-import { duplicatesOf, opportunityFromRequest, opportunityStates, priorities, pursued, readOpportunity, sources } from "./opportunities.js";
+import { duplicatesOf, opportunityFromRequest, opportunityStates, priorities, projectReady, readOpportunity, sources } from "./opportunities.js";
 
 const text = (v, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
@@ -41,7 +41,7 @@ export function opportunityRoutes(app, store, projects, { measure = r => r, regi
     if (!o) return fail(res, 404, "Opportunity not found");
     const project = o.projectId ? projects.all().find(p => p.id === o.projectId) : null;
     const { brokers: _b, ...fields } = o;
-    res.json({ opportunity: fields, evaluations: evaluations(o.id), brokers: o.brokers ?? [], history: store.opportunityLog(o.id).reverse(), duplicates: duplicatesOf(o, list), project: project ? { id: project.id, name: project.name } : null, canMakeProject: pursued.includes(o.status) && !o.projectId, statuses: opportunityStates, priorities, sources });
+    res.json({ opportunity: fields, evaluations: evaluations(o.id), brokers: o.brokers ?? [], history: store.opportunityLog(o.id).reverse(), duplicates: duplicatesOf(o, list), project: project ? { id: project.id, name: project.name } : null, canMakeProject: projectReady.includes(o.status) && !o.projectId, statuses: opportunityStates, priorities, sources });
   });
 
   app.post("/api/opportunities", (req, res) => {
@@ -79,7 +79,7 @@ export function opportunityRoutes(app, store, projects, { measure = r => r, regi
     const o = all().find(x => x.id === req.params.id), v = viewer(req);
     if (!o) return fail(res, 404, "Opportunity not found");
     if (o.projectId) return fail(res, 409, "A project was already made from this opportunity");
-    if (!pursued.includes(o.status)) return fail(res, 409, "Approve the opportunity for pursuit first");
+    if (!projectReady.includes(o.status)) return fail(res, 409, "A project is made once the land is acquired");
     // The same checks as making any project: an administrator, a project manager of the organization.
     const out = projects.createProject({ as: req.body?.as, name: text(req.body?.name, 150) || o.name, manager: text(req.body?.manager, 100) || o.manager, propertyIds: [], description: `From land opportunity ${o.id}`, type: text(req.body?.type, 40) || undefined });
     if (out.error) return fail(res, out.code, out.error);

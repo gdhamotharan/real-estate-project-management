@@ -45,17 +45,9 @@ public partial class LandRegisterController(AppDb db) : ApiControllerBase(db)
         }))];
     }
 
-    // A parcel in a project shows its status and extent from the plan, the one place it changes.
-    private async Task Live(List<(LandParcel Row, Reg Reg)> list)
-    {
-        foreach (var g in list.Where(x => x.Row.PlanProjectId is not null).GroupBy(x => x.Row.PlanProjectId!))
-        {
-            var data = await Db.Plans.AsNoTracking().Where(p => p.ProjectId == g.Key).Select(p => p.Data).FirstOrDefaultAsync();
-            if (data is null) continue;
-            var plan = JsonSerializer.Deserialize<PlanDoc>(data, PlanDoc.Json)!;
-            foreach (var (row, reg) in g) if (plan.Parcels.FirstOrDefault(p => p.Id == row.PlanParcelId) is { } pp) { reg.Status = pp.Stage; reg.Claimed = pp.Claimed; }
-        }
-    }
+    // A parcel in a project is held once, here (Services/Plan/PlanLand.cs): what the plan changes is written to the
+    // register, so nothing is read back from the plan.
+    private static Task Live(List<(LandParcel Row, Reg Reg)> list) => Task.CompletedTask;
 
     private static object ShareOut(Share o) => new { ownerId = o.OwnerId, name = o.Name, relation = o.Relation, contact = o.Contact, share = o.Share_, extent = o.Extent };
     private static object Out(LandParcel r, Reg g, IEnumerable<OpportunityParcel> links) => new
@@ -80,12 +72,17 @@ public partial class LandRegisterController(AppDb db) : ApiControllerBase(db)
         var links = await Db.OpportunityParcels.AsNoTracking().Where(l => ids.Contains(l.ParcelId)).ToListAsync();
         var history = (await Db.LandLogs.AsNoTracking().Where(h => ids.Contains(h.ParcelId)).OrderByDescending(h => h.Seq).ToListAsync())
             .GroupBy(h => h.ParcelId).ToDictionary(g => g.Key, g => g.Take(30).Select(h => new { at = h.At, actor = h.Actor, action = h.Action, detail = h.Detail }).ToList());
+        // Each parcel with the pricing requests that named it.
+        var map = await PricingController.MapOf(Db);
+        var requests = await Db.PricingRequests.AsNoTracking().Where(r => r.ParcelIds.Any(x => ids.Contains(x))).OrderBy(r => r.Id).ToListAsync();
+        object PricingOf(string pid) => requests.Where(r => r.ParcelIds.Contains(pid)).Select(r => new { id = r.Id, outcome = PricingRules.OutcomeOf(r.Recommendation, map), recommendation = r.Recommendation, price = r.Price, revertOn = r.RevertOn, receivedOn = r.ReceivedOn }).ToList();
         return Ok(new
         {
             parcels = list.Select(x => new Dictionary<string, object?>(JsonSerializer.SerializeToElement(Out(x.Row, x.Reg, links), Web).EnumerateObject().ToDictionary(p => p.Name, p => (object?)p.Value))
             {
                 ["duplicates"] = Duplicates(x.Reg, null, everyone, rules).Select(DupOut),
                 ["history"] = history.GetValueOrDefault(x.Row.Id) ?? [],
+                ["pricing"] = PricingOf(x.Row.Id),
             }),
             summary = Assembly([.. list.Select(x => x.Reg)]), statuses = PlanLists.Pipeline, acquiredStates = AcquiredStates, legalStates = LegalStates, rules,
             owners = await Db.LandOwners.AsNoTracking().OrderBy(o => o.Name).Select(o => new { id = o.Id, name = o.Name, relation = o.Relation }).ToListAsync(),
@@ -255,6 +252,16 @@ public partial class LandRegisterController(AppDb db) : ApiControllerBase(db)
         await Db.SaveChangesAsync();
         var shown = (await Load(q => q.Where(p => p.Id == pid))).Single();
         return Ok(Out(shown.Row, shown.Reg, await Db.OpportunityParcels.AsNoTracking().Where(l => l.ParcelId == pid).ToListAsync()));
+    }
+
+    /// <summary>Every parcel of the organization with its land, to choose the parcel a survey-number record belongs to.</summary>
+    [HttpGet("land-parcels")]
+    public async Task<IActionResult> AllParcels()
+    {
+        var names = await Db.Opportunities.AsNoTracking().ToDictionaryAsync(o => o.Id, o => o.Name);
+        var items = (await Db.LandParcels.AsNoTracking().OrderBy(p => p.Id).ToListAsync())
+            .Select(p => new { id = p.Id, name = p.Name, village = p.Village, opportunityId = p.OpportunityId, opportunity = names.GetValueOrDefault(p.OpportunityId, "") }).ToList();
+        return Ok(new { items });
     }
 
     [HttpGet("land-settings")]

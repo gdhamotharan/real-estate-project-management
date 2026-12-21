@@ -31,22 +31,9 @@ public partial class LandRegisterController
                 Db.Opportunities.Add(o);
                 Db.OpportunityLogs.Add(new OpportunityLog { OpportunityId = o.Id, At = DateTime.UtcNow, Actor = "LandIntel", Action = "Opportunity made for an existing project", Detail = rec.ProjectId });
             }
-            foreach (var pp in fresh)
-            {
-                var id = $"LP-{await Db.Next("land_parcel_number"):00000}";
-                Db.LandParcels.Add(new LandParcel { Id = id, OpportunityId = o.Id, Name = pp.Name, Village = pp.Village, Taluk = pp.Taluk, District = pp.District, Claimed = pp.Claimed, Coordinates = pp.Location, Boundary = JsonSerializer.Serialize(pp.Boundary), Status = pp.Stage, PlanProjectId = rec.ProjectId, PlanParcelId = pp.Id, CreatedAt = DateTime.UtcNow, CreatedBy = "LandIntel" });
-                Db.OpportunityParcels.Add(new OpportunityParcel { OpportunityId = o.Id, ParcelId = id, From = DateTime.UtcNow });
-                var n = 0;
-                foreach (var s in pp.Surveys) Db.SurveyNumbers.Add(new SurveyNumber { Id = $"{id}-S{++n}", ParcelId = id, Number = s.Number, Village = s.Village, Extent = s.Extent, Kharab = s.Kharab, Legal = s.Legal, Note = s.LegalNote });
-                foreach (var w in pp.Owners)
-                {
-                    var owner = new LandOwner { Id = $"LO-{await Db.Next("land_owner_number"):00000}", Name = w.Name, CreatedAt = DateTime.UtcNow, CreatedBy = "LandIntel" };
-                    Db.LandOwners.Add(owner); Db.OwnerShares.Add(new OwnerShare { ParcelId = id, OwnerId = owner.Id, Extent = w.Extent });
-                }
-                Db.LandLogs.Add(new LandLog { ParcelId = id, At = DateTime.UtcNow, Actor = "LandIntel", Action = "Registered from the project plan", Detail = $"{rec.ProjectId} · {pp.Id}" });
-                pp.LandParcelId = id;
-            }
-            row.Data = JsonSerializer.Serialize(plan, PlanDoc.Json);
+            // Writing the plan now that its land is known registers its parcels (Services/Plan/PlanLand.cs), each once.
+            await PlanLand.Compose(Db, [plan]);
+            row.Data = await PlanLand.Store(Db, plan, "LandIntel", o.Id);
             Db.PlanLogs.Add(new PlanLog { ProjectId = rec.ProjectId, At = DateTime.UtcNow, Actor = "LandIntel", Area = "Land", Action = "Parcels registered", Detail = $"{fresh.Count} parcels" });
             await Db.SaveChangesAsync();
             await tx.CommitAsync();
@@ -62,6 +49,7 @@ public partial class LandRegisterController
         await Db.Lock($"plan:{projectId}");
         var record = await Db.Plans.FirstOrDefaultAsync(p => p.ProjectId == projectId);
         var plan = record is null ? new PlanDoc { ProjectId = projectId, HandoverRules = PlanLists.HandoverRules.ToDictionary(r => r.Key, _ => true) } : JsonSerializer.Deserialize<PlanDoc>(record.Data, PlanDoc.Json)!;
+        await PlanLand.Compose(Db, [plan]);
         var deal = dealType.ToUpperInvariant() switch { "OR" => "Outright purchase", "JD" => "Joint development", "JV" => "Joint venture", "JD REDEVELOPMENT" => "Redevelopment", _ => PlanLists.DealTypes[0] };
         var made = new Dictionary<string, string>();
         foreach (var (row, reg) in list)
@@ -80,7 +68,7 @@ public partial class LandRegisterController
         }
         foreach (var (row, reg) in list) if (plan.Parcels.FirstOrDefault(p => p.LandParcelId == row.Id) is { } pp) pp.Adjoins = [.. reg.Adjoins.Where(made.ContainsKey).Select(a => made[a])];
         plan.Rev++;
-        var data = JsonSerializer.Serialize(plan, PlanDoc.Json);
+        var data = await PlanLand.Store(Db, plan, Actor);
         if (record is null) Db.Plans.Add(new PlanRecord { ProjectId = projectId, Data = data, Rev = plan.Rev }); else { record.Data = data; record.Rev = plan.Rev; }
         Db.PlanLogs.Add(new PlanLog { ProjectId = projectId, At = DateTime.UtcNow, Actor = Actor, Area = "Land", Action = "Parcels from the land register", Detail = $"{list.Count} parcels" });
         foreach (var (row, _) in list)

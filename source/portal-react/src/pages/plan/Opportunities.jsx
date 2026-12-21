@@ -9,6 +9,7 @@ import { useSession } from "../../session.jsx";
 import { ActingAs, useActor } from "../Projects.jsx";
 import { CsvButton, day, formValues } from "./kit.jsx";
 import { OpportunityLand } from "./OpportunityLand.jsx";
+import { LandHeader } from "./LandHeader.jsx";
 import "./plan.css";
 
 const statusTone = s => (["Acquired", "Partially acquired", "Approved for pursuit", "Negotiation"].includes(s) ? "green" : ["On hold"].includes(s) ? "amber" : ["Rejected", "Dropped"].includes(s) ? "grey" : "blue");
@@ -87,28 +88,21 @@ function OpportunityForm({ o = {}, t, statuses, priorities, sources, query, onSa
 
 export function OpportunityWorkspace() {
   // The section is part of the address (/land/OPP-00001/pricing), so a link or My Work can open it directly.
-  const t = useT(), { id, section } = useParams(), navigate = useNavigate(), { version, changed, toast } = useUi(), { signedIn } = useSession(), { actor, query, act } = useActor();
-  const tab = ["overview", "land", "pricing", "brokers", "history"].includes(section) ? section : "overview", setTab = k => navigate(`/land/${id}${k === "overview" ? "" : `/${k}`}${query}`);
+  const t = useT(), { id, section } = useParams(), { version, changed, toast } = useUi(), { signedIn } = useSession(), { actor, query, act } = useActor();
+  const tab = ["overview", "land", "pricing", "brokers", "history"].includes(section) ? section : "overview";
   const { data, error } = useApi(`/opportunities/${id}${query}`, version);
   if (!data) return <Loading error={error} />;
   const o = data.opportunity ?? data, as = signedIn ? {} : actor ? { as: actor } : {};
   const send = async (path, body, note) => { try { const r = await post(`${path}${query}`, { ...body, ...as }); changed(); toast(t(note)); return r; } catch (e) { toast(e.message); return null; } };
-  const tabs = [["overview", "Overview"], ["land", "Land"], ["pricing", `${t("Pricing")} (${data.evaluations.length})`], ["brokers", `${t("Brokers")} (${data.brokers.length})`], ["history", "History"]];
   return <>
-    <Heading title={o.name} sub={[o.id, o.village, o.extentAcres !== null && o.extentAcres !== undefined ? `${o.extentAcres} acres` : "", o.dealType].filter(Boolean).join(" · ")}>
-      <Pill tone={statusTone(o.status)}>{t(o.status)}</Pill>
-      {data.project ? <Link className="btn primary" to={`/projects/${data.project.id}/plan${query}`}>{t("Open project")} {data.project.id}</Link>
-        : data.canMakeProject && <button type="button" className="btn primary" onClick={async () => { const r = await send(`/opportunities/${o.id}/project`, {}, "Project made"); if (r) window.location.assign(`${import.meta.env.BASE_URL}projects/${r.projectId}${query}`); }}>{t("Make the project")}</button>}
-    </Heading>
+    <LandHeader id={o.id} active={tab} query={query} as={as} />
     {!signedIn && <ActingAs actor={actor} act={act} people={[]} />}
-    {data.duplicates.length > 0 && <div className="hint mb" role="note"><b>{t("Possible duplicates")}</b> <small>{t("Shown for you to judge; nothing is merged.")}</small><ul>{data.duplicates.slice(0, 8).map(d => <li key={d.id}><Link to={`/land/${d.id}${query}`}>{d.id} {d.name}</Link> · {t(d.status)} · {d.reasons.join(", ")}</li>)}</ul></div>}
-    <nav className="property-tabs" aria-label={t("Opportunity")}>{tabs.map(([k, label]) => <button key={k} type="button" className={tab === k ? "active" : ""} aria-pressed={tab === k} onClick={() => setTab(k)}>{t(label)}</button>)}</nav>
     {tab === "overview" && <Card><OpportunityForm o={o} t={t} statuses={data.statuses} priorities={data.priorities} sources={data.sources} query={query} />
-      {!data.project && !data.canMakeProject && <p className="statfoot mt">{t("A project can be made once the opportunity is approved for pursuit.")}</p>}</Card>}
+      {!data.project && !data.canMakeProject && <p className="statfoot mt">{t("A project is made once the land is acquired. Until then all work stays with the land.")}</p>}</Card>}
     {tab === "land" && <OpportunityLand id={o.id} t={t} query={query} as={as} version={version} />}
     {tab === "pricing" && <Card title="Pricing evaluations" aside={<Link className="btn" to={`/land/pricing${query}`}>{t("Pricing register")}</Link>}>
       <p className="statfoot">{t("Each time the land is sent to the pricing team. Open one on the pricing desk to change it or issue its land assessment report.")}</p>
-      {data.evaluations.map(r => <div className="listrow" key={r.id}><div><b>{r.id} · {r.land}</b><small>{t("Received")} {day(r.receivedOn)}{r.revertOn && ` · ${t("revert")} ${day(r.revertOn)}`}{r.tat !== null && r.tat >= 0 && ` · ${r.tat} ${t("working days")}`}{r.evaluator && ` · ${r.evaluator}`}</small></div>
+      {data.evaluations.map(r => <div className="listrow" key={r.id}><div><b>{r.id} · {r.land}</b><small>{t("Received")} {day(r.receivedOn)}{r.revertOn && ` · ${t("revert")} ${day(r.revertOn)}`}{r.tat !== null && r.tat >= 0 && ` · ${r.tat} ${t("working days")}`}{r.evaluator && ` · ${r.evaluator}`}</small>{r.outcome === "Query" && <small className="warn-text">{t("Query waiting for the land head's answer")}</small>}{r.parcelIds?.length > 0 && <small>{t("Parcels")}: {r.parcelIds.join(", ")}</small>}</div>
         <div className="rowend"><Pill tone={outcomeTone[r.outcome]}>{t(r.outcome)}</Pill>{psf(r.price)}<a className="btn" href={`${import.meta.env.BASE_URL}pricing-report/${r.id}${query}`} target="_blank" rel="noopener noreferrer">{t("Report")}</a></div></div>)}
       <form className="form mt" onSubmit={async e => { e.preventDefault(); if (await send("/pricing-desk", { land: o.name, opportunityId: o.id, coordinates: o.coordinates, extentAcres: o.extentAcres ?? "", roadWidth: o.roadWidth, dealType: o.dealType, landHead: o.landHead, ...formValues(e.target) }, "Sent for pricing")) e.target.reset(); }}>
         <label>{t("Request received on")}<input type="date" name="receivedOn" required /></label>

@@ -21,9 +21,15 @@ import { StatusPill } from "./Board.jsx";
 
 const riskTones = { High: "red", Medium: "amber", "Nothing open": "blue", "Not assessed": "grey" };
 
+// The parcel a record belongs to, with its land, linking to the land's page.
+function ParcelName({ id }) {
+  const x = useApi("/land-parcels").data?.items?.find(y => y.id === id);
+  return x ? <Link to={`/land/${x.opportunityId}/land`}>{x.name} ({x.id}{x.opportunity && `, ${x.opportunity}`})</Link> : <>{id}</>;
+}
+
 const tabs = [
   ["overview", "Overview"], ["ownership", "Ownership & Title"], ["people", "People in the deeds"], ["documents", "Documents"], ["patta", "Patta"], ["encumbrance", "Encumbrance"],
-  ["legal", "Legal Review"], ["valuation", "Valuation"], ["gis", "GIS & Survey"], ["layout", "Layout plan"], ["risk", "Risk Analysis"],
+  ["legal", "Legal Review"], ["gis", "GIS & Survey"], ["layout", "Layout plan"], ["risk", "Risk Analysis"],
   ["litigation", "Litigation"], ["approvals", "Approvals & Compliance"], ["transactions", "Transactions"], ["activity", "Activity Log"],
   ["reports-services", "Reports & Services"], ["passport", "Property Passport"],
 ];
@@ -80,36 +86,38 @@ export default function PropertyWorkspace() {
 
   return (
     <>
-      <Heading title="Property Workspace" sub="A complete, property-specific record for legal, document, valuation and transaction work.">
-        {!isOwner && <><Link className="btn" to={`/properties/${p.id}/passport`}>{t("↓ Passport (print)")}</Link><Link className="btn primary" to={`/properties/${p.id}/documents`}>{t("＋ Add document")}</Link></>}
+      <Heading title="Survey number record" sub="Owners, title chain, encumbrance, RTC, documents and legal review of one survey number of a land.">
+        {!isOwner && <Link className="btn primary" to={`/properties/${p.id}/documents`}>{t("＋ Add document")}</Link>}
       </Heading>
       <div className="property-banner">
         <div className="property-top">
           <div>
-            <div className="eyebrow">{p.id} · {t("Registered property")}</div>
-            <div className="property-name">{p.name}</div>
-            <div className="property-meta">{p.address}<br />{t(p.type)} · {t("Registered owner")}: {p.owner}</div>
+            <div className="eyebrow">{p.id} · {t("Survey number record")}</div>
+            <div className="property-name">{p.survey ? `${t("Sy. No.")} ${p.survey}${p.subdivision ? `/${p.subdivision}` : ""} · ` : ""}{p.name}</div>
+            <div className="property-meta">{[p.address, p.area].filter(Boolean).join(" · ")}<br />{t(p.type)} · {t("Registered owner")}: {p.owner}
+              {!isOwner && <><br />{p.parcelId ? <>{t("Parcel")}: <ParcelName id={p.parcelId} /></> : t("Not yet linked to a parcel: edit the record to choose its parcel.")}</>}</div>
             <div className="property-badges">
               <StatusPill value={p.status} />{p.stage && <span className="pill blue">{t("Now")}: {p.stage.split(" / ").map(t).join(" / ")}</span>}
               <Pill tone={riskTones[p.risk]}>{`${t("Risk")}: ${t(p.risk)}`}</Pill>{signedIn && <span className="pill">{p.docs} {t("documents")}</span>}
             </div>
           </div>
           {!isOwner && <div className="actions">
-            {signedIn ? <button type="button" className="btn" onClick={() => setEditing(true)}>{t("Edit property")}</button> : <Demo>Edit property</Demo>}
+            {signedIn ? <button type="button" className="btn" onClick={() => setEditing(true)}>{t("Edit the record")}</button> : <Demo>Edit the record</Demo>}
             <Link className="btn" to={`/agreements?property=${p.id}`}>{t("Draft a document")}</Link>
-            <button type="button" className="btn primary" onClick={() => open("request", { propertyId: p.id })}>{t("＋ New verification")}</button>
+            <button type="button" className="btn primary" onClick={() => open("request", { propertyId: p.id })}>{t("＋ Due-diligence request")}</button>
           </div>}
         </div>
       </div>
       <div className="selector mb">
-        <label htmlFor="propertySelect"><b>{t("Selected property")}</b></label>
+        <label htmlFor="propertySelect"><b>{t("Survey number record")}</b></label>
         <select id="propertySelect" value={p.id} onChange={e => navigate(`/properties/${e.target.value}/${tab}`)}>
           {(list?.items || [p]).map(x => <option key={x.id} value={x.id}>{x.id} · {x.name}</option>)}
         </select>
-        <span className="statfoot">{t("Switching property loads its own record and tabs")}</span>
+        <span className="statfoot">{t("Switching loads that survey number's record and tabs")}</span>
       </div>
       <nav className="property-tabs" aria-label={t("Property sections")}>
-        {tabs.filter(([key]) => !isOwner || key === "passport").map(([key, label]) => (
+        {/* A survey number of a land is valued by the pricing desk, not here; the passport stays for property owners only. */}
+        {tabs.filter(([key]) => (isOwner ? key === "passport" : key !== "passport")).map(([key, label]) => (
           <Link key={key} to={`/properties/${p.id}/${key}`} className={key === tab ? "active" : ""} aria-current={key === tab ? "page" : undefined}>{t(label)}</Link>
         ))}
       </nav>

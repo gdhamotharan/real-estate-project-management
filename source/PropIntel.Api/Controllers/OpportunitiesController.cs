@@ -78,7 +78,7 @@ public class OpportunitiesController(AppDb db, FileStore files) : ApiControllerB
             opportunity = Out(o), evaluations, project, duplicates = Duplicates(o, all),
             brokers = await Db.OpportunityBrokers.AsNoTracking().Where(b => b.OpportunityId == id).OrderBy(b => b.Id).Select(b => new { id = b.Id, name = b.Name, firm = b.Firm, contact = b.Contact, terms = b.Terms, addedBy = b.AddedBy, addedOn = b.AddedOn }).ToListAsync(),
             history = await Db.OpportunityLogs.AsNoTracking().Where(h => h.OpportunityId == id).OrderByDescending(h => h.Seq).Select(h => new { at = h.At, actor = h.Actor, action = h.Action, detail = h.Detail }).ToListAsync(),
-            canMakeProject = Pursued.Contains(o.Status) && o.ProjectId is null, statuses = States, priorities = Priorities, sources = Sources,
+            canMakeProject = ProjectReady.Contains(o.Status) && o.ProjectId is null, statuses = States, priorities = Priorities, sources = Sources,
         });
     }
 
@@ -134,7 +134,7 @@ public class OpportunitiesController(AppDb db, FileStore files) : ApiControllerB
         await Db.Lock($"opportunity:{id}");
         if (await Db.Opportunities.FirstOrDefaultAsync(o => o.Id == id) is not { } o) return Fail(404, "Opportunity not found");
         if (o.ProjectId is not null) return Fail(409, "A project was already made from this opportunity");
-        if (!Pursued.Contains(o.Status)) return Fail(409, "Approve the opportunity for pursuit first");
+        if (!ProjectReady.Contains(o.Status)) return Fail(409, "A project is made once the land is acquired");
         string T(string k, int max) => body.ValueKind == JsonValueKind.Object && body.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? Clean(v.GetString(), max) : "";
         var projects = new ProjectsController(Db, files) { ControllerContext = ControllerContext };
         var made = await projects.Create(new NewProject(T("name", 150) is { Length: > 0 } n ? n : o.Name, null, $"From land opportunity {o.Id}", T("manager", 100) is { Length: > 0 } m ? m : o.Manager, [], null, T("type", 40) is { Length: > 0 } t ? t : null));

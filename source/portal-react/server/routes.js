@@ -17,6 +17,7 @@ import { pricingRoutes } from "./pricingDesk.js";
 import { opportunityRoutes } from "./opportunityRoutes.js";
 import { landRegisterRoutes } from "./landRegisterRoutes.js";
 import { searchAll } from "./search.js";
+import { landByStage } from "./opportunities.js";
 import { currentTenant, forTenants, inTenant, ownData, ownStore, owned } from "./tenants.js";
 import { memoryStore } from "./store/memory.js";
 
@@ -87,6 +88,7 @@ export function registerRoutes(server, saved = memoryStore(), files = null) {
       properties: propertyStates.map(x => [x, all.filter(p => p.status === x).length]),
       steps: work.byStatus(viewer),
       activity: activity(viewer, "", 12),
+      land: landByStage(store.opportunities().filter(inTenant)),
     });
   });
 
@@ -102,11 +104,13 @@ export function registerRoutes(server, saved = memoryStore(), files = null) {
   app.post("/api/properties/:id", (req, res) => {
     const p = db.properties.find(x => x.id === req.params.id);
     if (!p) return fail(res, 404, "Property not found");
-    const fields = ["name", "type", "address", "owner", "survey", "subdivision", "plot", "flat", "building", "door", "location", "area", "village", "taluk", "district", "sro", "pin"];
+    const fields = ["name", "type", "address", "owner", "survey", "subdivision", "plot", "flat", "building", "door", "location", "area", "village", "taluk", "district", "sro", "pin", "parcelId"];
     const input = Object.fromEntries(fields.map(f => [f, text(req.body?.[f])]));
     const missing = ["name", "type", "address", "owner", "survey"].filter(f => !input[f]);
     if (missing.length) return fail(res, 400, `Required: ${missing.join(", ")}`);
     input.location = spot(input.location);
+    // A survey-number record may name the land parcel it belongs to; the parcel must exist.
+    if (input.parcelId && !store.landParcels().filter(inTenant).some(x => x.id === input.parcelId)) return fail(res, 400, "Choose a parcel of a land");
     if (input.location === null) return fail(res, 400, "Enter the location as latitude, longitude, for example 12.916500, 80.092100");
     const changed = fields.filter(f => input[f] !== (p[f] ?? ""));
     Object.assign(p, input);
@@ -136,11 +140,13 @@ export function registerRoutes(server, saved = memoryStore(), files = null) {
   });
 
   app.post("/api/properties", (req, res) => {
-    const fields = ["name", "type", "address", "owner", "survey", "subdivision", "plot", "flat", "building", "door", "location", "area", "village", "taluk", "district", "sro", "pin"];
+    const fields = ["name", "type", "address", "owner", "survey", "subdivision", "plot", "flat", "building", "door", "location", "area", "village", "taluk", "district", "sro", "pin", "parcelId"];
     const input = Object.fromEntries(fields.map(f => [f, text(req.body?.[f])]));
     const missing = ["name", "type", "address", "owner", "survey"].filter(f => !input[f]);
     if (missing.length) return fail(res, 400, `Required: ${missing.join(", ")}`);
     input.location = spot(input.location);
+    // A survey-number record may name the land parcel it belongs to; the parcel must exist.
+    if (input.parcelId && !store.landParcels().filter(inTenant).some(x => x.id === input.parcelId)) return fail(res, 400, "Choose a parcel of a land");
     if (input.location === null) return fail(res, 400, "Enter the location as latitude, longitude, for example 12.916500, 80.092100");
     const next = Math.max(...data.properties.map(p => Number(p.id.slice(-5)))) + 1;
     const created = { id: `PROP-${year()}-${String(next).padStart(5, "0")}`, ...input };
@@ -267,7 +273,7 @@ export function registerRoutes(server, saved = memoryStore(), files = null) {
   const plans = planRoutes(app, { store, projects: work, find, files });
   marketRoutes(app, store);
   const pricing = pricingRoutes(app, store, work, files);
-  const register = landRegisterRoutes(app, store, work, plans);
+  const register = landRegisterRoutes(app, store, work, plans, { measure: pricing.measure });
   opportunityRoutes(app, store, work, { measure: pricing.measure, register });
   passportRoutes(app, { store, find, isSeeded: id => seeded.has(id) });
   // Global search over what this person may see: the organization's land records, and the projects they are on.

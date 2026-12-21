@@ -7,6 +7,7 @@ import { longDay, today } from "../../server/clock.js";
 import { isOverdue, propertyState, stepsFor } from "../../server/status.js";
 import { StatusPill } from "./Board.jsx";
 import { useActor } from "./Projects.jsx";
+import { LandHeader } from "./plan/LandHeader.jsx";
 
 const shift = (day, n) => new Date(Date.parse(day) + n * 864e5).toISOString().slice(0, 10);
 
@@ -29,6 +30,8 @@ export function StatusReport() {
   const who = client ? [] : ["Assigned to"], person = s => (client ? [] : [s.assignee || t("Not assigned")]);
   return (
     <div className="valuation">
+      {/* On screen the report sits under its land's header, as the land's "Status report" tab; it is not printed. */}
+      {p.opportunity && <div className="noprint"><LandHeader id={p.opportunity.id} active="status" query={query} /></div>}
       <div className="noprint actions mb">
         <Link className="btn" to={`/projects/${projectId}${query}`}>{t("Back to the project")}</Link>
         <label>{t("Work done since")} <input type="date" max={now} value={from} onChange={e => e.target.value && setFrom(e.target.value)} /></label>

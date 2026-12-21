@@ -14,6 +14,8 @@ public static partial class OpportunityRules
     public static readonly string[] Sources = ["Land head", "Broker", "Owner direct", "Referral", "Other"];
     /// <summary>A project can be made from an opportunity at these states.</summary>
     public static readonly string[] Pursued = ["Approved for pursuit", "Negotiation", "Partially acquired", "Acquired"];
+    /// <summary>A project is named and defined only once the land is acquired; until then all work belongs to the land.</summary>
+    public static readonly string[] ProjectReady = ["Acquired"];
 
     [GeneratedRegex(@"[^a-z0-9]+")] private static partial Regex NotWord();
     public static string NameKey(string? s) => NotWord().Replace((s ?? "").Trim().ToLowerInvariant(), " ").Trim();
@@ -84,5 +86,18 @@ public static partial class OpportunityRules
             if (reasons.Count > 0) found.Add(new(x.Id, x.Name, x.Status, reasons));
         }
         return found;
+    }
+
+    /// <summary>Land at each stage for the dashboard: lands and acres, each land once at its current status; lands with
+    /// no recorded extent are counted apart so the acres are not taken as complete. Same as landByStage in the mock.</summary>
+    public static object LandByStage(IReadOnlyList<(string Status, double? Acres)> lands)
+    {
+        static double Round(double v) => Math.Round(v * 100, MidpointRounding.AwayFromZero) / 100;
+        var stages = States.Select(status =>
+        {
+            var of = lands.Where(o => o.Status == status).ToList();
+            return new { status, lands = of.Count, acres = Round(of.Sum(o => o.Acres ?? 0)), withoutExtent = of.Count(o => o.Acres is null) };
+        }).ToList();
+        return new { stages, lands = lands.Count, acres = Round(stages.Sum(x => x.acres)), withoutExtent = stages.Sum(x => x.withoutExtent) };
     }
 }

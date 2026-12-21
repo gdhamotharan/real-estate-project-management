@@ -2233,6 +2233,12 @@ namespace PropIntel.Api.Data.Migrations
                     b.Property<string>("OpportunityId")
                         .HasColumnType("text");
 
+                    b.PrimitiveCollection<List<string>>("ParcelIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasDefaultValueSql("'{}'");
+
                     b.Property<double?>("Price")
                         .HasColumnType("double precision");
 
@@ -2247,6 +2253,12 @@ namespace PropIntel.Api.Data.Migrations
                     b.Property<string>("Product")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("Queries")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[]'::jsonb");
 
                     b.Property<string>("QueryReplyOn")
                         .IsRequired()
@@ -2898,6 +2910,12 @@ namespace PropIntel.Api.Data.Migrations
                     b.Property<string>("Owner")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("ParcelId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("");
 
                     b.Property<string>("Pin")
                         .IsRequired()

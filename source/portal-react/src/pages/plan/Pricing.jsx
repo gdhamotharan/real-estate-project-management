@@ -123,6 +123,8 @@ function RequestDrawer({ id, data, t, query, send, onClose, version }) {
       <label className="full">{t("Comments")}<textarea name="comments" rows={2} defaultValue={v.comments} /></label>
       <button className="btn primary">{t(isNew ? "Receive the parcel" : "Save")}</button>
     </form>
+    {!isNew && <QueriesPanel v={v} id={id} t={t} query={query} />}
+    {!isNew && <ParcelsCovered v={v} id={id} t={t} query={query} />}
     {!isNew && <ReportPanel id={id} t={t} query={query} version={version} />}
     {!isNew && <>
       <h3>{t("History")}</h3>
@@ -131,6 +133,43 @@ function RequestDrawer({ id, data, t, query, send, onClose, version }) {
       {v.opportunityId && <p><a className="btn" href={`${import.meta.env.BASE_URL}land/${v.opportunityId}${query}`}>{t("Open the land opportunity")} {v.opportunityId}</a></p>}
     </>}
   </Drawer>;
+}
+
+// Queries kept as a history: the pricing team raises one, the land head answers, and pricing resumes. Turnaround then
+// counts from the answer, as the tracker does (server/pricing.js raiseQuery, answerQuery).
+function QueriesPanel({ v, id, t, query }) {
+  const { changed, toast } = useUi(), queries = v.queries ?? [], open = queries.find(q => !q.answeredOn);
+  const act = path => async e => {
+    e.preventDefault();
+    try { await post(`/pricing-desk/${id}/${path}${query}`, formValues(e.target)); e.target.reset(); changed(); toast(t(path === "queries" ? "Query raised" : "Answer recorded")); } catch (err) { toast(err.message); }
+  };
+  return <section className="mt">
+    <h3>{t("Queries")}</h3>
+    {queries.map(q => <div className="listrow" key={q.n}><div>
+      <b>{t("Query")} {q.n}: {q.question}</b><small>{t("Raised")} {day(q.raisedOn)} · {q.raisedBy}</small>
+      {q.answeredOn ? <small>{t("Answer")}: {q.answer} · {day(q.answeredOn)} · {q.answeredBy}</small> : <small className="warn-text">{t("Waiting for the land head's answer")}</small>}
+    </div></div>)}
+    {!queries.length && <p className="statfoot">{v.queryReplyOn ? `${t("Before queries were kept here, the tracker recorded a query reply on")} ${day(v.queryReplyOn)}.` : t("No query raised.")}</p>}
+    {open ? <form className="form mt" onSubmit={act("queries/answer")}><label className="full">{t("Answer from the land head")}<textarea name="answer" rows={2} required /></label><button className="btn primary">{t("Record the answer")}</button></form>
+      : <form className="form mt" onSubmit={act("queries")}><label className="full">{t("Raise a query to the land head")}<textarea name="question" rows={2} required /></label><button className="btn">{t("Raise the query")}</button></form>}
+  </section>;
+}
+
+// The parcels of the land this request covered. Each parcel then shows its pricing on the land's Land tab.
+function ParcelsCovered({ v, id, t, query }) {
+  const { changed, toast } = useUi();
+  const save = async e => {
+    e.preventDefault();
+    const parcelIds = v.parcelChoices.map(x => x.id).filter(x => e.target.elements[`parcel-${x}`]?.checked);
+    try { await post(`/pricing-desk/${id}/parcels${query}`, { parcelIds }); changed(); toast(t("Saved")); } catch (err) { toast(err.message); }
+  };
+  return <section className="mt">
+    <h3>{t("Parcels covered")}</h3>
+    {!v.parcelChoices?.length ? <p className="statfoot">{t("The land has no parcel recorded yet. Add its parcels on the land's Land tab, then name them here.")}</p>
+      : <form onSubmit={save}><fieldset className="checks" aria-label={t("Parcels covered")}>
+        {v.parcelChoices.map(x => <label key={x.id} className="check"><input type="checkbox" name={`parcel-${x.id}`} defaultChecked={v.parcelIds?.includes(x.id)} /> {x.name} <small>{x.id}</small></label>)}
+      </fieldset><button className="btn">{t("Save the parcels")}</button></form>}
+  </section>;
 }
 
 // For an administrator: which wording means which status, and the workbook imports.

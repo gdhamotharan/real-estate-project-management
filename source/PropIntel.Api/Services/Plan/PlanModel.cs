@@ -191,6 +191,8 @@ public class Survey
     public string LegalNote { get; set; } = "";
     public List<SurveyDocument> Documents { get; set; } = [];
     public List<Subdivision> Subdivisions { get; set; } = [];
+    /// <summary>The survey number of the land register this is (PlanLand): its facts are read from there.</summary>
+    public string LandSurveyId { get; set; } = "";
 }
 public class SurveyDocument { public string Name { get; set; } = ""; public bool Received { get; set; } }
 public class Subdivision { public string Id { get; set; } = ""; public string Hissa { get; set; } = ""; public double Extent { get; set; } }
